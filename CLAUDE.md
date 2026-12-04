@@ -8,14 +8,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The plan has a library and CLI here, and IDE plugins later in a separate repo, `wildj-ide` (Eclipse first, then VS Code through jdt.ls).
 
-**Status:** setup done (a Gradle build with JDT, the `wildj signatures` test command, a devcontainer, VarJ as a submodule); the next step is Phase 1, the JDT spike (`docs/roadmap.md`, "Repo 2", "Phases"). First target: refactoring the same Java VarJ refactors, source written in Java 11 or older.
+**Status:** setup done (a Gradle build with JDT, the `wildj signatures` test command, a devcontainer, VarJ as a submodule); Phase 1, the command-line interface, is on the `cli` branch; next is Phase 2, the JDT spike (`docs/roadmap.md`, "Repo 2", "Phases"). First target: a full working wildj for refactoring source written in Java 11 or older, the same Java VarJ refactors; newer Java comes after.
 
 ## Layout and commands
 
-- `src/main/java/io/github/jgaltidor/wildj/`: `cli/Main.java` (the `wildj` command, JCommander) and `jdt/MethodSignatures.java` (standalone JDT `ASTParser` with bindings). Tests in `src/test/java/`, inputs in `src/test/resources/inputs/`.
+- `src/main/java/io/github/jgaltidor/wildj/`: `api/` (the frontend-independent API: `AnalysisRequest`, `Analyzer`, `Edit`, `Variance`; no JDT imports), `jdt/` (`JdtAnalyzer`: standalone JDT `ASTParser` with bindings; `ClassLibrary`: resolves `--jdk`; `MethodSignatures`, temporary), `cli/` (the `wildj` command, JCommander: `Main` dispatches, `rewrite` is the default command). Tests in `src/test/java/`, inputs in `src/test/resources/inputs/`.
 - `./gradlew build` (compile and test), `./gradlew installDist` (launcher at `build/install/wildj/bin/wildj`). Gradle 9.9.3, a JDK 21 toolchain (Foojay downloads one if missing), JDT Core 3.47.0, JCommander 3.0, JUnit 6.1.3. Java code is indented with 4 spaces.
-- `wildj signatures [--source N] [-cp PATH] [--bootclasspath JAR] FILE_OR_DIR...` prints each declared method's signature from JDT bindings.
-- **Class library:** JDT reads a jar like JDK 7's `rt.jar` as the class library only for source level 8 or lower; at 9+ `ASTParser` needs a modular JDK and throws "Missing system library". VarJ's reference results use JDK 7's `rt.jar` (`$JDK7_RT` in the devcontainer), and the paper's libraries are Java ≤ 7 code, so cross-checks use `--source 1.7` (or 8) with it. `MethodSignaturesTest.jdk7ClassLibrary` runs only when `JDK7_RT` is set.
+- `wildj [rewrite] [options] PATH...` writes rewritten copies to `wildj-out/` with the edits as JSON; `wildj variance [options] TYPE... [PATH...]` prints variances. Shared options: `-cp`, `--source N` (default 11), `--jdk PATH` (a JDK home or a jar like `rt.jar`), `--bodies`, `--all-private`, `-v N`. The analysis behind them isn't ported yet (no rewrites; variances print `?`). `wildj signatures` is temporary.
+- **Class library:** JDT reads a jar like JDK 7's `rt.jar` as the class library only for source level 8 or lower; at 9+ `ASTParser` needs a modular JDK and throws "Missing system library". VarJ's reference results use JDK 7's `rt.jar` (`$JDK7_RT` in the devcontainer), and the paper's libraries are Java ≤ 7 code, so cross-checks use `--source 7 --jdk $JDK7_RT`. A JDK 9+ home is passed to JDT as its `lib/jrt-fs.jar`. The `jdk7ClassLibrary` tests run only when `JDK7_RT` is set.
 - **`varj/`** is VarJ as a git submodule, pinned to `v1.0.0`. Its checked-in results, inputs (`varj/src/test/resources/unittests/`), harness and `analyzed_libs/` need no build. To run VarJ: `cd varj && scripts/build.sh` (fetches ExtendJ, needs JDK 8: the devcontainer has it). Update the pin deliberately, as its own commit.
 
 ## Devcontainer
@@ -45,7 +45,7 @@ Open (see the roadmap for the details):
 - **Newer Java needs new rules; this isn't a plain port.** For Java 8–11 features VarJ parses but has no rules for (lambdas and method references, poly-expression inference, `var`, default methods), prototype the rule in VarJ, write it up as a specification, then port it. For Java 12+ features ExtendJ can't parse (records, record and generic type patterns, sealed hierarchies), design and test the rules here directly, still with a written specification.
 - **Report rewrites that would redirect calls** as suggestions, instead of applying them (an idea, not decided).
 
-Decided 2026-12-04: wildj runs on JDK 21 (its minimum); it first targets refactoring source written in Java 11 or older, the same as VarJ; VarJ is the `varj/` submodule, pinned to `v1.0.0`; the license is Apache 2.0 (`LICENSE`; JDT, a dependency, is EPL-2.0: don't copy JDT source into wildj's files). Still to ask the user before Phase 1: the scope (port only rules VarJ already has, plus rules for Java 12+ features designed here).
+Decided 2026-12-04: wildj runs on JDK 21 (its minimum); it first targets refactoring source written in Java 11 or older, the same as VarJ; VarJ is the `varj/` submodule, pinned to `v1.0.0`; the license is Apache 2.0 (`LICENSE`; JDT, a dependency, is EPL-2.0: don't copy JDT source into wildj's files). Also decided: the command-line interface comes before porting the solver, and `wildj signatures` is temporary (it only showed what the devcontainer needs); drop it once wildj prints variances or rewrites.
 
 ## What makes a rewrite correct
 
