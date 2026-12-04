@@ -1,0 +1,3 @@
+[submodule "varj"]
+	path = varj
+	url = https://github.com/jgaltidor/VarJ.git

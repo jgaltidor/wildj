@@ -1,0 +1,10 @@
+# Check text files out with LF line endings on every OS, whatever the
+# checking-out user's core.autocrlf: the devcontainer bind-mounts the checkout
+# into a Linux container, where a script whose shebang line ends in "\r"
+# doesn't run.
+* text=auto eol=lf
+
+# Windows batch files need CRLF.
+*.bat text eol=crlf
+
+*.jar binary
