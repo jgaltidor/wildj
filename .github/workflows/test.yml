@@ -1,0 +1,84 @@
+# Runs ./gradlew build (compile and test) and a smoke test of the wildj
+# launcher on pull requests and on pushes to main. JDK 7's rt.jar is fetched
+# so the jdk7ClassLibrary tests run too (they skip when JDK7_RT isn't set).
+#
+# It runs only when a change touches something the build or the tests read:
+# the code, the build, the varj submodule (the rt.jar script and test
+# inputs) and this file. Changes to Markdown files alone skip it. To run it
+# anyway, use "Run workflow" on the Actions tab.
+name: test
+
+on:
+  pull_request:
+    paths: &paths
+      - 'src/**'
+      - 'varj'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
+      - 'gradlew'
+      - '.github/workflows/test.yml'
+      - '!**/*.md'
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Where varj/tools/fetch-jdk7-rt.sh puts JDK 7's rt.jar.
+      JDK7_RT: ${{ github.workspace }}/.cache/jdk7/rt.jar
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # varj/ gives the rt.jar script (and, later, VarJ's test inputs).
+          submodules: true
+
+      # JDK 21 runs Gradle and is wildj's toolchain. cache: gradle caches
+      # Gradle's dependencies and wrapper distribution. (gradle/actions/
+      # setup-gradle isn't used: since v6 its caching is a proprietary
+      # component under separate license terms.)
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Cache JDK 7's rt.jar
+        uses: actions/cache@v6
+        with:
+          path: .cache/jdk7
+          # The script pins the archive's and rt.jar's checksums.
+          key: jdk7-rt-${{ hashFiles('varj/tools/fetch-jdk7-rt.sh') }}
+
+      - name: Fetch JDK 7's rt.jar
+        run: varj/tools/fetch-jdk7-rt.sh "$JDK7_RT"
+
+      - name: Build and test
+        run: ./gradlew build
+
+      # The launcher, as users run it, against JDK 7's class library (what
+      # VarJ's reference results use).
+      - name: Smoke test of the wildj launcher
+        run: |
+          ./gradlew installDist
+          wildj=build/install/wildj/bin/wildj
+          $wildj variance --source 7 --jdk "$JDK7_RT" java.util.Iterator | tee variance.txt
+          grep -qx 'java.util.Iterator<E>' variance.txt
+          $wildj rewrite --source 7 --jdk "$JDK7_RT" -d "$RUNNER_TEMP/wildj-out" src/test/resources/inputs/demo/Lists.java
+          test -f "$RUNNER_TEMP/wildj-out/Lists.java" && test -f "$RUNNER_TEMP/wildj-out/wildj-edits.json"
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            build/reports/tests/test
+            build/test-results/test
