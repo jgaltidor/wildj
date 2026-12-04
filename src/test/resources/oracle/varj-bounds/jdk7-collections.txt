@@ -1,0 +1,37 @@
+boundsFromArgTypes(java.lang.Comparable.compareTo [arg 0]): Transform(-, +)
+boundsFromArgTypes(java.util.Collection.add [arg 0]): Transform(-, +)
+boundsFromArgTypes(java.util.Collection.addAll [arg 0]): Transform(-, Transform(Join(DVar(java.util.Collection, E), +), +))
+boundsFromArgTypes(java.util.Comparator.compare [arg 0]): Transform(-, +)
+boundsFromArgTypes(java.util.Comparator.compare [arg 1]): Transform(-, +)
+boundsFromArgTypes(java.util.List.add [arg 0]): Transform(-, +)
+boundsFromArgTypes(java.util.List.add [arg 1]): Transform(-, +)
+boundsFromArgTypes(java.util.List.addAll [arg 0]): Transform(-, Transform(Join(DVar(java.util.Collection, E), +), +))
+boundsFromArgTypes(java.util.List.addAll [arg 1]): Transform(-, Transform(Join(DVar(java.util.Collection, E), +), +))
+boundsFromArgTypes(java.util.List.set [arg 1]): Transform(-, +)
+boundsFromArgTypes(java.util.Map.Entry.setValue [arg 0]): Transform(-, +)
+boundsFromArgTypes(java.util.Map.put [arg 0]): Transform(-, +)
+boundsFromArgTypes(java.util.Map.put [arg 1]): Transform(-, +)
+boundsFromArgTypes(java.util.Map.putAll [arg 0]): Transform(-, Transform(Join(DVar(java.util.Map, K), +), +))
+boundsFromArgTypes(java.util.Map.putAll [arg 0]): Transform(-, Transform(Join(DVar(java.util.Map, V), +), +))
+boundsFromReturnType(java.lang.Iterable.iterator [return]): Transform(Join(DVar(java.util.Iterator, E), o), +)
+boundsFromReturnType(java.util.Collection.iterator [return]): Transform(Join(DVar(java.util.Iterator, E), o), +)
+boundsFromReturnType(java.util.Iterator.next [return]): +
+boundsFromReturnType(java.util.List.get [return]): +
+boundsFromReturnType(java.util.List.iterator [return]): Transform(Join(DVar(java.util.Iterator, E), o), +)
+boundsFromReturnType(java.util.List.listIterator [return]): Transform(Join(DVar(java.util.ListIterator, E), o), +)
+boundsFromReturnType(java.util.List.listIterator [return]): Transform(Join(DVar(java.util.ListIterator, E), o), +)
+boundsFromReturnType(java.util.List.remove [return]): +
+boundsFromReturnType(java.util.List.set [return]): +
+boundsFromReturnType(java.util.List.subList [return]): Transform(Join(DVar(java.util.List, E), o), +)
+boundsFromReturnType(java.util.Map.Entry.getKey [return]): +
+boundsFromReturnType(java.util.Map.Entry.getValue [return]): +
+boundsFromReturnType(java.util.Map.Entry.setValue [return]): +
+boundsFromReturnType(java.util.Map.entrySet [return]): Transform(Join(DVar(java.util.Set, E), o), Transform(Join(DVar(java.util.Map.Entry, K), o), +))
+boundsFromReturnType(java.util.Map.entrySet [return]): Transform(Join(DVar(java.util.Set, E), o), Transform(Join(DVar(java.util.Map.Entry, V), o), +))
+boundsFromReturnType(java.util.Map.get [return]): +
+boundsFromReturnType(java.util.Map.keySet [return]): Transform(Join(DVar(java.util.Set, E), o), +)
+boundsFromReturnType(java.util.Map.put [return]): +
+boundsFromReturnType(java.util.Map.remove [return]): +
+boundsFromReturnType(java.util.Map.values [return]): Transform(Join(DVar(java.util.Collection, E), o), +)
+varBounds(java.util.Collection [super type 0]): Transform(Join(DVar(java.lang.Iterable, T), o), +)
+varBounds(java.util.List [super type 0]): Transform(Join(DVar(java.util.Collection, E), o), +)

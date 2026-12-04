@@ -1,0 +1,201 @@
+# Development
+
+How to work on wildj: the build, where the code is, how the analysis and the command line work, the tests and the cross-checks against VarJ, and the conventions for changes. The [README](README.md) covers using wildj; `CLAUDE.md` summarizes it for Claude Code; [`docs/roadmap.md`](docs/roadmap.md) is the plan and its decisions; [`docs/jdt-lessons.md`](docs/jdt-lessons.md) collects the lessons learned so far.
+
+wildj reimplements VarJ's analysis, so VarJ's own documentation (in `varj/`) explains the theory: the paper's definitions, `varj/docs/known-unsafe-rewrites.md` (five kinds of unsafe rewrite and the rules that fixed them) and `varj/docs/jastadd-lessons.md`.
+
+## Quick start
+
+Use the devcontainer, or JDK 17+ for Gradle (it finds or downloads a JDK 21 for the toolchain), as in the README. Then the loop is:
+
+```bash
+./gradlew build                      # compile and run the tests, under a minute
+./gradlew installDist                # the launcher: build/install/wildj/bin/wildj
+build/install/wildj/bin/wildj variance java.util.Iterator
+```
+
+Set `JDK7_RT` to JDK 7's `rt.jar` to run the tests that need it (the devcontainer and CI set it; elsewhere `varj/tools/fetch-jdk7-rt.sh ~/.cache/jdk7/rt.jar` downloads it). Without it those tests are skipped, not failed.
+
+CI (`.github/workflows/test.yml`) runs `./gradlew build` with `JDK7_RT` set and a smoke test of the launcher, so a change that passes `./gradlew build` with `JDK7_RT` set passes CI. Changes to Markdown files alone skip it.
+
+## How the build works
+
+One Gradle project (`build.gradle`), on Gradle 9.9.3:
+- **JDK 21** is the toolchain (wildj's minimum: JDT Core 3.47 needs 17, current Eclipse and jdt.ls need 21). The Foojay plugin (`settings.gradle`) downloads one if none is installed.
+- **Dependencies:** Eclipse JDT Core (standalone `ASTParser` with bindings, no Eclipse workspace), JCommander (the command line), JUnit (tests).
+- `./gradlew installDist` writes the `wildj` launcher to `build/install/wildj/bin/` and the jars to `build/install/wildj/lib/`.
+
+Later phases add the bnd plugin for OSGi manifests (roadmap, "Decisions (Repo 2)"), so the IDE plugins can use the core with the IDE's own JDT.
+
+## Code layout
+
+| Path | Contents |
+|---|---|
+| `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest`, `Analyzer`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`. |
+| `.../wildj/variance/` | The variance-expression model, independent of JDT: `VExpr` (values, `DVar`, `Transform`, `Join`, `Meet`) and `Bound`. The solver goes here (Phase 3). |
+| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `PrivateThisUses`. `MethodSignatures` is temporary. |
+| `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand`, `VarianceCommand` and the temporary `SignaturesCommand`. |
+| `src/test/java/` | JUnit tests, one package per main package. |
+| `src/test/resources/inputs/` | Test inputs: `demo/` (small examples), `spike/` (signature shapes for the cross-check). |
+| `src/test/resources/oracle/varj-bounds/` | VarJ's bounds, the oracle for `SignatureBoundsTest` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
+| `scripts/varj-bounds.py` | Regenerates those oracles from VarJ's log. |
+| `varj/` | VarJ as a git submodule, pinned to `v1.0.0`: its results, inputs, harness and `analyzed_libs/`. |
+| `docs/` | The roadmap and the lessons learned. |
+
+The packages follow the decided design: only `jdt/` imports JDT, so another frontend (javac, IntelliJ PSI) could replace it, and the solver can be tested without parsing anything.
+
+## How the analysis works
+
+The pipeline, and where each stage stands:
+
+| Stage | What it does | Status |
+|---|---|---|
+| 1. Parse | Parse the sources with bindings against a classpath and a class library. | Done (`JdtAnalyzer`, `ClassLibrary`). |
+| 2. Constraint generation | Turn each occurrence of a type parameter into a bound on its variance. | Signature rules done (`SignatureBounds`, Phase 2); method bodies in Phase 5. |
+| 3. Solving | Compute the variances: the greatest solution of the bounds. | Phase 3. |
+| 4. Influence analysis | Find the declarations whose types can change together, so rewritten code still compiles. | Phase 6. |
+| 5. Rewriting | Turn the solution into edits, and apply them. | Applying edits done (`cli/`); producing them in Phase 4. |
+
+### Variances and their operators
+
+A type parameter's definition-site variance is one of four values (`api/Variance`, VarJ's `backend.Val`):
+
+| Symbol | Name | Meaning for `C<X>` |
+|---|---|---|
+| `+` | covariant | X is only read: `C<Integer>` can be used as a `C<Number>` (`C<? extends Number>`). |
+| `-` | contravariant | X is only written: `C<Number>` can be used as a `C<Integer>` (`C<? super Integer>`). |
+| `o` | invariant | X is read and written: no wildcard is safe. |
+| `*` | bivariant | X isn't used: any `C<T>` will do (`C<?>`). |
+
+They form a lattice: `o` is the bottom, `*` the top, and `+` and `-` are in between and unordered. A smaller value is more restrictive. Three operators combine them:
+- **Join** (⊔, least upper bound) and **meet** (⊓, greatest lower bound) in that lattice: `+ ⊔ - = *`, `+ ⊓ - = o`.
+- **Transform** (⊗) gives the variance of a position inside a position: `+ ⊗ v = v`, `- ⊗ v` flips `v` (`+` and `-` swap, `o` and `*` stay), `o ⊗ v = o` and `* ⊗ v = *`.
+
+### Variance expressions
+
+Constraints are written with variance expressions (`variance/VExpr`, VarJ's `VExpr`): a value, an operator applied to two expressions, or a variable. A **`DVar(C, X)`** stands for the definition-site variance of type parameter X of generic type C, the unknown the analysis solves for. (VarJ's `UVar`, the use-site variance of a parameter's type argument, comes with method-body analysis.)
+
+`VExpr.toString()` writes VarJ's notation, such as `Transform(Join(DVar(java.util.List, E), +), +)`, so wildj's constraints can be compared with VarJ's log line by line.
+
+### The variance of a type parameter in a type: var(X; T)
+
+The core rule (`SignatureBounds.varExpr`, VarJ's `varExpr` in `VExprJ.jrag`) computes the variance of type parameter X in a type T:
+
+| T | var(X; T) |
+|---|---|
+| X itself | `+` |
+| another type variable, or a type without type arguments | `*` |
+| an array `U[]` | `o ⊗ var(X; U)`: arrays can be read and written |
+| a wildcard `? extends U` or `? super U` | var(X; U); `?` alone is `*` |
+| `C<v1 T1, ..., vn Tn>` | the meet, over the type arguments Ti that contain X, of `(DVar(C, i) ⊔ vi) ⊗ var(X; Ti)` |
+
+In the last row, vi is the use-site variance of the i-th type argument: `+` for `? extends`, `-` for `? super`, and `o` for no wildcard. Joining it with the definition-site variance is what makes wildcards count. In `Iterator<? extends T>`, T is covariant whatever Iterator's own variance is, and in `List<? super T>`, T is contravariant even though List is invariant. Type arguments that don't contain X are skipped (`SignatureBounds.contains`, VarJ's `structurallyContains`). A type that contains no X gives no bound at all.
+
+### Signature-only constraints
+
+For each type parameter X of a generic type C, each occurrence of X in C's signature gives a bound `DVar(C, X) ⊑ e` (`SignatureBounds.bounds`, VarJ's `AnalyzeSig.jrag`). The expression e depends on where X occurs:
+
+| Occurrence | Bound | Why |
+|---|---|---|
+| A supertype `C extends D<...X...>` | var(X; supertype) | A C is used as a D. |
+| The bound of one of C's own type parameters | var(X; bound) | Covariant position. |
+| A field's type T | var(X; T), and also `- ⊗ var(X; T)` unless the field is final | Fields are read; non-final ones are written too. |
+| A method's return type T | var(X; T) | Return values are read. |
+| A method parameter's type T | `- ⊗ var(X; T)` | Arguments are written in. |
+| The bound of a generic method's type parameter | `- ⊗ var(X; bound)` | Callers choose the type argument, as with a parameter. |
+
+Not analyzed:
+- **Static members:** they can't refer to C's type parameters.
+- **Constructors:** they create an object rather than act on one, so they're never called through a value whose type has wildcards.
+- **Private members used only through `this`** (`PrivateThisUses`, VarJ's `quantifiesWithNonThis`): they can't be reached from a value whose type has wildcards. A private member used as `other.f` or `other.m()` is analyzed. Private members of binary types are treated as used only through `this`, as in VarJ, since their uses aren't visible.
+
+Members of a non-static inner class are analyzed too, since its signature can use the enclosing class's type parameters.
+
+Example, VarJ's `unittests/Lists.java`:
+
+```java
+class RList<E> {
+    private List<E> elems;          // private, used only through this: skipped
+    E get(int index) { ... }        // DVar(RList, E) ⊑ +
+    Iterator<E> iterator() { ... }  // DVar(RList, E) ⊑ Transform(Join(DVar(java.util.Iterator, E), o), +)
+}
+```
+
+Iterator's E is covariant, so the second bound evaluates to `(+ ⊔ o) ⊗ + = +`, and E is covariant in RList.
+
+Each bound carries its origin in VarJ's log notation (`Bound.origin`), such as `boundsFromReturnType(test.RList.get [return])`. That's what makes the line-by-line cross-check possible, and it can later explain each inferred variance to users.
+
+### The rule style
+
+Following `varj/docs/jastadd-lessons.md` ("What JastAdd made easy, and what it didn't"), each rule is a pure function of JDT bindings: `varExpr`, `contains` and the per-member bounds take bindings and return values, with no caching or state. Facts that need a scan of the code (`PrivateThisUses`) are computed once and passed in. Caching and evaluation order belong to the solver, outside the rules.
+
+### Parsing with JDT
+
+`JdtAnalyzer.parse` runs JDT's standalone `ASTParser` over all the sources at once (`createASTs`), with the classpath and the class library from `ClassLibrary`:
+- **No `--jdk`:** the JDK running wildj.
+- **A JDK 9+ home:** passed to JDT as its `lib/jrt-fs.jar`.
+- **A JDK 8 home or a jar like `rt.jar`:** passed as the jar, which JDT accepts only at source level 8 or lower.
+
+Types named on the command line are looked up through binding keys (`candidateKeys`: `java.util.Map.Entry` may be a nested type, so each split into package and nested names is tried).
+
+JDT delivers every compilation unit, then the requested bindings, all inside `createASTs`, and bindings must be used there: afterwards JDT may not resolve more of them. So everything that walks bindings (`signatureBounds`, the type lookups) runs in the requestor's callbacks. `docs/jdt-lessons.md` has this and the other JDT facts.
+
+## The command line
+
+- `Main` builds a JCommander parser with one object per command, and puts `rewrite` in front of the arguments when the first one isn't a command (JCommander has no default command).
+- Commands implement `Command`. The analysis commands extend `AnalysisCommand`, which holds the shared options (`CommonOptions`, a JCommander delegate) and turns them into an `AnalysisRequest`. To add a command, write a class with a `@Parameters(commandNames = ...)` annotation and register it in `Main.run`.
+- `UsageException` is a command-line mistake: exit status 2 and a pointer to `--help`. The analysis failing is status 1, and compile errors in the sources are warnings (status 0), as in VarJ.
+- `RewriteCommand` never modifies the sources. It writes a copy of every file to the output directory, with paths relative to the innermost input directory (the rule VarJ uses), and the edits as JSON (`EditsFile`). `SourceEdits` applies a file's edits and rejects overlapping ones.
+- List options use `NoSplitter`: JCommander splits list values at commas by default.
+
+## Tests
+
+`./gradlew build` runs:
+
+| Test | Checks |
+|---|---|
+| `cli.MainTest` | The commands, options, messages and exit codes; the rewrite steps with a fake analyzer (edits applied, the JSON, dry runs, output directory checks). |
+| `api.DeclarationFilterTest` | `--only`/`--exclude` selection. |
+| `jdt.ClassLibraryTest` | Resolving `--jdk`. |
+| `jdt.JdtAnalyzerTest` | Type lookup, source levels, and JDK 7's `rt.jar` (with `JDK7_RT`). |
+| `jdt.SignatureBoundsTest` | The signature bounds equal VarJ's, line for line, on three oracles: VarJ's `unittests/Lists.java`, `inputs/spike/` (wildcards, arrays, bounds, generic methods, inner classes), and JDK 7's collection interfaces (with `JDK7_RT`). |
+| `jdt.JdtTypeApiTest` | The JDT API facts the rules rely on: wildcard kinds, type variable identity, capture types. |
+| `jdt.MethodSignaturesTest` | The temporary `signatures` command's core. |
+
+Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Run one class with `./gradlew test --tests '*SignatureBoundsTest'`.
+
+## Cross-checking with VarJ
+
+On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds. Phase 7 will cover whole runs through VarJ's experiment harness.
+
+The oracles are VarJ's own log. `varj variance -v 3` logs every bound it computes, and `scripts/varj-bounds.py` keeps the lines for some types, sorted:
+
+```bash
+cd varj && scripts/build.sh && cd ..       # build VarJ once (needs JDK 8; the devcontainer has it)
+scripts/varj-bounds.py --jdk "$JDK7_RT" -o src/test/resources/oracle/varj-bounds/shapes.txt \
+    src/test/resources/inputs/spike/spike/Shapes.java spike.Source spike.Bounded spike.Sub spike.Sub.Inner spike.Sub.Nested spike.Sink
+```
+
+The tests read the checked-in files, so they don't need VarJ built. Regenerate an oracle when you change its input, or when the VarJ pin moves.
+
+VarJ's log names the declaration each bound comes from, not the type parameter it bounds, so the comparison is per declaring type: the sorted lines of all the listed types. For an inner class, list it too: its members bound the enclosing class's parameters, but their lines carry the inner class's name.
+
+## What makes a rewrite correct
+
+From CLAUDE.md, and the test for every rule:
+- **Type safety:** the refactoring makes code more general in a type-safe way. A rule may give up rewrites, but must never allow one that breaks compilation.
+- **Simple and sound:** prefer sound rules over precise but unsound ones, and simple rules users can understand over complicated ones.
+- **Parameters first:** give up return-type generalizations before parameter ones, since generalizing parameters is what adds reusability.
+- **Behavior:** a rewrite must not change which method a call resolves to.
+- **Checking:** compile the rewritten code and compare javac's errors with the original's (some libraries already have errors). Use javac, not JDT: they disagree on some Java 7 generics code (`docs/jdt-lessons.md`).
+- **More than VarJ:** more rewrites than VarJ isn't wrong if the code still compiles. Differences from VarJ must be explained.
+
+## Conventions
+
+- **Branches and pull requests:** each phase or change gets its own branch off `main` and its own pull request, and CI must pass before merging. Read `docs/roadmap.md` first, and update its status when a phase finishes.
+- **Changelog:** add notable changes to `[Unreleased]` in `CHANGELOG.md` (Keep a Changelog, SemVer) in the same pull request.
+- **Formatting:** Java is indented with 4 spaces.
+- **Sorted output:** tools write per-item outputs in sorted order, so runs can be compared line by line. JDT doesn't return members in source order (see the lessons), so sort.
+- **Logging:** no logging framework. Results are output, and if diagnostics are needed later, use `java.lang.System.Logger` (roadmap, "Decisions").
+- **Keep wildj out of VarJ:** wildj is private and VarJ is public. Don't mention wildj in VarJ's files, commits or pull requests (CLAUDE.md).
+- **JDT's license:** JDT is EPL-2.0 and wildj is Apache 2.0, so don't copy JDT source into wildj's files.

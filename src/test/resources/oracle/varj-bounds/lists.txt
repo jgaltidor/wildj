@@ -1,0 +1,20 @@
+boundsFromArgTypes(test.IList.add [arg 0]): Transform(-, +)
+boundsFromArgTypes(test.IList.flowsTest [arg 0]): Transform(-, Transform(Join(DVar(test.IList, X), o), +))
+boundsFromArgTypes(test.IList.flowsTest [arg 1]): Transform(-, Transform(Join(DVar(test.IList, X), o), +))
+boundsFromArgTypes(test.IList.flowsTest [arg 2]): Transform(-, Transform(Join(DVar(test.IList, X), o), +))
+boundsFromArgTypes(test.IList.getIterator [arg 0]): Transform(-, Transform(Join(DVar(test.IList, X), o), +))
+boundsFromArgTypes(test.SpecialIList.add [arg 0]): Transform(-, +)
+boundsFromArgTypes(test.SpecialIList.getIterator [arg 0]): Transform(-, Transform(Join(DVar(test.IList, X), o), +))
+boundsFromArgTypes(test.WList.add [arg 0]): Transform(-, +)
+boundsFromReturnType(test.IList.get [return]): +
+boundsFromReturnType(test.IList.getElems [return]): Transform(Join(DVar(java.util.List, E), o), +)
+boundsFromReturnType(test.IList.getIterator [return]): Transform(Join(DVar(java.util.Iterator, E), o), +)
+boundsFromReturnType(test.RList.get [return]): +
+boundsFromReturnType(test.RList.iterator [return]): Transform(Join(DVar(java.util.Iterator, E), o), +)
+boundsFromReturnType(test.SpecialIList.get [return]): +
+boundsFromReturnType(test.SpecialIList.getIterator [return]): Transform(Join(DVar(java.util.Iterator, E), o), +)
+varBounds(test.IList.another): Transform(-, Transform(Join(DVar(test.IList, X), o), +))
+varBounds(test.IList.another): Transform(Join(DVar(test.IList, X), o), +)
+varBounds(test.IList.elems): Transform(-, Transform(Join(DVar(java.util.List, E), o), +))
+varBounds(test.IList.elems): Transform(Join(DVar(java.util.List, E), o), +)
+varBounds(test.SpecialIList [super type 0]): Transform(Join(DVar(test.IList, X), o), +)

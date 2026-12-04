@@ -1,0 +1,92 @@
+# JDT and wildj: lessons learned
+
+What working on wildj has taught so far: facts about JDT that weren't obvious, and ways of working that paid off or would have saved time. Each lesson says where it came from and what to do about it. Add to it as the port goes on. VarJ's counterparts are `varj/docs/jastadd-lessons.md` (JastAdd and performance) and the "Lessons learned" section of `varj/docs/known-unsafe-rewrites.md` (designing sound rewrite rules), which apply to wildj's rules too.
+
+## JDT
+
+### Bindings are usable only inside `createASTs` (Phase 2)
+
+`ASTParser.createASTs` delivers each compilation unit (`FileASTRequestor.acceptAST`), then each requested binding key (`acceptBinding`), all before it returns. Once it returns, JDT may not resolve bindings it hasn't resolved yet: the lookup environment behind them is gone.
+
+**Do:** walk bindings inside the requestor's callbacks, as `JdtAnalyzer` does (`BindingHandler`). Compute what a rule needs there, and keep plain values (strings, records), not bindings, for later.
+
+All compilation units arrive before the requested bindings. So a fact that needs a scan of every source, such as which private members are used through another instance (`PrivateThisUses`), is complete by the time the bindings are processed. `SignatureBoundsTest.privateFieldUsedThroughAnotherInstanceCounts` depends on that order and checks it.
+
+### The class library: a jar only up to source level 8 (setup, Phase 1)
+
+JDT reads a jar like JDK 7's `rt.jar` as the class library only at source level 8 or lower. At 9 or later, `ASTParser` needs a modular JDK and throws `IllegalStateException: Missing system library`.
+
+A JDK 9+ home works if it's passed as its `lib/jrt-fs.jar`, with `includeRunningVMBootclasspath` false. That's how `--jdk` takes a JDK home. Passing a jar that isn't a class library at source level 9+ fails with the same "Missing system library".
+
+**Do:** reject a jar at source level 9+ with a clear message before parsing (`ClassLibrary.of`), and use `--source 7 --jdk $JDK7_RT` to compare with VarJ's references.
+
+### Source levels: `1.7`, not `7` (Phase 1)
+
+`JavaCore.setComplianceOptions` and `JavaCore.getAllVersions()` name Java 8 and older as `1.8`, `1.7` and so on, and 9 and later as `9`, `10` and so on. The first entry of `getAllVersions()` is `cldc1.1`, not a Java version.
+
+**Do:** normalize `--source` (`JdtAnalyzer.jdtVersion`), and name the latest supported version in messages (`JavaCore.latestSupportedJavaVersion()`), not the first.
+
+### Looking up types by name (Phase 1)
+
+A standalone `ASTParser` can resolve types that no source mentions, through binding keys passed to `createASTs` (`BindingKey.createTypeBindingKey`). A key uses `$` for nested types, so for a dotted name like `java.util.Map.Entry`, try each split into package and nested names, the longest package first (`JdtAnalyzer.candidateKeys`).
+
+With binding recovery on, a key for a type that doesn't exist can come back as a recovered binding rather than null. **Do:** filter out `isRecovered()` bindings.
+
+### Members don't come in source order (Phase 2)
+
+`ITypeBinding.getDeclaredMethods()` doesn't return members in source order: for a source type, JDT returns them sorted by name (checked: `spike.Source` gives `Source, drainTo, extendsIter, ...`). Binary types come in an order of JDT's own. ExtendJ's order differs from both.
+
+**Do:** sort per-item output (the convention anyway), and compare with VarJ as sorted lists, never by position.
+
+### Type variables: use `isEqualTo` (Phase 2)
+
+The occurrences of a type variable in member signatures, in wildcard bounds and in the declaring type's `getTypeParameters()` are the same variable for `isEqualTo` (`JdtTypeApiTest.wildcardsInSignatures`). `SignatureBounds` relies on that, and doesn't compare names, which can repeat across scopes.
+
+### Wildcards and capture (Phase 2)
+
+- A wildcard argument is `isWildcardType()`. `getBound()` is null for `?`, and `isUpperbound()` tells `? extends` from `? super`.
+- From a parameterized type, `getTypeDeclaration()` gives the generic type, and `getTypeArguments()` the arguments.
+- Capture types appear in expression types, not in declared signatures. `src.next()` on an `Iterator<? extends T>` has a capture type, and `getWildcard()` leads back to the wildcard and its bound (`JdtTypeApiTest.captureInExpressionTypes`). Method-body analysis (Phase 5) will need this; the signature rules don't.
+
+### JDT and javac disagree on some Java 7 generics (Phase 1)
+
+On Apache Collections (`varj/analyzed_libs/collections-generic-4.01/src/java`, Java 7, JDK 7 class library), javac reports 3 errors and JDT reports 6. They share the 3 "Object cannot be converted to E" errors, and JDT adds 3 about converting captured wildcard types (`Transformer<capture of ? super I, ...>` to `Transformer<I,O>`).
+
+**Do:** check rewritten code with javac's error set, not JDT's, as CLAUDE.md says. Don't treat a JDT compile error as proof that a rewrite broke the code.
+
+## Cross-checking with VarJ
+
+### VarJ's log is an exact oracle (Phase 2)
+
+`varj variance -v 3` logs every bound it computes, in a stable notation. Making wildj's `VExpr.toString()` and `Bound.origin` write the same notation turned the spike into a line-by-line comparison (`scripts/varj-bounds.py`, `SignatureBoundsTest`), rather than a comparison of final variances, which can agree by accident.
+
+Two details:
+- **Lines name declarations, not type parameters.** Each line names the declaration a bound comes from (`boundsFromArgTypes(test.WList.add [arg 0])`), not the type parameter it bounds. So compare per declaring type. An inner class's members bound the enclosing class's parameters but carry the inner class's name, so list the inner class too.
+- **Lines are logged once.** VarJ's attributes are cached, so each bound is logged once however many times it's used. Ask VarJ for the variances of exactly the types to compare, so their bounds are all computed.
+
+**Do:** check the oracles in as files, so the tests don't need a VarJ build, and regenerate them when an input or the VarJ pin changes.
+
+### Run the libraries the way the harness does (Phase 1)
+
+Pointing wildj at a library's whole directory pulls in its test code, which needs JUnit, and gives thousands of compile errors (4,392 for Apache Collections). With the harness's sources and classpath (`varj/experiments/libraries.json`), four libraries have none and Apache has 6.
+
+**Do:** take sources and classpaths from `libraries.json` when running the paper's libraries.
+
+### Where wildj and VarJ differ on purpose
+
+| Difference | Why |
+|---|---|
+| Private members used only through `this`: VarJ looks for other uses only inside the member's declaring type; wildj looks at the whole compilation unit. | Java lets sibling nested types use each other's private members. Counting those uses is sound, and agrees with VarJ on code without them. |
+
+Add a row whenever wildj deliberately departs from VarJ.
+
+## The command line (Phase 1)
+
+- **Commas in list options.** JCommander splits list option values at commas by default, which would break `-cp` entries and `--only` names that contain commas. Every list option uses `NoSplitter`.
+- **Command descriptions in help.** JCommander doesn't print a command's description in `wildj COMMAND --help`, so `Main` prints it, wrapped to 80 columns.
+- **Option names.** An option that does nothing yet is worse than a missing one: `--no-color` waits until wildj prints color.
+
+## Working on the setup
+
+- **Test the devcontainer with a login shell.** VS Code runs `postCreateCommand` and terminals in a login, interactive shell, where SDKMAN sets `JAVA_HOME`, so test with `bash -lic '...'` or JDK problems stay hidden (CLAUDE.md, "Devcontainer").
+- **Use a scratch clone for container tests.** Build from a fresh clone in a scratch directory, not the working checkout, and remove the container and image afterwards.
