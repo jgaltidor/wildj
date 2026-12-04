@@ -3,6 +3,7 @@
 Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse JDT, for current Java; `wildj-ide` will build IDE plugins on it. VarJ: https://github.com/jgaltidor/VarJ (public; keep `wildj` out of it, see `CLAUDE.md`).
 
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
+- [`DEVELOPMENT.md`](DEVELOPMENT.md): how to work on wildj, and how the analysis works; [`docs/jdt-lessons.md`](docs/jdt-lessons.md): lessons learned.
 
 So far: a Gradle build with JDT, a devcontainer, and the `wildj` command's interface, with the analysis still to port.
 

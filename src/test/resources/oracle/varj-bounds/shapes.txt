@@ -1,0 +1,29 @@
+boundsFromArgTypes(spike.Bounded.max [arg 0]): Transform(-, Transform(Join(DVar(spike.Bounded, E), o), +))
+boundsFromArgTypes(spike.Bounded.max [arg 0]): Transform(-, Transform(Join(DVar(spike.Bounded, F), o), +))
+boundsFromArgTypes(spike.Sink.accept [arg 0]): Transform(-, +)
+boundsFromArgTypes(spike.Source.drainTo [arg 0]): Transform(-, Transform(Join(DVar(java.util.List, E), -), +))
+boundsFromArgTypes(spike.Source.fill [arg 0]): Transform(-, Transform(o, Transform(Join(DVar(java.util.List, E), o), +)))
+boundsFromArgTypes(spike.Source.sortWith [arg 0]): Transform(-, Transform(Join(DVar(java.util.Comparator, T), -), +))
+boundsFromReturnType(spike.Bounded.cached [return]): +
+boundsFromReturnType(spike.Bounded.max [return]): +
+boundsFromReturnType(spike.Sink.self [return]): Transform(Join(DVar(spike.Sink, C), -), +)
+boundsFromReturnType(spike.Source.extendsIter [return]): Transform(Join(DVar(java.util.Iterator, E), +), +)
+boundsFromReturnType(spike.Source.nested [return]): Transform(Join(DVar(java.util.Map, V), o), Transform(Join(DVar(java.util.List, E), +), +))
+boundsFromReturnType(spike.Source.next [return]): +
+boundsFromReturnType(spike.Source.toArray [return]): Transform(o, +)
+boundsFromReturnType(spike.Sub.Inner.get [return]): +
+varBounds(spike.Bounded [type arg bound (0, 0)]): Transform(Join(DVar(java.lang.Comparable, T), -), +)
+varBounds(spike.Bounded [type arg bound (1, 0)]): Transform(Join(DVar(java.util.List, E), o), +)
+varBounds(spike.Bounded.addAll [type arg bound (0, 0)]): Transform(-, +)
+varBounds(spike.Bounded.comparator [type arg bound (0, 0)]): Transform(-, Transform(Join(DVar(java.util.Comparator, T), -), +))
+varBounds(spike.Bounded.first): +
+varBounds(spike.Bounded.rest): +
+varBounds(spike.Bounded.rest): Transform(-, +)
+varBounds(spike.Bounded.shared): +
+varBounds(spike.Bounded.shared): Transform(-, +)
+varBounds(spike.Sub [super type 0]): Transform(Join(DVar(spike.Source, T), o), +)
+varBounds(spike.Sub [super type 1]): Transform(Join(DVar(java.lang.Iterable, T), o), Transform(Join(DVar(java.util.List, E), +), +))
+varBounds(spike.Sub.Inner.value): +
+varBounds(spike.Sub.Inner.value): Transform(-, +)
+varBounds(spike.Sub.Nested.b): +
+varBounds(spike.Sub.Nested.b): Transform(-, +)
