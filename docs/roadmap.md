@@ -1,6 +1,6 @@
 # VarJ Roadmap: ExtendJ Modernization → JDT Core → IDE Plugins
 
-Status: **Phase 5 done (2026-11-30, branch `devcontainer`): devcontainer with JDK 21, JDK 8, and JDK 7's `rt.jar`; `tools/fetch-jdk7-rt.sh` with a GitHub release mirror; VarJ can analyze against JDK 9+ libraries. Next is Repo 1 Phase 6 (tests and experiment harness).**
+Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Next is Repo 2 (`wildj`) Phase 1, the JDT spike.**
 
 ## Overview
 
