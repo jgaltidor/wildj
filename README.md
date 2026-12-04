@@ -56,3 +56,7 @@ build/install/varj/bin/varj variance --bootclasspath $JDK7_RT java.util.Iterator
 ```
 
 To move the reference to a newer VarJ: `cd varj && git fetch && git checkout <tag>`, then commit the new pointer in wildj.
+
+## License
+
+Apache License 2.0; see [`LICENSE`](LICENSE).

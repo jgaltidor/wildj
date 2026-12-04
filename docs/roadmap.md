@@ -195,6 +195,7 @@ The compile check itself had a blind spot until 2026-12-01: it read the sources 
 
 ### Decisions (Repo 2)
 - Name: `wildj` (decided).
+- License (decided 2026-12-04): **Apache 2.0**, for its patent grant and because it's common for Java libraries and tools. It works with depending on JDT (EPL-2.0) as long as JDT source isn't copied into wildj's files. VarJ is MIT; its copyright holder can bring VarJ code into wildj under Apache 2.0.
 - Java versions (decided 2026-12-04): wildj runs on **JDK 21** (its minimum; JDT Core 3.47 needs 17, current Eclipse and jdt.ls need 21). It first targets refactoring source written in **Java 11 or older**, the same as VarJ; newer features come after.
 - VarJ reference (decided 2026-12-04): VarJ is a **git submodule at `varj/`, pinned to `v1.0.0`**. It works in the devcontainer, CI and a fresh clone; the pin keeps cross-check results reproducible; VarJ's checked-in results, inputs, harness and `analyzed_libs/` need no build. Moving the pin is a deliberate commit. Rejected: bind-mounting a sibling checkout (local layout only, not CI, unpinned) and release downloads (VarJ releases have no files).
 - Setup (done 2026-12-04, branch `devcontainer-jdt-setup`): Gradle 9.9.3 on a JDK 21 toolchain with JDT Core 3.47.0, JCommander 3.0 and JUnit 6.1.3; `wildj signatures` prints method signatures from JDT bindings; a devcontainer adapted from VarJ's (JDK 21, JDK 8 to build VarJ, JDK 7's `rt.jar`, Python 3, Claude Code, `gh`), tested from a fresh clone, including building and running VarJ inside it.

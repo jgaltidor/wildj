@@ -45,7 +45,7 @@ Open (see the roadmap for the details):
 - **Newer Java needs new rules; this isn't a plain port.** For Java 8–11 features VarJ parses but has no rules for (lambdas and method references, poly-expression inference, `var`, default methods), prototype the rule in VarJ, write it up as a specification, then port it. For Java 12+ features ExtendJ can't parse (records, record and generic type patterns, sealed hierarchies), design and test the rules here directly, still with a written specification.
 - **Report rewrites that would redirect calls** as suggestions, instead of applying them (an idea, not decided).
 
-Decided 2026-12-04: wildj runs on JDK 21 (its minimum); it first targets refactoring source written in Java 11 or older, the same as VarJ; VarJ is the `varj/` submodule, pinned to `v1.0.0`. Still to ask the user before Phase 1: the license, and the scope (port only rules VarJ already has, plus rules for Java 12+ features designed here).
+Decided 2026-12-04: wildj runs on JDK 21 (its minimum); it first targets refactoring source written in Java 11 or older, the same as VarJ; VarJ is the `varj/` submodule, pinned to `v1.0.0`; the license is Apache 2.0 (`LICENSE`; JDT, a dependency, is EPL-2.0: don't copy JDT source into wildj's files). Still to ask the user before Phase 1: the scope (port only rules VarJ already has, plus rules for Java 12+ features designed here).
 
 ## What makes a rewrite correct
 
