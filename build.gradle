@@ -1,0 +1,48 @@
+plugins {
+  id 'java'
+  id 'application'
+}
+
+group = 'io.github.jgaltidor'
+version = '0.1.0-SNAPSHOT'
+
+// JDK 21 compiles and runs wildj. JDT Core needs Java 17 or later; current
+// Eclipse and jdt.ls need 21. The Java version of the code wildj analyzes is
+// separate: JDT parses any source level up to its latest (--source).
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(21)
+  }
+}
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  // Standalone JDT: ASTParser with bindings, without an Eclipse workspace.
+  implementation 'org.eclipse.jdt:org.eclipse.jdt.core:3.47.0'
+  implementation 'org.jcommander:jcommander:3.0'
+
+  testImplementation platform('org.junit:junit-bom:6.1.3')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+  mainClass = 'io.github.jgaltidor.wildj.cli.Main'
+  applicationName = 'wildj'
+}
+
+tasks.withType(JavaCompile).configureEach {
+  options.encoding = 'UTF-8'
+  options.compilerArgs += ['-Xlint:all']
+}
+
+test {
+  useJUnitPlatform()
+  testLogging {
+    events 'failed'
+    exceptionFormat = 'full'
+  }
+}

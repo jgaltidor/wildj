@@ -8,7 +8,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The plan has a library and CLI here, and IDE plugins later in a separate repo, `wildj-ide` (Eclipse first, then VS Code through jdt.ls).
 
-**Status:** planning only. There's no code or build yet; the next step is Phase 1, the JDT spike (`docs/roadmap.md`, "Repo 2", "Phases"). Update this file once a build and code exist (or rerun `/init`).
+**Status:** setup done (a Gradle build with JDT, the `wildj signatures` test command, a devcontainer, VarJ as a submodule); the next step is Phase 1, the JDT spike (`docs/roadmap.md`, "Repo 2", "Phases"). First target: refactoring the same Java VarJ refactors, source written in Java 11 or older.
+
+## Layout and commands
+
+- `src/main/java/io/github/jgaltidor/wildj/`: `cli/Main.java` (the `wildj` command, JCommander) and `jdt/MethodSignatures.java` (standalone JDT `ASTParser` with bindings). Tests in `src/test/java/`, inputs in `src/test/resources/inputs/`.
+- `./gradlew build` (compile and test), `./gradlew installDist` (launcher at `build/install/wildj/bin/wildj`). Gradle 9.9.3, a JDK 21 toolchain (Foojay downloads one if missing), JDT Core 3.47.0, JCommander 3.0, JUnit 6.1.3. Java code is indented with 4 spaces.
+- `wildj signatures [--source N] [-cp PATH] [--bootclasspath JAR] FILE_OR_DIR...` prints each declared method's signature from JDT bindings.
+- **Class library:** JDT reads a jar like JDK 7's `rt.jar` as the class library only for source level 8 or lower; at 9+ `ASTParser` needs a modular JDK and throws "Missing system library". VarJ's reference results use JDK 7's `rt.jar` (`$JDK7_RT` in the devcontainer), and the paper's libraries are Java ≤ 7 code, so cross-checks use `--source 1.7` (or 8) with it. `MethodSignaturesTest.jdk7ClassLibrary` runs only when `JDK7_RT` is set.
+- **`varj/`** is VarJ as a git submodule, pinned to `v1.0.0`. Its checked-in results, inputs (`varj/src/test/resources/unittests/`), harness and `analyzed_libs/` need no build. To run VarJ: `cd varj && scripts/build.sh` (fetches ExtendJ, needs JDK 8: the devcontainer has it). Update the pin deliberately, as its own commit.
+
+## Devcontainer
+
+`.devcontainer/` is adapted from VarJ's: JDK 21 (SDKMAN's default; runs Gradle and wildj), JDK 8 (VarJ's toolchain), JDK 7's `rt.jar` (`JDK7_RT=/opt/jdk7/rt.jar`, fetched by `varj/tools/fetch-jdk7-rt.sh`), Python 3, Claude Code and `gh`. `initializeCommand` fetches the `varj/` submodule on the host before the image is built (the Dockerfile copies a script from it); `.dockerignore` allows only that script. `postCreateCommand` runs `./gradlew build`. VS Code imports only wildj's Gradle project (`java.import.exclusions` excludes `varj/`). Volumes: `wildj-gradle-cache`, `wildj-claude-config`, `wildj-gh-config`.
+
+Testing changes to it:
+- VS Code runs `postCreateCommand` and terminals with a login, interactive shell's environment, where `/etc/bash.bashrc` loads SDKMAN (JAVA_HOME = SDKMAN's default). Test with `bash -lic '...'`, or you'll miss JDK problems.
+- Without Node on the Mac, run VS Code's bundled devcontainer CLI: `ELECTRON_RUN_AS_NODE=1 "/Applications/Visual Studio Code.app/Contents/MacOS/Code" ~/.vscode/extensions/ms-vscode-remote.remote-containers-*/dist/spec-node/devContainersSpecCLI.js up --workspace-folder <dir>` (then `exec --workspace-folder <dir> bash -lic '...'`). Use a fresh clone in a scratch directory, not the user's checkout, and remove the test container and image afterwards.
+- With features, `containerEnv` values are written into the image: keep secrets in `remoteEnv`.
+- If VS Code's Gradle import fails with an EOFException on `~/.gradle/daemon/*/registry.bin` (an empty file in the cache volume), delete the file and reload the window.
 
 ## Private: keep it out of VarJ
 
@@ -27,7 +45,7 @@ Open (see the roadmap for the details):
 - **Newer Java needs new rules; this isn't a plain port.** For Java 8–11 features VarJ parses but has no rules for (lambdas and method references, poly-expression inference, `var`, default methods), prototype the rule in VarJ, write it up as a specification, then port it. For Java 12+ features ExtendJ can't parse (records, record and generic type patterns, sealed hierarchies), design and test the rules here directly, still with a written specification.
 - **Report rewrites that would redirect calls** as suggestions, instead of applying them (an idea, not decided).
 
-Ask the user before Phase 1: the license, the minimum Java version (JDT Core needs 17 or later), and the scope (port only rules VarJ already has, plus rules for Java 12+ features designed here).
+Decided 2026-12-04: wildj runs on JDK 21 (its minimum); it first targets refactoring source written in Java 11 or older, the same as VarJ; VarJ is the `varj/` submodule, pinned to `v1.0.0`; the license is Apache 2.0 (`LICENSE`; JDT, a dependency, is EPL-2.0: don't copy JDT source into wildj's files). Still to ask the user before Phase 1: the scope (port only rules VarJ already has, plus rules for Java 12+ features designed here).
 
 ## What makes a rewrite correct
 
@@ -50,5 +68,5 @@ VarJ's local clone is `../VarJ` (`~/Documents/mywork/repos/VarJ`); read its `CLA
 
 Carried over from VarJ:
 - Each phase or change gets its own branch off `main` and its own PR. Commit or push only when the user asks.
-- Keep a `CHANGELOG.md` (Keep a Changelog, SemVer) once there's code; add notable changes to `[Unreleased]` in the same PR.
+- `CHANGELOG.md` (Keep a Changelog, SemVer): add notable changes to `[Unreleased]` in the same PR.
 - New tools emit per-item outputs in sorted order, so runs can be compared line by line.
