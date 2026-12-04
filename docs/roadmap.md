@@ -1,6 +1,6 @@
 # VarJ Roadmap: ExtendJ Modernization → JDT Core → IDE Plugins
 
-Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Next is Repo 2 (`wildj`) Phase 1, the JDT spike.**
+Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Next is Repo 2 (`wildj`) Phase 1, the JDT spike.**
 
 ## Overview
 
@@ -195,6 +195,10 @@ The compile check itself had a blind spot until 2026-12-01: it read the sources 
 
 ### Decisions (Repo 2)
 - Name: `wildj` (decided).
+- Java versions (decided 2026-12-04): wildj runs on **JDK 21** (its minimum; JDT Core 3.47 needs 17, current Eclipse and jdt.ls need 21). It first targets refactoring source written in **Java 11 or older**, the same as VarJ; newer features come after.
+- VarJ reference (decided 2026-12-04): VarJ is a **git submodule at `varj/`, pinned to `v1.0.0`**. It works in the devcontainer, CI and a fresh clone; the pin keeps cross-check results reproducible; VarJ's checked-in results, inputs, harness and `analyzed_libs/` need no build. Moving the pin is a deliberate commit. Rejected: bind-mounting a sibling checkout (local layout only, not CI, unpinned) and release downloads (VarJ releases have no files).
+- Setup (done 2026-12-04, branch `devcontainer-jdt-setup`): Gradle 9.9.3 on a JDK 21 toolchain with JDT Core 3.47.0, JCommander 3.0 and JUnit 6.1.3; `wildj signatures` prints method signatures from JDT bindings; a devcontainer adapted from VarJ's (JDK 21, JDK 8 to build VarJ, JDK 7's `rt.jar`, Python 3, Claude Code, `gh`), tested from a fresh clone, including building and running VarJ inside it.
+- Finding (2026-12-04), for Phase 1: **JDT reads JDK 7's `rt.jar` as the class library only up to source level 8.** At 9+, `ASTParser` needs a modular JDK and throws "Missing system library". The paper's libraries are Java ≤ 7 code, so cross-checks against VarJ's references can use source level 1.7 or 8 with `rt.jar`; Java 9–11 inputs need a JDK 11 class library (ExtendJ reads `rt.jar` at any level, so VarJ and wildj would then use different libraries).
 - Solver: plain Java worklist solver (decided).
 - Approach, not final (2026-12-01): **settle analysis rules in VarJ first, then port them.** Prototype each new rule in VarJ, where it's quick to express with JastAdd attributes and to test on the libraries; record it as a specification (the rule, why it's sound, examples, tests), as `docs/known-unsafe-rewrites.md` does; and port it to `wildj` as a pure function over JDT bindings, with caching and evaluation phases kept separate from the rules. Why: see `docs/jastadd-lessons.md`, "What JastAdd made easy, and what it didn't".
 - Open (2026-12-01): **newer Java needs new rules, so `wildj` is more than a port.** VarJ's rules were designed for Java 5–7 code. They port fairly directly, but newer features need rules VarJ doesn't have, in two groups:
