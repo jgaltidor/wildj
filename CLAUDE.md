@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The plan has a library and CLI here, and IDE plugins later in a separate repo, `wildj-ide` (Eclipse first, then VS Code through jdt.ls).
 
-**Status:** setup done (a Gradle build with JDT, the `wildj signatures` test command, a devcontainer, VarJ as a submodule); Phase 1, the command-line interface, is on the `cli` branch; next is Phase 2, the JDT spike (`docs/roadmap.md`, "Repo 2", "Phases"). First target: a full working wildj for refactoring source written in Java 11 or older, the same Java VarJ refactors; newer Java comes after.
+**Status:** setup done (a Gradle build with JDT, the `wildj signatures` test command, a devcontainer, VarJ as a submodule); Phase 1, the command-line interface, is done (PR #2); next is Phase 2, the JDT spike (`docs/roadmap.md`, "Repo 2", "Phases"). First target: a full working wildj for refactoring source written in Java 11 or older, the same Java VarJ refactors; newer Java comes after.
 
 ## Layout and commands
 
@@ -16,6 +16,7 @@ The plan has a library and CLI here, and IDE plugins later in a separate repo, `
 - `./gradlew build` (compile and test), `./gradlew installDist` (launcher at `build/install/wildj/bin/wildj`). Gradle 9.9.3, a JDK 21 toolchain (Foojay downloads one if missing), JDT Core 3.47.0, JCommander 3.0, JUnit 6.1.3. Java code is indented with 4 spaces.
 - `wildj [rewrite] [options] PATH...` writes rewritten copies to `wildj-out/` with the edits as JSON; `wildj variance [options] TYPE... [PATH...]` prints variances. Shared options: `-cp`, `--source N` (default 11), `--jdk PATH` (a JDK home or a jar like `rt.jar`), `--bodies`, `--all-private`, `-v N`. The analysis behind them isn't ported yet (no rewrites; variances print `?`). `wildj signatures` is temporary.
 - **Class library:** JDT reads a jar like JDK 7's `rt.jar` as the class library only for source level 8 or lower; at 9+ `ASTParser` needs a modular JDK and throws "Missing system library". VarJ's reference results use JDK 7's `rt.jar` (`$JDK7_RT` in the devcontainer), and the paper's libraries are Java ≤ 7 code, so cross-checks use `--source 7 --jdk $JDK7_RT`. A JDK 9+ home is passed to JDT as its `lib/jrt-fs.jar`. The `jdk7ClassLibrary` tests run only when `JDK7_RT` is set.
+- **CI:** `.github/workflows/test.yml` runs `./gradlew build` (with `JDK7_RT` set, fetched by `varj/tools/fetch-jdk7-rt.sh`) and a launcher smoke test on pull requests and pushes to `main`; Markdown-only changes skip it.
 - **`varj/`** is VarJ as a git submodule, pinned to `v1.0.0`. Its checked-in results, inputs (`varj/src/test/resources/unittests/`), harness and `analyzed_libs/` need no build. To run VarJ: `cd varj && scripts/build.sh` (fetches ExtendJ, needs JDK 8: the devcontainer has it). Update the pin deliberately, as its own commit.
 
 ## Devcontainer

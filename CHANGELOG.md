@@ -12,3 +12,4 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 - Devcontainer with JDK 21, JDK 8, JDK 7's `rt.jar`, Python 3, Claude Code and `gh`.
 - VarJ as the `varj/` git submodule (pinned to `v1.0.0`), the reference for cross-checks.
 - Apache License 2.0 (`LICENSE`).
+- CI (`.github/workflows/test.yml`): `./gradlew build`, with JDK 7's `rt.jar` fetched so its tests run, and a smoke test of the `wildj` launcher, on pull requests and pushes to `main`.

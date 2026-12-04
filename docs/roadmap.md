@@ -1,6 +1,6 @@
 # VarJ Roadmap: ExtendJ Modernization → JDT Core → IDE Plugins
 
-Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Repo 2 Phase 1, the command-line interface, is done on the `cli` branch; next is Phase 2, the JDT spike.**
+Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Repo 2 Phase 1, the command-line interface, is done (PR #2); next is Phase 2, the JDT spike.**
 
 ## Overview
 
@@ -278,4 +278,5 @@ IntelliJ uses its own Java model (PSI), not JDT. Later options: run repo 2's CLI
 4. Build script and setup (2026-12-01, branch `build-script`, PR #14): `scripts/build.sh` fetches the ExtendJ submodule if it's missing, checks the JDK and builds; `build.gradle` also fetches a missing submodule while configuring (for IDE imports); the Foojay plugin downloads a JDK 8 if none is installed. The devcontainer now makes JDK 21 SDKMAN's default (VS Code's shells load SDKMAN, which had put Gradle on JDK 8) and creates `~/.gradle` owned by `vscode`. Tested in VS Code: the container builds, and `scripts/demo.sh` passes.
 5. `varj` commands and `varj variance` (2026-12-01, branch `variance-cli`): the launcher is `ui.Varj`, with JCommander commands `rewrite` (the default, so `varj src/` still works) and `variance`, which prints each type parameter's inferred variance for library types (`varj variance java.util.Iterator`) or types in given sources. Tested by `ui.CommandLineTest`, `ui.ShowVarianceTest` and `scripts/demo.sh`.
 6. Repository files and v1.0.0 (2026-12-01, branch `repo-meta-files`): `CHANGELOG.md` (Keep a Changelog, SemVer; 1.0.0 is the modernized VarJ), `DEVELOPMENT.md`, `.editorconfig`, `.gitattributes`, `.dockerignore` (the devcontainer's build context went from the whole checkout to one file) and `.github/dependabot.yml`, modeled on sudoku-solver-modern. Tag `v1.0.0` after merging.
-7. Repo 2 (`wildj`), Phase 1: the command-line interface (done on the `cli` branch). Next: Phase 2, the JDT spike.
+7. Repo 2 (`wildj`), Phase 1: the command-line interface (done, PR #2).
+8. `wildj` CI (2026-12-04, branch `ci`): `.github/workflows/test.yml` runs `./gradlew build` with JDK 7's `rt.jar` (so the `jdk7ClassLibrary` tests run) and a smoke test of the launcher. Next: Phase 2, the JDT spike.
