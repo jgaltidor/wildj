@@ -1,6 +1,6 @@
 # VarJ Roadmap: ExtendJ Modernization → JDT Core → IDE Plugins
 
-Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Next is Repo 2 (`wildj`) Phase 1, the JDT spike.**
+Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Repo 2 Phase 1, the command-line interface, is done on the `cli` branch; next is Phase 2, the JDT spike.**
 
 ## Overview
 
@@ -185,13 +185,15 @@ The compile check itself had a blind spot until 2026-12-01: it read the sources 
 - **Whole-program analysis.** Influence analysis spreads changes across files, so the API works on a set of compilation units with an optional "focus" (a method, class, or package), not a single file.
 
 ### Phases (outline)
-1. Spike: implement one signature rule on JDT bindings against `unittests/Lists.java`, to validate JDT's type API for wildcards and capture.
-2. Port the solver and the variance-expression model.
-3. Signature-only constraint generation, plus rewriting.
-4. Method-body analysis (`--bodies`).
-5. Influence analysis, so the rewritten code still compiles.
-6. CLI with the same options as VarJ; stats and JSON output.
-7. Cross-check against repo 1 using the shared experiment harness (diff the totals and the per-type-parameter lists) on Java ≤ 11 inputs; add tests with Java 17/21/25 features (generic records, sealed hierarchies, patterns).
+Phases 1–7 make a full working `wildj` for source written in Java 11 or older; newer Java comes after (decided 2026-12-04).
+1. Command-line interface: `wildj`'s commands and options, modeled on VarJ's but without ExtendJ's options, replacing the `signatures` test command. The analysis sits behind an interface that returns no results until the later phases fill it in. **Done 2026-12-04 (branch `cli`)**: see "CLI (decided 2026-12-04)" below.
+2. Spike: implement one signature rule on JDT bindings against `unittests/Lists.java`, to validate JDT's type API for wildcards and capture.
+3. Port the solver and the variance-expression model.
+4. Signature-only constraint generation, plus rewriting.
+5. Method-body analysis (`--bodies`).
+6. Influence analysis, so the rewritten code still compiles.
+7. Stats and JSON output; cross-check against repo 1 using the shared experiment harness (diff the totals and the per-type-parameter lists) on Java ≤ 11 inputs.
+8. After that: rules and tests for Java 12+ features (generic records, sealed hierarchies, patterns), and the Java 8–11 rules VarJ lacks (see "Open" below).
 
 ### Decisions (Repo 2)
 - Name: `wildj` (decided).
@@ -201,6 +203,15 @@ The compile check itself had a blind spot until 2026-12-01: it read the sources 
 - Setup (done 2026-12-04, branch `devcontainer-jdt-setup`): Gradle 9.9.3 on a JDK 21 toolchain with JDT Core 3.47.0, JCommander 3.0 and JUnit 6.1.3; `wildj signatures` prints method signatures from JDT bindings; a devcontainer adapted from VarJ's (JDK 21, JDK 8 to build VarJ, JDK 7's `rt.jar`, Python 3, Claude Code, `gh`), tested from a fresh clone, including building and running VarJ inside it.
 - Finding (2026-12-04), for Phase 1: **JDT reads JDK 7's `rt.jar` as the class library only up to source level 8.** At 9+, `ASTParser` needs a modular JDK and throws "Missing system library". The paper's libraries are Java ≤ 7 code, so cross-checks against VarJ's references can use source level 1.7 or 8 with `rt.jar`; Java 9–11 inputs need a JDK 11 class library (ExtendJ reads `rt.jar` at any level, so VarJ and wildj would then use different libraries).
 - Solver: plain Java worklist solver (decided).
+- CLI (decided 2026-12-04), modeled on VarJ's `ui.Varj`:
+  - Commands: `wildj [rewrite] [options] PATH...` (the default command) and `wildj variance [options] TYPE... [PATH...]`; `wildj stats` comes in Phase 7.
+  - Shared options: `-cp, --classpath` (repeatable), `--source N` (default 11; JDT needs it, ExtendJ didn't), `--jdk PATH`, `--bodies`, `--all-private`, `-v N`. Dropped from VarJ: `-j/--jastaddj` (no ExtendJ). Not added yet: `--no-color` (VarJ's `--nologcolor`), until wildj prints in color.
+  - `--jdk` replaces `--bootclasspath`: one option for a JDK home (any source level; a JDK 9+ home is given to JDT as `lib/jrt-fs.jar`) or a jar like JDK 7's `rt.jar` (source level 8 or lower only).
+  - `rewrite`: `-d, --outdir` (default `wildj-out`), `-n, --dry-run`, `--force`, `--edits FILE` (JSON: file, line, offset, length, old text, replacement, explanation; replaces `-m/--modfile`). Selecting declarations is command-line only: `--only NAME` and `--exclude NAME` (repeatable; a package, type or member and what it declares) replace `RewriteClasses -t` and `RewriteSelected --declsfile`; no selection file.
+  - `stats` (Phase 7): `--json` and `--details` (the per-item lists the harness compares); no TeX tables.
+  - Exit status: 0 on success (compile errors are warnings, as in VarJ), 1 if the analysis failed, 2 for a command-line mistake.
+- Logging (decided 2026-12-04): **no logging framework (not log4j2).** Results, warnings and compile errors are output, not logs: the CLI prints them, and the API returns them as data (edits with explanations, problems with file and line). The core runs inside Eclipse and jdt.ls, which choose where logs go, so it must not bring a backend: log4j2 would be one more OSGi bundle, could clash with the host's logging, and draws security scrutiny (CVE-2021-44228). If wildj later needs diagnostic logging (solver traces, timings), use `java.lang.System.Logger` (in the JDK since 9, no dependency; the host routes it), with `-v` setting the level. VarJ keeps its own verbosity levels: it's a finished CLI built with JDK 8, where `System.Logger` isn't available.
+- Scope and order (decided 2026-12-04): **first a full working `wildj` for Java 11 and older; later Java versions after that.** The command-line interface comes before porting the solver. `wildj signatures` only showed what the devcontainer needs; drop it once `wildj` can print inferred variances or rewrite sources.
 - Approach, not final (2026-12-01): **settle analysis rules in VarJ first, then port them.** Prototype each new rule in VarJ, where it's quick to express with JastAdd attributes and to test on the libraries; record it as a specification (the rule, why it's sound, examples, tests), as `docs/known-unsafe-rewrites.md` does; and port it to `wildj` as a pure function over JDT bindings, with caching and evaluation phases kept separate from the rules. Why: see `docs/jastadd-lessons.md`, "What JastAdd made easy, and what it didn't".
 - Open (2026-12-01): **newer Java needs new rules, so `wildj` is more than a port.** VarJ's rules were designed for Java 5–7 code. They port fairly directly, but newer features need rules VarJ doesn't have, in two groups:
   - **Java 8–11: VarJ parses these, but has no rules for them.** So the approach above applies: prototype in VarJ, then port.
@@ -214,6 +225,7 @@ The compile check itself had a blind spot until 2026-12-01: it read the sources 
     - Sealed hierarchies: check whether generalizing a type changes which cases a switch must cover to be exhaustive.
   - Phase 7's cross-check against VarJ covers only Java ≤ 11 inputs. For the newer features the check is to compile the rewritten code and compare javac's errors with the original's.
 - Idea, not decided (2026-12-01): **report rewrites that would redirect calls.** The overload rule keeps a rewrite from changing which method a call resolves to (see `docs/known-unsafe-rewrites.md`, issues 3 and 5). Sometimes the method a call would be redirected to is arguably the better choice, since the more specific one has more type information. But that's the user's judgment, so `wildj` could report it instead of rewriting: "generalizing `Host.m` would redirect `x.m(a)` in `Bounds.f` from `Other.m` to `Host.m`." The refactoring stays behavior-preserving, and the user still sees the opportunity. JDT's bindings make it practical: re-resolve the affected calls with the candidate signature and compare the targets.
+- Later, not in the first version (2026-12-04): **projects built with Maven or Gradle.** Until then, users pass the sources and `-cp` themselves; both tools can print a project's classpath (`mvn dependency:build-classpath`, or a small Gradle task). Options to weigh then: a Maven and a Gradle plugin that call wildj's API with the project's source sets and classpath (the most reliable: the build tool resolves them), or a `wildj` option that reads the project through the build tool. The IDE plugins (repo 3) get this from the IDE's project model.
 - Build: **Gradle**, the same as repo 1, ExtendJ, and jsonadd. Use the bnd Gradle plugin to generate the OSGi manifest and publish to Maven Central. Repo 3's Tycho build pulls the jar from a Maven repository through its target platform, so the IDE plugin doesn't require Maven for `wildj`.
 
 ---
@@ -266,4 +278,4 @@ IntelliJ uses its own Java model (PSI), not JDT. Later options: run repo 2's CLI
 4. Build script and setup (2026-12-01, branch `build-script`, PR #14): `scripts/build.sh` fetches the ExtendJ submodule if it's missing, checks the JDK and builds; `build.gradle` also fetches a missing submodule while configuring (for IDE imports); the Foojay plugin downloads a JDK 8 if none is installed. The devcontainer now makes JDK 21 SDKMAN's default (VS Code's shells load SDKMAN, which had put Gradle on JDK 8) and creates `~/.gradle` owned by `vscode`. Tested in VS Code: the container builds, and `scripts/demo.sh` passes.
 5. `varj` commands and `varj variance` (2026-12-01, branch `variance-cli`): the launcher is `ui.Varj`, with JCommander commands `rewrite` (the default, so `varj src/` still works) and `variance`, which prints each type parameter's inferred variance for library types (`varj variance java.util.Iterator`) or types in given sources. Tested by `ui.CommandLineTest`, `ui.ShowVarianceTest` and `scripts/demo.sh`.
 6. Repository files and v1.0.0 (2026-12-01, branch `repo-meta-files`): `CHANGELOG.md` (Keep a Changelog, SemVer; 1.0.0 is the modernized VarJ), `DEVELOPMENT.md`, `.editorconfig`, `.gitattributes`, `.dockerignore` (the devcontainer's build context went from the whole checkout to one file) and `.github/dependabot.yml`, modeled on sudoku-solver-modern. Tag `v1.0.0` after merging.
-7. Repo 2 (`wildj`), Phase 1: the JDT spike.
+7. Repo 2 (`wildj`), Phase 1: the command-line interface (done on the `cli` branch). Next: Phase 2, the JDT spike.

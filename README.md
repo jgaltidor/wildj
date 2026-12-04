@@ -4,7 +4,7 @@ Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse
 
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
 
-So far there's the setup for the work: a Gradle build with JDT, a test command, and a devcontainer.
+So far: a Gradle build with JDT, a devcontainer, and the `wildj` command's interface, with the analysis still to port.
 
 ## Getting started
 
@@ -31,20 +31,39 @@ JDK 17 or later to run Gradle; Gradle finds or downloads a JDK 21 for compiling.
 
 ## The `wildj` command
 
-`wildj signatures` parses Java sources with JDT, resolves bindings, and prints each declared method's signature, generics and wildcards included:
+The commands and options are in place, but the analysis isn't ported yet: `rewrite` finds no rewrites and `variance` prints `?` for each type parameter (`docs/roadmap.md`, "Repo 2", "Phases"). Parsing, compile errors, type lookup and the output files already work.
 
-```console
-$ build/install/wildj/bin/wildj signatures src/test/resources/inputs/demo/Lists.java
-demo.Lists: Lists()
-demo.Lists: public static <T> void addAll(java.util.Iterator<? extends T>, java.util.Collection<? super T>)
-demo.Lists: public <E extends java.lang.Comparable<E>> E max(java.util.List<E>)
-demo.Lists: int size(java.util.Map<java.lang.String,java.util.List<java.lang.Integer>>)
+```
+wildj [rewrite] [options] PATH...           write rewritten copies of the sources (the default command)
+wildj variance [options] TYPE... [PATH...]  print each type parameter's inferred variance
+wildj COMMAND --help                        a command's options
 ```
 
-Options:
-- `--source N`: the Java version of the sources (default 11). Records and other newer features need `--source 16` or later.
-- `-cp PATH`: jars and class directories the sources use.
-- `--bootclasspath JAR`: resolve JDK classes from this class library instead of the JDK running wildj, for example `--bootclasspath $JDK7_RT` (the library VarJ's reference results use). JDT reads a jar like `rt.jar` only with `--source 8` or lower.
+`rewrite` writes a copy of every `.java` file in the inputs, with its rewrites applied, to `wildj-out/`, paths relative to each input, plus the list of edits as JSON (`wildj-out/wildj-edits.json`). It never modifies the sources.
+
+```console
+$ build/install/wildj/bin/wildj src/
+$ build/install/wildj/bin/wildj variance java.util.Iterator
+java.util.Iterator<E>
+  E: ?
+```
+
+Options for both commands:
+- `-cp, --classpath PATH`: jars and class directories the sources use (can be repeated).
+- `--source N`: the Java version of the sources (default 11).
+- `--jdk PATH`: the class library, a JDK home or a jar such as JDK 7's `rt.jar`; by default, the JDK running wildj. VarJ's reference results use `--source 7 --jdk $JDK7_RT`: JDT reads a jar like `rt.jar` only with `--source 8` or lower.
+- `--bodies`: also analyze method bodies. `--all-private`: also analyze private instance members.
+- `-v, --verbose N`: 2 lists the files analyzed, 3 prints stack traces.
+
+Options for `rewrite`:
+- `-d, --outdir DIR` (default `wildj-out`); `--force` writes into a non-empty one.
+- `-n, --dry-run`: list the rewrites without writing files.
+- `--edits FILE`: where to write the list of edits.
+- `--only NAME`, `--exclude NAME` (repeatable): rewrite only, or never, this package, type or member and what it declares, as in `--only com.example.Box --exclude com.example.Box.get`.
+
+Exit status: 0 on success (compile errors in the sources are reported as warnings), 1 if the analysis failed, a type wasn't found or a file couldn't be written, 2 for a command-line mistake.
+
+`wildj signatures` (temporary) prints each declared method's signature from JDT bindings; it goes once `variance` infers variances.
 
 ## VarJ in `varj/`
 

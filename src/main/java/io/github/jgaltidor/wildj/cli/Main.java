@@ -1,114 +1,128 @@
 package io.github.jgaltidor.wildj.cli;
 
-import java.io.File;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.Map;
 
 import com.beust.jcommander.JCommander;
-import com.beust.jcommander.Parameter;
 import com.beust.jcommander.ParameterException;
 import com.beust.jcommander.Parameters;
 
-import io.github.jgaltidor.wildj.jdt.MethodSignatures;
+import io.github.jgaltidor.wildj.api.Analyzer;
+import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
-/** The {@code wildj} command. */
+/**
+ * The {@code wildj} command.
+ *
+ * <pre>
+ * wildj [rewrite] [options] PATH...           write rewritten copies of the sources
+ * wildj variance [options] TYPE... [PATH...]  print the inferred variances
+ * wildj --help                                the commands; wildj COMMAND --help for its options
+ * </pre>
+ *
+ * JCommander has no default command, so if the first argument isn't a command
+ * (or --help), "rewrite" is put in front of the arguments.
+ *
+ * <p>Exit status: 0 on success (compile errors in the sources are warnings),
+ * 1 if the analysis failed, a type wasn't found or a file couldn't be written,
+ * 2 for a command-line mistake.
+ */
 public final class Main {
 
-    @Parameter(names = {"-h", "--help"}, help = true, description = "Show this help.")
-    private boolean help;
-
-    @Parameters(commandNames = "signatures",
-            commandDescription = "Print the signature of each method declared in the given Java sources.")
-    static final class SignaturesCommand {
-        @Parameter(description = "FILE_OR_DIR...", required = true)
-        List<String> inputs = new ArrayList<>();
-
-        @Parameter(names = "--source", description = "Java version of the sources.")
-        String source = "11";
-
-        @Parameter(names = {"-cp", "--classpath"}, description = "Jars and class directories the sources use, "
-                + "separated by the path separator (':', or ';' on Windows).")
-        String classpath = "";
-
-        @Parameter(names = "--bootclasspath",
-                description = "The class library to resolve JDK classes from (for example JDK 7's rt.jar), "
-                        + "instead of the JDK running wildj. A jar like rt.jar works only with --source 8 or lower.")
-        String bootclasspath;
-    }
+    static final String DEFAULT_COMMAND = "rewrite";
 
     public static void main(String[] args) {
         System.exit(run(args, System.out, System.err));
     }
 
     /** Runs the command and returns its exit status. */
-    public static int run(String[] args, PrintStream out, PrintStream err) {
-        Main main = new Main();
-        SignaturesCommand signatures = new SignaturesCommand();
-        JCommander jc = JCommander.newBuilder().programName("wildj").addObject(main)
-                .addCommand(signatures).build();
-        try {
-            jc.parse(args);
-        } catch (ParameterException e) {
-            err.println("wildj: " + e.getMessage());
-            err.println("Run 'wildj --help' for usage.");
-            return 2;
-        }
-        if (main.help || jc.getParsedCommand() == null) {
-            StringBuilder usage = new StringBuilder();
-            jc.getUsageFormatter().usage(usage);
-            (main.help ? out : err).print(usage);
-            return main.help ? 0 : 2;
-        }
-        return runSignatures(signatures, out, err);
+    public static int run(String[] argv, PrintStream out, PrintStream err) {
+        return run(argv, out, err, new JdtAnalyzer());
     }
 
-    private static int runSignatures(SignaturesCommand cmd, PrintStream out, PrintStream err) {
-        List<Path> files = new ArrayList<>();
-        for (String input : cmd.inputs) {
-            Path path = Path.of(input);
-            if (Files.isDirectory(path)) {
-                try (Stream<Path> walk = Files.walk(path)) {
-                    walk.filter(p -> p.toString().endsWith(".java")).sorted().forEach(files::add);
-                } catch (java.io.IOException e) {
-                    err.println("wildj: can't read " + input + ": " + e.getMessage());
-                    return 1;
-                }
-            } else if (Files.isRegularFile(path)) {
-                files.add(path);
-            } else {
-                err.println("wildj: no such file or directory: " + input);
-                return 2;
-            }
+    static int run(String[] argv, PrintStream out, PrintStream err, Analyzer analyzer) {
+        Map<String, Command> commands = new LinkedHashMap<>();
+        commands.put("rewrite", new RewriteCommand(analyzer));
+        commands.put("variance", new VarianceCommand(analyzer));
+        commands.put("signatures", new SignaturesCommand());
+
+        if (argv.length == 0 || Arrays.asList("-h", "--help").contains(argv[0])) {
+            printCommands(argv.length == 0 ? err : out);
+            return argv.length == 0 ? 2 : 0;
         }
-        List<String> classpath = new ArrayList<>();
-        if (cmd.bootclasspath != null) {
-            for (String entry : cmd.bootclasspath.split(File.pathSeparator)) {
-                if (!Files.exists(Path.of(entry))) {
-                    err.println("wildj: --bootclasspath: no such file or directory: " + entry);
+        List<String> args = new ArrayList<>(Arrays.asList(argv));
+        if (!commands.containsKey(args.get(0))) {
+            // An option before the command name would go to no command.
+            for (String arg : args) {
+                if (commands.containsKey(arg) && !Files.exists(Path.of(arg))) {
+                    err.println("wildj: put the command first, then its options: wildj " + arg + " [options] ...");
                     return 2;
                 }
-                classpath.add(entry);
             }
+            args.add(0, DEFAULT_COMMAND);
         }
-        if (!cmd.classpath.isEmpty()) {
-            classpath.addAll(List.of(cmd.classpath.split(File.pathSeparator)));
-        }
-        MethodSignatures.Result result;
+        String name = args.get(0);
+        Command command = commands.get(name);
+        JCommander.Builder builder = JCommander.newBuilder().programName("wildj");
+        commands.values().forEach(builder::addCommand);
+        JCommander jc = builder.build();
+        JCommander commandJc = jc.getCommands().get(name);
+        commandJc.setProgramName("wildj " + name);
         try {
-            result = new MethodSignatures(cmd.source, classpath, cmd.bootclasspath == null).analyze(files);
-        } catch (IllegalStateException e) {
-            // JDT's "Missing system library": for source level 9 and later it
-            // needs a modular JDK class library, not a jar like rt.jar.
-            err.println("wildj: JDT found no class library for --source " + cmd.source + " (" + e.getMessage()
-                    + "). A jar like JDK 7's rt.jar works only with --source 8 or lower.");
+            jc.parse(args.toArray(String[]::new));
+            if (command.help()) {
+                StringBuilder usage = new StringBuilder();
+                Parameters annotation = command.getClass().getAnnotation(Parameters.class);
+                if (annotation != null) {
+                    usage.append(wrap(annotation.commandDescription(), 80)).append("\n\n");
+                }
+                commandJc.getUsageFormatter().usage(usage);
+                out.print(usage);
+                return 0;
+            }
+            return command.run(out, err);
+        } catch (ParameterException | UsageException e) {
+            err.println("wildj: " + e.getMessage());
+            err.println("Run 'wildj " + name + " --help' to see its options.");
             return 2;
         }
-        result.signatures().forEach(out::println);
-        result.errors().forEach(e -> err.println("error: " + e));
-        return result.errors().isEmpty() ? 0 : 1;
+    }
+
+    /** The text with its lines broken at spaces, at most {@code width} characters long. */
+    static String wrap(String text, int width) {
+        StringBuilder sb = new StringBuilder();
+        int lineLength = 0;
+        for (String word : text.split(" ")) {
+            if (lineLength > 0 && lineLength + 1 + word.length() > width) {
+                sb.append('\n');
+                lineLength = 0;
+            } else if (lineLength > 0) {
+                sb.append(' ');
+                lineLength++;
+            }
+            sb.append(word);
+            lineLength += word.length();
+        }
+        return sb.toString();
+    }
+
+    private static void printCommands(PrintStream out) {
+        out.println("Usage: wildj COMMAND [options] ARGS...");
+        out.println();
+        out.println("Commands:");
+        out.println("  rewrite PATH...     Write copies of Java sources (files or directories) with wildcards");
+        out.println("                      added where that makes declarations more general.");
+        out.println("                      The default: wildj PATH... is wildj rewrite PATH...");
+        out.println("  variance TYPE...    Print the inferred variance of each type parameter of the given");
+        out.println("                      types, as in wildj variance java.util.Iterator. For types in your");
+        out.println("                      code, also give the sources: wildj variance com.example.Box src/");
+        out.println("  signatures PATH...  Print each declared method's signature (temporary).");
+        out.println();
+        out.println("Run 'wildj COMMAND --help' to see a command's options.");
     }
 }
