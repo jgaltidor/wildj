@@ -363,7 +363,7 @@ VarJ's log names the declaration each bound comes from, not the type parameter i
 6. **Pick up what the new VarJ adds:** new reduced examples in `varj/src/test/resources/knownissues/` go in `CompileCheckTest`'s list, and workarounds for VarJ bugs the new tag fixes come out (search for the VarJ issue numbers).
 7. **Update the docs that name the tag:** `CLAUDE.md`, `README.md`, `DEVELOPMENT.md` (the code layout and the differences from VarJ), `docs/roadmap.md`, and the test classes' comments; add a `CHANGELOG.md` entry.
 
-**The last move** (2026-12-05, to the retagged v1.0.0 with VarJ's unsafe rewrites 7 and 8) changed only JScience's influence graph (VarJ's new edges between variables declared together), removed 33 lines from `rewrite-differences.tsv` (only the two `compose` lines, from ExtendJ's call resolution, remain), added the `varargs` and `shareddecl` inputs to `CompileCheckTest`, and let `InfluenceOracleTest` keep the `DECLARED_TOGETHER` edges.
+**The last move** (2026-12-05, to the retagged v1.0.0 with VarJ's unsafe rewrite 9: a parameter used in parentheses, `(p).m()`, missed by method-body analysis) changed no oracle and no explained difference: the fix affects only `--bodies`, and no library has such a use. It added the `parens` input to `CompileCheckTest`. The move before, to VarJ's unsafe rewrites 7 and 8, changed only JScience's influence graph (VarJ's new edges between variables declared together), removed 33 lines from `rewrite-differences.tsv` (only the two `compose` lines, from ExtendJ's call resolution, remain), added the `varargs` and `shareddecl` inputs to `CompileCheckTest`, and let `InfluenceOracleTest` keep the `DECLARED_TOGETHER` edges.
 
 ## What makes a rewrite correct
 
