@@ -4,7 +4,8 @@
 # and JDK 8 is installed for the rewrite-then-compile check (CompileCheckTest:
 # JDK 8's javac compiles Java 6 source; it skips when JDK8_HOME isn't set).
 # The tests on the paper's libraries (tagged "libraries") take minutes and
-# aren't part of ./gradlew build: run ./gradlew libraryTest locally.
+# aren't part of ./gradlew build: run ./gradlew libraryTest locally before
+# opening a pull request (DEVELOPMENT.md, "Conventions").
 #
 # It runs only when a change touches something the build or the tests read:
 # the code, the build, the varj submodule (the rt.jar script and test

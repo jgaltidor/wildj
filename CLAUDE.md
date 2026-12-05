@@ -71,3 +71,6 @@ Carried over from VarJ:
 - Each phase or change gets its own branch off `main` and its own PR. Commit or push only when the user asks.
 - `CHANGELOG.md` (Keep a Changelog, SemVer): add notable changes to `[Unreleased]` in the same PR.
 - New tools emit per-item outputs in sorted order, so runs can be compared line by line.
+
+wildj's own:
+- Before opening a PR that changes code (`src/`, the build, the `varj/` pin), run `./gradlew build libraryTest` locally with `JDK7_RT` and `JDK8_HOME` (or `JAVA8_HOME`) set, and say in the PR description that it passed (or what failed and why). CI leaves out the `libraries` tests because they take minutes on every push. Run `libraryTest` again before asking to merge if later commits change the analysis. Markdown-only PRs don't need it.
