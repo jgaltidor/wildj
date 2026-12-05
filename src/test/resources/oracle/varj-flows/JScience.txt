@@ -1249,12 +1249,16 @@ edge	org.jscience.mathematics.function.Function.Compose#getVariables()#return	or
 edge	org.jscience.mathematics.function.Function.Compose.#Anonymous#cleanup(org.jscience.mathematics.function.Function.Compose)#param0	binary:javolution.context.ObjectFactory#cleanup(java.lang.Object)#param0
 edge	org.jscience.mathematics.function.Function.Derivative#getVariables()#return	org.jscience.mathematics.function.Function#getVariables()#return
 edge	org.jscience.mathematics.function.Function.Derivative.#Anonymous#cleanup(org.jscience.mathematics.function.Function.Derivative)#param0	binary:javolution.context.ObjectFactory#cleanup(java.lang.Object)#param0
+edge	org.jscience.mathematics.function.Function.Divide#_f	org.jscience.mathematics.function.Function.Divide#_g
+edge	org.jscience.mathematics.function.Function.Divide#_g	org.jscience.mathematics.function.Function.Divide#_f
 edge	org.jscience.mathematics.function.Function.Divide#differentiate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function#differentiate(org.jscience.mathematics.function.Variable)#param0
 edge	org.jscience.mathematics.function.Function.Divide#differentiate(org.jscience.mathematics.function.Variable)#return	org.jscience.mathematics.function.Function#differentiate(org.jscience.mathematics.function.Variable)#return
 edge	org.jscience.mathematics.function.Function.Divide#getVariables()#return	org.jscience.mathematics.function.Function#getVariables()#return
 edge	org.jscience.mathematics.function.Function.Divide.#Anonymous#cleanup(org.jscience.mathematics.function.Function.Divide)#param0	binary:javolution.context.ObjectFactory#cleanup(java.lang.Object)#param0
 edge	org.jscience.mathematics.function.Function.Integral#getVariables()#return	org.jscience.mathematics.function.Function#getVariables()#return
 edge	org.jscience.mathematics.function.Function.Integral.#Anonymous#cleanup(org.jscience.mathematics.function.Function.Integral)#param0	binary:javolution.context.ObjectFactory#cleanup(java.lang.Object)#param0
+edge	org.jscience.mathematics.function.Function.Minus#_f	org.jscience.mathematics.function.Function.Minus#_g
+edge	org.jscience.mathematics.function.Function.Minus#_g	org.jscience.mathematics.function.Function.Minus#_f
 edge	org.jscience.mathematics.function.Function.Minus#differentiate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function#differentiate(org.jscience.mathematics.function.Variable)#param0
 edge	org.jscience.mathematics.function.Function.Minus#differentiate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function.Minus#differentiate(org.jscience.mathematics.function.Variable)#return
 edge	org.jscience.mathematics.function.Function.Minus#differentiate(org.jscience.mathematics.function.Variable)#return	org.jscience.mathematics.function.Function#differentiate(org.jscience.mathematics.function.Variable)#return
@@ -1263,6 +1267,8 @@ edge	org.jscience.mathematics.function.Function.Minus#integrate(org.jscience.mat
 edge	org.jscience.mathematics.function.Function.Minus#integrate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function.Minus#integrate(org.jscience.mathematics.function.Variable)#return
 edge	org.jscience.mathematics.function.Function.Minus#integrate(org.jscience.mathematics.function.Variable)#return	org.jscience.mathematics.function.Function#integrate(org.jscience.mathematics.function.Variable)#return
 edge	org.jscience.mathematics.function.Function.Minus.#Anonymous#cleanup(org.jscience.mathematics.function.Function.Minus)#param0	binary:javolution.context.ObjectFactory#cleanup(java.lang.Object)#param0
+edge	org.jscience.mathematics.function.Function.Plus#_f	org.jscience.mathematics.function.Function.Plus#_g
+edge	org.jscience.mathematics.function.Function.Plus#_g	org.jscience.mathematics.function.Function.Plus#_f
 edge	org.jscience.mathematics.function.Function.Plus#differentiate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function#differentiate(org.jscience.mathematics.function.Variable)#param0
 edge	org.jscience.mathematics.function.Function.Plus#differentiate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function.Plus#differentiate(org.jscience.mathematics.function.Variable)#return
 edge	org.jscience.mathematics.function.Function.Plus#differentiate(org.jscience.mathematics.function.Variable)#return	org.jscience.mathematics.function.Function#differentiate(org.jscience.mathematics.function.Variable)#return
@@ -1271,6 +1277,8 @@ edge	org.jscience.mathematics.function.Function.Plus#integrate(org.jscience.math
 edge	org.jscience.mathematics.function.Function.Plus#integrate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function.Plus#integrate(org.jscience.mathematics.function.Variable)#return
 edge	org.jscience.mathematics.function.Function.Plus#integrate(org.jscience.mathematics.function.Variable)#return	org.jscience.mathematics.function.Function#integrate(org.jscience.mathematics.function.Variable)#return
 edge	org.jscience.mathematics.function.Function.Plus.#Anonymous#cleanup(org.jscience.mathematics.function.Function.Plus)#param0	binary:javolution.context.ObjectFactory#cleanup(java.lang.Object)#param0
+edge	org.jscience.mathematics.function.Function.Times#_f	org.jscience.mathematics.function.Function.Times#_g
+edge	org.jscience.mathematics.function.Function.Times#_g	org.jscience.mathematics.function.Function.Times#_f
 edge	org.jscience.mathematics.function.Function.Times#differentiate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function#differentiate(org.jscience.mathematics.function.Variable)#param0
 edge	org.jscience.mathematics.function.Function.Times#differentiate(org.jscience.mathematics.function.Variable)#return	org.jscience.mathematics.function.Function#differentiate(org.jscience.mathematics.function.Variable)#return
 edge	org.jscience.mathematics.function.Function.Times#getVariables()#return	org.jscience.mathematics.function.Function#getVariables()#return
@@ -1292,6 +1300,8 @@ edge	org.jscience.mathematics.function.Polynomial#evaluate()#return	org.jscience
 edge	org.jscience.mathematics.function.Polynomial#evaluate()#return	org.jscience.mathematics.function.RationalFunction#evaluate()#return
 edge	org.jscience.mathematics.function.Polynomial#evaluate()#return	org.jscience.mathematics.structure.Ring#times(java.lang.Object)#param0
 edge	org.jscience.mathematics.function.Polynomial#getVariables()#local:e@368	org.jscience.mathematics.function.Polynomial#getVariables()#local:e@368
+edge	org.jscience.mathematics.function.Polynomial#getVariables()#local:e@368	org.jscience.mathematics.function.Polynomial#getVariables()#local:end@369
+edge	org.jscience.mathematics.function.Polynomial#getVariables()#local:end@369	org.jscience.mathematics.function.Polynomial#getVariables()#local:e@368
 edge	org.jscience.mathematics.function.Polynomial#getVariables()#return	org.jscience.mathematics.function.Function#getVariables()#return
 edge	org.jscience.mathematics.function.Polynomial#integrate(org.jscience.mathematics.function.Variable)#param0	org.jscience.mathematics.function.Function#integrate(org.jscience.mathematics.function.Variable)#param0
 edge	org.jscience.mathematics.function.Polynomial#integrate(org.jscience.mathematics.function.Variable)#return	org.jscience.mathematics.function.Function#integrate(org.jscience.mathematics.function.Variable)#return
@@ -1300,11 +1310,15 @@ edge	org.jscience.mathematics.function.Polynomial#minus(org.jscience.mathematics
 edge	org.jscience.mathematics.function.Polynomial#opposite()#local:e@194	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param0
 edge	org.jscience.mathematics.function.Polynomial#opposite()#local:e@194	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param1
 edge	org.jscience.mathematics.function.Polynomial#opposite()#local:e@194	org.jscience.mathematics.function.Polynomial#opposite()#local:e@194
+edge	org.jscience.mathematics.function.Polynomial#opposite()#local:e@194	org.jscience.mathematics.function.Polynomial#opposite()#local:end@195
+edge	org.jscience.mathematics.function.Polynomial#opposite()#local:end@195	org.jscience.mathematics.function.Polynomial#opposite()#local:e@194
 edge	org.jscience.mathematics.function.Polynomial#opposite()#return	org.jscience.mathematics.structure.GroupAdditive#opposite()#return
 edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Function)#param0	org.jscience.mathematics.function.Function#plus(org.jscience.mathematics.function.Function)#param0
 edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Function)#return	org.jscience.mathematics.function.Function#plus(org.jscience.mathematics.function.Function)#return
 edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:e@166	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:e@166
+edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:e@166	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:end@167
 edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:e@166	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:prev@174
+edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:end@167	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:e@166
 edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:prev@174	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:e@166
 edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#param0	org.jscience.mathematics.structure.GroupAdditive#plus(java.lang.Object)#param0
 edge	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#return	org.jscience.mathematics.structure.GroupAdditive#plus(java.lang.Object)#return
@@ -1647,17 +1661,23 @@ edge	org.jscience.mathematics.vector.SparseMatrix#adjoint()#return	org.jscience.
 edge	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:e@415	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:e@415	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param1
 edge	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:e@415	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:e@415
+edge	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:e@415	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:end@415
+edge	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:end@415	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:e@415
 edge	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#return	org.jscience.mathematics.structure.Ring#times(java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#return	org.jscience.mathematics.vector.Matrix#cofactor(@primitive.int,@primitive.int)#return
 edge	org.jscience.mathematics.vector.SparseMatrix#copy()#return	binary:javolution.lang.ValueType#copy()#return
 edge	org.jscience.mathematics.vector.SparseMatrix#copy()#return	org.jscience.mathematics.vector.Matrix#copy()#return
 edge	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:e@376	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:e@376
+edge	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:e@376	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:end@376
+edge	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:end@376	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:e@376
 edge	org.jscience.mathematics.vector.SparseMatrix#determinant()#return	org.jscience.mathematics.vector.Matrix#determinant()#return
 edge	org.jscience.mathematics.vector.SparseMatrix#determinant()#return	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#return
 edge	org.jscience.mathematics.vector.SparseMatrix#getColumn(@primitive.int)#return	org.jscience.mathematics.vector.Matrix#getColumn(@primitive.int)#return
 edge	org.jscience.mathematics.vector.SparseMatrix#getDiagonal()#return	org.jscience.mathematics.vector.Matrix#getDiagonal()#return
 edge	org.jscience.mathematics.vector.SparseMatrix#getRow(@primitive.int)#return	org.jscience.mathematics.vector.Matrix#getRow(@primitive.int)#return
 edge	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:e@357	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:e@357
+edge	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:e@357	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:end@357
+edge	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:end@357	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:e@357
 edge	org.jscience.mathematics.vector.SparseMatrix#inverse()#return	org.jscience.mathematics.vector.Matrix#inverse()#return
 edge	org.jscience.mathematics.vector.SparseMatrix#minus(org.jscience.mathematics.vector.Matrix)#param0	org.jscience.mathematics.vector.Matrix#minus(org.jscience.mathematics.vector.Matrix)#param0
 edge	org.jscience.mathematics.vector.SparseMatrix#minus(org.jscience.mathematics.vector.Matrix)#return	org.jscience.mathematics.vector.Matrix#minus(org.jscience.mathematics.vector.Matrix)#return
@@ -1670,6 +1690,8 @@ edge	org.jscience.mathematics.vector.SparseMatrix#plus(org.jscience.mathematics.
 edge	org.jscience.mathematics.vector.SparseMatrix#solve(org.jscience.mathematics.vector.Matrix)#param0	org.jscience.mathematics.vector.Matrix#solve(org.jscience.mathematics.vector.Matrix)#param0
 edge	org.jscience.mathematics.vector.SparseMatrix#solve(org.jscience.mathematics.vector.Matrix)#return	org.jscience.mathematics.vector.Matrix#solve(org.jscience.mathematics.vector.Matrix)#return
 edge	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:e@463	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:e@463
+edge	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:e@463	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:end@464
+edge	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:end@464	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:e@463
 edge	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#param0	org.jscience.mathematics.vector.Matrix#tensor(org.jscience.mathematics.vector.Matrix)#param0
 edge	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#return	org.jscience.mathematics.vector.Matrix#tensor(org.jscience.mathematics.vector.Matrix)#return
 edge	org.jscience.mathematics.vector.SparseMatrix#times(org.jscience.mathematics.structure.Field)#return	org.jscience.mathematics.structure.VectorSpace#times(org.jscience.mathematics.structure.Field)#return
@@ -1684,6 +1706,8 @@ edge	org.jscience.mathematics.vector.SparseMatrix#transpose()#return	org.jscienc
 edge	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:e@485	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:e@485	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param1
 edge	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:e@485	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:e@485
+edge	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:e@485	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:end@485
+edge	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:end@485	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:e@485
 edge	org.jscience.mathematics.vector.SparseMatrix#vectorization()#return	org.jscience.mathematics.vector.Matrix#vectorization()#return
 edge	org.jscience.mathematics.vector.SparseMatrix.#Anonymous#cleanup(org.jscience.mathematics.vector.SparseMatrix)#param0	binary:javolution.context.ObjectFactory#cleanup(java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseMatrix.#Anonymous#create()#return	binary:javolution.context.ObjectFactory#create()#return
@@ -1694,13 +1718,17 @@ edge	org.jscience.mathematics.vector.SparseVector#copy()#return	org.jscience.mat
 edge	org.jscience.mathematics.vector.SparseVector#opposite()#local:e@194	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector#opposite()#local:e@194	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param1
 edge	org.jscience.mathematics.vector.SparseVector#opposite()#local:e@194	org.jscience.mathematics.vector.SparseVector#opposite()#local:e@194
+edge	org.jscience.mathematics.vector.SparseVector#opposite()#local:e@194	org.jscience.mathematics.vector.SparseVector#opposite()#local:n@194
+edge	org.jscience.mathematics.vector.SparseVector#opposite()#local:n@194	org.jscience.mathematics.vector.SparseVector#opposite()#local:e@194
 edge	org.jscience.mathematics.vector.SparseVector#opposite()#return	org.jscience.mathematics.structure.GroupAdditive#opposite()#return
 edge	org.jscience.mathematics.vector.SparseVector#opposite()#return	org.jscience.mathematics.vector.Vector#opposite()#return
 edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param1
 edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212	binary:javolution.util.FastMap.Entry#setValue(java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212	org.jscience.mathematics.structure.GroupAdditive#plus(java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212
+edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:n@212
 edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:entry@215	binary:javolution.util.FastMap.Entry#setValue(java.lang.Object)#param0
+edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:n@212	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212
 edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.Vector)#param0	org.jscience.mathematics.structure.GroupAdditive#plus(java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.Vector)#param0	org.jscience.mathematics.vector.Vector#plus(org.jscience.mathematics.vector.Vector)#param0
 edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.Vector)#return	org.jscience.mathematics.structure.GroupAdditive#plus(java.lang.Object)#return
@@ -1708,15 +1736,21 @@ edge	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.
 edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:e@228	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:e@228	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param1
 edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:e@228	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:e@228
+edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:e@228	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:n@228
+edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:n@228	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:e@228
 edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#return	org.jscience.mathematics.structure.VectorSpace#times(org.jscience.mathematics.structure.Field)#return
 edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#return	org.jscience.mathematics.vector.Vector#times(org.jscience.mathematics.structure.Field)#return
 edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:e@240	org.jscience.mathematics.structure.Ring#times(java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:e@240	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:e@240
+edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:e@240	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:n@240
+edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:n@240	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:e@240
 edge	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#param0	org.jscience.mathematics.vector.Vector#times(org.jscience.mathematics.vector.Vector)#param0
 edge	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160	binary:javolution.util.FastComparator#areEqual(java.lang.Object,java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160	binary:javolution.util.FastMap#put(java.lang.Object,java.lang.Object)#param1
 edge	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160
+edge	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:n@160
+edge	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:n@160	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160
 edge	org.jscience.mathematics.vector.SparseVector.#Anonymous#cleanup(org.jscience.mathematics.vector.SparseVector)#param0	binary:javolution.context.ObjectFactory#cleanup(java.lang.Object)#param0
 edge	org.jscience.mathematics.vector.SparseVector.#Anonymous#create()#return	binary:javolution.context.ObjectFactory#create()#return
 edge	org.jscience.mathematics.vector.SparseVector.#Anonymous#newInstance(java.lang.Class,javolution.xml.XMLFormat.InputElement)#param0	binary:javolution.xml.XMLFormat#newInstance(java.lang.Class,javolution.xml.XMLFormat.InputElement)#param0
@@ -2665,8 +2699,8 @@ node	org.jscience.mathematics.function.Function.Derivative#newInstance(org.jscie
 node	org.jscience.mathematics.function.Function.Derivative#newInstance(org.jscience.mathematics.function.Function,org.jscience.mathematics.function.Variable)#param1	useful	0
 node	org.jscience.mathematics.function.Function.Derivative#newInstance(org.jscience.mathematics.function.Function,org.jscience.mathematics.function.Variable)#return	useless	0
 node	org.jscience.mathematics.function.Function.Divide#FACTORY	useless	0
-node	org.jscience.mathematics.function.Function.Divide#_f	useless	0
-node	org.jscience.mathematics.function.Function.Divide#_g	useless	0
+node	org.jscience.mathematics.function.Function.Divide#_f	useless	2
+node	org.jscience.mathematics.function.Function.Divide#_g	useless	2
 node	org.jscience.mathematics.function.Function.Divide#differentiate(org.jscience.mathematics.function.Variable)#local:fd@843	useless	0
 node	org.jscience.mathematics.function.Function.Divide#differentiate(org.jscience.mathematics.function.Variable)#local:gd@844	useless	0
 node	org.jscience.mathematics.function.Function.Divide#differentiate(org.jscience.mathematics.function.Variable)#param0	useful	11
@@ -2683,8 +2717,8 @@ node	org.jscience.mathematics.function.Function.Integral#newInstance(org.jscienc
 node	org.jscience.mathematics.function.Function.Integral#newInstance(org.jscience.mathematics.function.Function,org.jscience.mathematics.function.Variable)#param1	useful	0
 node	org.jscience.mathematics.function.Function.Integral#newInstance(org.jscience.mathematics.function.Function,org.jscience.mathematics.function.Variable)#return	useless	0
 node	org.jscience.mathematics.function.Function.Minus#FACTORY	useless	0
-node	org.jscience.mathematics.function.Function.Minus#_f	useless	0
-node	org.jscience.mathematics.function.Function.Minus#_g	useless	0
+node	org.jscience.mathematics.function.Function.Minus#_f	useless	2
+node	org.jscience.mathematics.function.Function.Minus#_g	useless	2
 node	org.jscience.mathematics.function.Function.Minus#differentiate(org.jscience.mathematics.function.Variable)#param0	useful	11
 node	org.jscience.mathematics.function.Function.Minus#differentiate(org.jscience.mathematics.function.Variable)#return	useful	1
 node	org.jscience.mathematics.function.Function.Minus#getVariables()#return	useful	1
@@ -2694,8 +2728,8 @@ node	org.jscience.mathematics.function.Function.Minus#newInstance(org.jscience.m
 node	org.jscience.mathematics.function.Function.Minus#newInstance(org.jscience.mathematics.function.Function,org.jscience.mathematics.function.Function)#param1	useful	0
 node	org.jscience.mathematics.function.Function.Minus#newInstance(org.jscience.mathematics.function.Function,org.jscience.mathematics.function.Function)#return	useless	0
 node	org.jscience.mathematics.function.Function.Plus#FACTORY	useless	0
-node	org.jscience.mathematics.function.Function.Plus#_f	useless	0
-node	org.jscience.mathematics.function.Function.Plus#_g	useless	0
+node	org.jscience.mathematics.function.Function.Plus#_f	useless	2
+node	org.jscience.mathematics.function.Function.Plus#_g	useless	2
 node	org.jscience.mathematics.function.Function.Plus#differentiate(org.jscience.mathematics.function.Variable)#param0	useful	11
 node	org.jscience.mathematics.function.Function.Plus#differentiate(org.jscience.mathematics.function.Variable)#return	useful	1
 node	org.jscience.mathematics.function.Function.Plus#getVariables()#return	useful	1
@@ -2705,8 +2739,8 @@ node	org.jscience.mathematics.function.Function.Plus#newInstance(org.jscience.ma
 node	org.jscience.mathematics.function.Function.Plus#newInstance(org.jscience.mathematics.function.Function,org.jscience.mathematics.function.Function)#param1	useful	0
 node	org.jscience.mathematics.function.Function.Plus#newInstance(org.jscience.mathematics.function.Function,org.jscience.mathematics.function.Function)#return	useless	0
 node	org.jscience.mathematics.function.Function.Times#FACTORY	useless	0
-node	org.jscience.mathematics.function.Function.Times#_f	useless	0
-node	org.jscience.mathematics.function.Function.Times#_g	useless	0
+node	org.jscience.mathematics.function.Function.Times#_f	useless	2
+node	org.jscience.mathematics.function.Function.Times#_g	useless	2
 node	org.jscience.mathematics.function.Function.Times#differentiate(org.jscience.mathematics.function.Variable)#local:fd@764	useless	0
 node	org.jscience.mathematics.function.Function.Times#differentiate(org.jscience.mathematics.function.Variable)#local:gd@765	useless	0
 node	org.jscience.mathematics.function.Function.Times#differentiate(org.jscience.mathematics.function.Variable)#param0	useful	11
@@ -2743,8 +2777,8 @@ node	org.jscience.mathematics.function.Polynomial#equals(java.lang.Object)#local
 node	org.jscience.mathematics.function.Polynomial#evaluate()#local:entry@383	useful	0
 node	org.jscience.mathematics.function.Polynomial#getOrder(org.jscience.mathematics.function.Variable)#param0	useless	0
 node	org.jscience.mathematics.function.Polynomial#getTerms()#return	useless	0
-node	org.jscience.mathematics.function.Polynomial#getVariables()#local:e@368	useful	1
-node	org.jscience.mathematics.function.Polynomial#getVariables()#local:end@369	useful	0
+node	org.jscience.mathematics.function.Polynomial#getVariables()#local:e@368	useful	2
+node	org.jscience.mathematics.function.Polynomial#getVariables()#local:end@369	useful	2
 node	org.jscience.mathematics.function.Polynomial#getVariables()#local:vars@372	useless	0
 node	org.jscience.mathematics.function.Polynomial#getVariables()#return	useless	1
 node	org.jscience.mathematics.function.Polynomial#integrate(org.jscience.mathematics.function.Variable)#local:entry@323	useful	0
@@ -2759,15 +2793,15 @@ node	org.jscience.mathematics.function.Polynomial#minus(org.jscience.mathematics
 node	org.jscience.mathematics.function.Polynomial#minus(org.jscience.mathematics.function.Polynomial)#return	useless	0
 node	org.jscience.mathematics.function.Polynomial#newInstance()#local:p@440	useless	0
 node	org.jscience.mathematics.function.Polynomial#newInstance()#return	useless	0
-node	org.jscience.mathematics.function.Polynomial#opposite()#local:e@194	useful	5
-node	org.jscience.mathematics.function.Polynomial#opposite()#local:end@195	useful	0
+node	org.jscience.mathematics.function.Polynomial#opposite()#local:e@194	useful	6
+node	org.jscience.mathematics.function.Polynomial#opposite()#local:end@195	useful	6
 node	org.jscience.mathematics.function.Polynomial#opposite()#local:result@193	useless	0
 node	org.jscience.mathematics.function.Polynomial#opposite()#return	useless	122
 node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Function)#param0	useless	3
 node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Function)#return	useless	1
-node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:e@166	useful	2
-node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:end@167	useful	0
-node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:prev@174	useful	2
+node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:e@166	useful	3
+node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:end@167	useful	3
+node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:prev@174	useful	3
 node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#local:result@162	useless	0
 node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#param0	useless	82
 node	org.jscience.mathematics.function.Polynomial#plus(org.jscience.mathematics.function.Polynomial)#return	useless	92
@@ -3114,14 +3148,14 @@ node	org.jscience.mathematics.vector.SparseMatrix#adjoint()#local:row@433	useles
 node	org.jscience.mathematics.vector.SparseMatrix#adjoint()#return	useless	1
 node	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:M@408	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:V@413	useless	0
-node	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:e@415	useful	5
-node	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:end@415	useful	0
+node	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:e@415	useful	6
+node	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:end@415	useful	6
 node	org.jscience.mathematics.vector.SparseMatrix#cofactor(@primitive.int,@primitive.int)#local:row@412	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#copy()#local:M@498	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#copy()#local:row@499	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#copy()#return	useless	2
-node	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:e@376	useful	1
-node	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:end@376	useful	0
+node	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:e@376	useful	2
+node	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:end@376	useful	2
 node	org.jscience.mathematics.vector.SparseMatrix#determinant()#local:row0@374	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#getColumn(@primitive.int)#local:V@238	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#getColumn(@primitive.int)#local:row@240	useless	0
@@ -3135,8 +3169,8 @@ node	org.jscience.mathematics.vector.SparseMatrix#getRow(@primitive.int)#return	
 node	org.jscience.mathematics.vector.SparseMatrix#getRows()#local:rows@341	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#getRows()#return	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:A@353	useless	0
-node	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:e@357	useful	1
-node	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:end@357	useful	0
+node	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:e@357	useful	2
+node	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:end@357	useful	2
 node	org.jscience.mathematics.vector.SparseMatrix#inverse()#local:row@356	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#inverse()#return	useless	1
 node	org.jscience.mathematics.vector.SparseMatrix#minus(org.jscience.mathematics.vector.Matrix)#param0	useless	5
@@ -3151,8 +3185,8 @@ node	org.jscience.mathematics.vector.SparseMatrix#plus(org.jscience.mathematics.
 node	org.jscience.mathematics.vector.SparseMatrix#solve(org.jscience.mathematics.vector.Matrix)#param0	useless	2
 node	org.jscience.mathematics.vector.SparseMatrix#solve(org.jscience.mathematics.vector.Matrix)#return	useless	1
 node	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:M@456	useless	0
-node	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:e@463	useful	1
-node	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:end@464	useful	0
+node	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:e@463	useful	2
+node	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:end@464	useful	2
 node	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:row@460	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#local:thisRow@462	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#tensor(org.jscience.mathematics.vector.Matrix)#param0	useless	5
@@ -3192,8 +3226,8 @@ node	org.jscience.mathematics.vector.SparseMatrix#valueOf(org.jscience.mathemati
 node	org.jscience.mathematics.vector.SparseMatrix#valueOf(org.jscience.mathematics.vector.Vector,org.jscience.mathematics.structure.Field)#return	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:V@480	useless	0
 node	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:column@484	useless	0
-node	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:e@485	useful	5
-node	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:end@485	useful	0
+node	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:e@485	useful	6
+node	org.jscience.mathematics.vector.SparseMatrix#vectorization()#local:end@485	useful	6
 node	org.jscience.mathematics.vector.SparseMatrix#vectorization()#return	useless	1
 node	org.jscience.mathematics.vector.SparseMatrix.#Anonymous#cleanup(org.jscience.mathematics.vector.SparseMatrix)#param0	useful	16
 node	org.jscience.mathematics.vector.SparseMatrix.#Anonymous#create()#return	useful	12
@@ -3206,23 +3240,23 @@ node	org.jscience.mathematics.vector.SparseVector#copy()#return	useless	2
 node	org.jscience.mathematics.vector.SparseVector#newInstance(@primitive.int,org.jscience.mathematics.structure.Field)#local:V@264	useless	0
 node	org.jscience.mathematics.vector.SparseVector#newInstance(@primitive.int,org.jscience.mathematics.structure.Field)#return	useless	0
 node	org.jscience.mathematics.vector.SparseVector#opposite()#local:V@193	useless	0
-node	org.jscience.mathematics.vector.SparseVector#opposite()#local:e@194	useful	5
-node	org.jscience.mathematics.vector.SparseVector#opposite()#local:n@194	useful	0
+node	org.jscience.mathematics.vector.SparseVector#opposite()#local:e@194	useful	6
+node	org.jscience.mathematics.vector.SparseVector#opposite()#local:n@194	useful	6
 node	org.jscience.mathematics.vector.SparseVector#opposite()#return	useless	123
 node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:V@210	useless	0
-node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212	useful	87
+node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:e@212	useful	88
 node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:entry@215	useful	2
-node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:n@212	useful	0
+node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#local:n@212	useful	88
 node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#param0	useless	0
 node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.SparseVector)#return	useless	0
 node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.Vector)#param0	useless	82
 node	org.jscience.mathematics.vector.SparseVector#plus(org.jscience.mathematics.vector.Vector)#return	useless	93
 node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:V@227	useless	0
-node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:e@228	useful	5
-node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:n@228	useful	0
+node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:e@228	useful	6
+node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#local:n@228	useful	6
 node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.structure.Field)#return	useless	2
-node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:e@240	useful	19
-node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:n@240	useful	0
+node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:e@240	useful	20
+node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#local:n@240	useful	20
 node	org.jscience.mathematics.vector.SparseVector#times(org.jscience.mathematics.vector.Vector)#param0	useless	5
 node	org.jscience.mathematics.vector.SparseVector#valueOf(@primitive.int,org.jscience.mathematics.structure.Field,@primitive.int,org.jscience.mathematics.structure.Field)#local:V@98	useless	0
 node	org.jscience.mathematics.vector.SparseVector#valueOf(@primitive.int,org.jscience.mathematics.structure.Field,@primitive.int,org.jscience.mathematics.structure.Field)#return	useless	0
@@ -3230,8 +3264,8 @@ node	org.jscience.mathematics.vector.SparseVector#valueOf(@primitive.int,org.jsc
 node	org.jscience.mathematics.vector.SparseVector#valueOf(@primitive.int,org.jscience.mathematics.structure.Field,java.util.Map)#param2	useless	0
 node	org.jscience.mathematics.vector.SparseVector#valueOf(@primitive.int,org.jscience.mathematics.structure.Field,java.util.Map)#return	useless	0
 node	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:V@159	useless	0
-node	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160	useful	6
-node	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:n@160	useful	0
+node	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:e@160	useful	7
+node	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#local:n@160	useful	7
 node	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#param0	useless	0
 node	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#param2	useless	0
 node	org.jscience.mathematics.vector.SparseVector#valueOf(org.jscience.mathematics.vector.SparseVector,org.jscience.mathematics.structure.Field,javolution.util.FastComparator)#return	useless	0

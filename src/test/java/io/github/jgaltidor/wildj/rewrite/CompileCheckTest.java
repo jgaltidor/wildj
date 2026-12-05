@@ -54,7 +54,7 @@ class CompileCheckTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"arraycapture", "bridge", "conditional", "nestedprivate", "overload", "overloadrule",
-            "primitive", "scopes"})
+            "primitive", "scopes", "shareddecl", "varargs"})
     void knownIssuesCompileAfterRewriting(String input) throws Exception {
         String rt = environment();
         Path root = KNOWN_ISSUES.resolve(input);
