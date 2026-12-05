@@ -313,9 +313,28 @@ scripts/varj-bounds.py --jdk "$JDK7_RT" -o src/test/resources/oracle/varj-bounds
     src/test/resources/inputs/spike/spike/Shapes.java spike.Source spike.Bounded spike.Sub spike.Sub.Inner spike.Sub.Nested spike.Sink
 ```
 
-The tests read the checked-in files, so they don't need VarJ built. Regenerate an oracle when you change its input, or when the VarJ pin moves.
+The tests read the checked-in files, so they don't need VarJ built. Regenerate an oracle when you change its input, or when the VarJ pin moves (see "Moving the VarJ pin").
 
 VarJ's log names the declaration each bound comes from, not the type parameter it bounds, so the comparison is per declaring type: the sorted lines of all the listed types. For an inner class, list it too: its members bound the enclosing class's parameters, but their lines carry the inner class's name.
+
+### Moving the VarJ pin
+
+`varj/` is pinned to a VarJ tag, and every cross-check reads something from it, so moving the pin is its own change, on its own branch and pull request. Which tag to move to, and whether a VarJ fix gets a new tag or a retag, is the maintainer's decision.
+
+1. **See what changed.** `git -C varj fetch --tags`, then read `git -C varj log --oneline OLD..NEW`, VarJ's `CHANGELOG.md`, `docs/known-unsafe-rewrites.md` and `docs/explained-differences.md`. Note which of wildj's explained differences each change should remove.
+2. **Move the pin, as its own commit.** `git -C varj checkout NEW && git add varj`. VarJ's reference runs (`varj/experiments/baseline-extendj/`), its inputs and `libraries.json` move with it: `CandidatesOracleTest`, `RewriteOracleTest` and `CompileCheckTest` read them from the submodule, with nothing to regenerate.
+3. **Build VarJ:** `cd varj && scripts/build.sh` (needs JDK 8).
+4. **Regenerate the checked-in oracles** in `src/test/resources/oracle/`, with JDK 7's `rt.jar`. Each test names its inputs:
+   - `varj-flows/`: the loop under "The influence graph" above.
+   - `varj-variances/`: `scripts/varj-variances.sh "$JDK7_RT" <name>-types.txt <name>.txt [SOURCE]` for `jdk7-java` (no source), `lists` (`varj/src/test/resources/unittests/Lists.java`) and `shapes` (`src/test/resources/inputs/spike/spike/Shapes.java`), as `VarianceOracleTest` does.
+   - `varj-bounds/`: `scripts/varj-bounds.py` for `lists.txt`, `shapes.txt` and `jdk7-collections.txt`, with the sources and types `SignatureBoundsTest` uses.
+
+   Check `git diff --stat src/test/resources/oracle`: every changed line should come from a VarJ change you noted in step 1.
+5. **Prune the explained differences.** Run `./gradlew build libraryTest` with `JDK7_RT` and `JDK8_HOME` set. Lines in `candidates-differences.tsv`, `flows-differences.tsv` and `rewrite-differences.tsv` that VarJ now matches make the tests fail (the oracle no longer has VarJ's text to replace): delete them. A new difference is either a wildj bug to fix or a difference to explain, with its reason.
+6. **Pick up what the new VarJ adds:** new reduced examples in `varj/src/test/resources/knownissues/` go in `CompileCheckTest`'s list, and workarounds for VarJ bugs the new tag fixes come out (search for the VarJ issue numbers).
+7. **Update the docs that name the tag:** `CLAUDE.md`, `README.md`, `DEVELOPMENT.md` (the code layout and the differences from VarJ), `docs/roadmap.md`, and the test classes' comments; add a `CHANGELOG.md` entry.
+
+**Next pin move (after VarJ's pull request 31, unsafe rewrites 7 and 8):** the varargs overloads and the variables declared together. Expected: the varargs and declared-together lines in `rewrite-differences.tsv` go, and so does the JScience case where variables declared together make VarJ write a broken edit (the `compose` line stays: it's ExtendJ's call resolution, not a VarJ bug); add the `varargs` and `shareddecl` inputs to `CompileCheckTest`; `InfluenceOracleTest` keeps the `DECLARED_TOGETHER` edges (drop its `graph().without(DECLARED_TOGETHER)`), since the regenerated `varj-flows/` will have VarJ's matching edges.
 
 ## What makes a rewrite correct
 
