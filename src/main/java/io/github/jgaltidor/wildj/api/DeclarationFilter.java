@@ -31,6 +31,11 @@ public record DeclarationFilter(List<String> only, List<String> exclude) {
         return only.isEmpty() || only.stream().anyMatch(name -> selects(name, qualifiedName));
     }
 
+    /** Whether an {@code exclude} name selects the declaration with this qualified name. */
+    public boolean excludes(String qualifiedName) {
+        return exclude.stream().anyMatch(name -> selects(name, qualifiedName));
+    }
+
     private static boolean selects(String name, String qualifiedName) {
         return qualifiedName.equals(name) || qualifiedName.startsWith(name + ".");
     }

@@ -110,7 +110,7 @@ class CandidatesOracleTest {
     }
 
     /** VarJ's lines with the explained differences (oracle/candidates-differences.tsv) applied. */
-    private static List<String> applyExplainedDifferences(String library, List<String> oracle) throws IOException {
+    static List<String> applyExplainedDifferences(String library, List<String> oracle) throws IOException {
         List<String> lines = new ArrayList<>(oracle);
         for (String d : Files.readAllLines(Path.of("src/test/resources/oracle/candidates-differences.tsv"))) {
             String[] f = d.split("\t");

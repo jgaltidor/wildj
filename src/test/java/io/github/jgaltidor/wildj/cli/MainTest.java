@@ -100,7 +100,13 @@ class MainTest {
         assertEquals(0, run("rewrite", "--source", "21", "-d", outdir(), "src/test/resources/inputs"));
         assertEquals(Files.readString(Path.of(LISTS)), Files.readString(tmp.resolve("out/demo/Lists.java")));
         assertTrue(Files.isRegularFile(tmp.resolve("out/demo/Pair.java")));
-        assertEquals("{\"edits\": []}\n", Files.readString(tmp.resolve("out/wildj-edits.json")));
+        assertTrue(Files.readString(tmp.resolve("out/demo/Pair.java"))
+                .contains("public <C> Pair<? extends C, ? extends B> mapFirst("));
+        assertTrue(Files.readString(tmp.resolve("out/spike/spike/Shapes.java"))
+                .contains("<U extends E> void addAll(Iterator<? extends U> items)"));
+        String json = Files.readString(tmp.resolve("out/wildj-edits.json"));
+        assertTrue(json.contains("\"explanation\": \"Iterator<U> -> Iterator<? extends U>: java.util.Iterator's E is "
+                + "covariant.\""), json);
         assertEquals("", err());
     }
 

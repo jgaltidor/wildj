@@ -25,6 +25,7 @@ import org.eclipse.jdt.core.dom.CatchClause;
 import org.eclipse.jdt.core.dom.BodyDeclaration;
 import org.eclipse.jdt.core.dom.ClassInstanceCreation;
 import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.dom.ConditionalExpression;
 import org.eclipse.jdt.core.dom.ConstructorInvocation;
 import org.eclipse.jdt.core.dom.EnhancedForStatement;
 import org.eclipse.jdt.core.dom.Expression;
@@ -50,6 +51,7 @@ import org.eclipse.jdt.core.dom.SuperFieldAccess;
 import org.eclipse.jdt.core.dom.SuperMethodInvocation;
 import org.eclipse.jdt.core.dom.ThisExpression;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
+import org.eclipse.jdt.core.dom.TypeParameter;
 import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
@@ -59,6 +61,7 @@ import io.github.jgaltidor.wildj.influence.InfluenceGraph;
 import io.github.jgaltidor.wildj.influence.InfluenceGraph.Condition;
 import io.github.jgaltidor.wildj.influence.InfluenceGraph.Kind;
 import io.github.jgaltidor.wildj.influence.InfluenceGraph.UseSite;
+import io.github.jgaltidor.wildj.rewrite.SafetyFacts;
 
 /**
  * Builds the influence graph from JDT's AST and bindings, as VarJ's
@@ -90,6 +93,13 @@ final class InfluenceEdges {
     private final Set<String> methodsDone = new HashSet<>();
     /** Calls to treat as unresolved, as ExtendJ leaves them (cross-checks with VarJ only). */
     private final Predicate<JdtAnalyzer.CallSite> unresolved;
+    /** What the rewrite check needs besides the graph. */
+    private final SafetyFacts facts = new SafetyFacts();
+    /** The methods and constructors declared in the sources, for the overload rule. */
+    private final List<IMethodBinding> sourceMethods = new ArrayList<>();
+    /** The type variables declared in the sources with more than one bound. */
+    private final List<ITypeBinding> intersectionVariables = new ArrayList<>();
+    private org.eclipse.jdt.core.dom.AST ast;
     /** The unit being scanned, and its file. */
     private CompilationUnit unit;
     private Path file;
@@ -132,6 +142,24 @@ final class InfluenceEdges {
             }
         }
         return false;
+    }
+
+    /** The facts for the rewrite check; complete after {@link #finish}. */
+    SafetyFacts facts() {
+        return facts;
+    }
+
+    /** Whether a call has no method: JDT couldn't resolve it, or it's one to treat as unresolved. */
+    private boolean callFails(ASTNode call) {
+        IMethodBinding m = switch (call) {
+            case MethodInvocation mi -> mi.resolveMethodBinding();
+            case SuperMethodInvocation mi -> mi.resolveMethodBinding();
+            case ClassInstanceCreation c -> c.resolveConstructorBinding();
+            case ConstructorInvocation c -> c.resolveConstructorBinding();
+            case SuperConstructorInvocation c -> c.resolveConstructorBinding();
+            default -> throw new IllegalArgumentException(call.toString());
+        };
+        return m == null || m.isRecovered() || isUnresolved(call);
     }
 
     private boolean isUnresolved(ASTNode call) {
@@ -251,12 +279,17 @@ final class InfluenceEdges {
     void scan(CompilationUnit unit, Path file) {
         this.unit = unit;
         this.file = file;
+        if (ast == null) {
+            ast = unit.getAST();
+        }
         unit.accept(new ASTVisitor() {
             @Override
             public boolean visit(MethodDeclaration node) {
                 IMethodBinding m = node.resolveBinding();
                 if (m != null) {
                     ensureMethod(m);
+                    sourceMethods.add(m);
+                    signatureFacts(m);
                     List<?> params = node.parameters();
                     for (int i = 0; i < params.size(); i++) {
                         IVariableBinding v = ((SingleVariableDeclaration) params.get(i)).resolveBinding();
@@ -264,6 +297,15 @@ final class InfluenceEdges {
                             parameters.put(v.getKey(), parameterKey(m, i));
                         }
                     }
+                }
+                return true;
+            }
+
+            @Override
+            public boolean visit(TypeParameter node) {
+                ITypeBinding t = node.resolveBinding();
+                if (t != null && node.typeBounds().size() > 1) {
+                    intersectionVariables.add(t);
                 }
                 return true;
             }
@@ -361,11 +403,80 @@ final class InfluenceEdges {
                 if (node instanceof MethodInvocation mi) {
                     qualifiedCall(mi);
                 }
+                if (node instanceof ConditionalExpression c && !inAnnotation(c)) {
+                    affectsType(c.getThenExpression(), facts::addConditionalBranch, accessedMemo);
+                    affectsType(c.getElseExpression(), facts::addConditionalBranch, accessedMemo);
+                }
+                if (isCall(node) && !inAnnotation(node) && callFails(node)) {
+                    unresolvedCall(node, accessedMemo);
+                }
                 if (node instanceof Assignment a) {
                     qualifiedFieldWrite(a.getLeftHandSide());
                 }
             }
         });
+    }
+
+    private static boolean isCall(ASTNode n) {
+        return n instanceof MethodInvocation || n instanceof SuperMethodInvocation
+                || n instanceof ClassInstanceCreation || n instanceof ConstructorInvocation
+                || n instanceof SuperConstructorInvocation;
+    }
+
+    // ---- facts for the rewrite check ----
+
+    /**
+     * The fixed declarations of a source method's signature: an instance
+     * method's return or parameter whose type is a type variable (an override
+     * may have to keep it; VarJ's {@code MethodDecl.rewriteCheck}), and a
+     * varargs parameter.
+     */
+    private void signatureFacts(IMethodBinding m) {
+        m = m.getMethodDeclaration();
+        boolean instance = !m.isConstructor() && !Modifier.isStatic(m.getModifiers());
+        if (instance && m.getReturnType().isTypeVariable()) {
+            facts.addFixed(returnKey(m), "it's an instance method's return type, and a type variable");
+        }
+        ITypeBinding[] params = m.getParameterTypes();
+        for (int i = 0; i < params.length; i++) {
+            if (instance && params[i].isTypeVariable()) {
+                facts.addFixed(parameterKey(m, i), "it's an instance method's parameter, and its type is a type variable");
+            }
+        }
+        if (m.isVarargs()) {
+            facts.addFixed(parameterKey(m, params.length - 1), "it's a varargs parameter");
+        }
+    }
+
+    /**
+     * Adds the declarations that determine an expression's type, unless the
+     * type is primitive: no rewrite changes it (VarJ's {@code addBranchNodes}
+     * and {@code addNodesAffectingType}).
+     */
+    private void affectsType(Expression e, Consumer<String> out, Map<ASTNode, Set<String>> memo) {
+        ITypeBinding t = e.resolveTypeBinding();
+        if (t != null && t.isPrimitive()) {
+            return;
+        }
+        nodesAffectingType(e, memo).forEach(out);
+    }
+
+    /** The declarations that determine an unresolved call's arguments and receiver (VarJ's {@code UnresolvedCalls.jrag}). */
+    private void unresolvedCall(ASTNode call, Map<ASTNode, Set<String>> memo) {
+        List<?> args = switch (call) {
+            case MethodInvocation mi -> mi.arguments();
+            case SuperMethodInvocation mi -> mi.arguments();
+            case ClassInstanceCreation c -> c.arguments();
+            case ConstructorInvocation c -> c.arguments();
+            case SuperConstructorInvocation c -> c.arguments();
+            default -> List.of();
+        };
+        for (Object a : args) {
+            affectsType((Expression) a, facts::addUnresolvedCall, memo);
+        }
+        if (call instanceof MethodInvocation mi && mi.getExpression() != null) {
+            affectsType(mi.getExpression(), facts::addUnresolvedCall, memo);
+        }
     }
 
     private static boolean inAnnotation(ASTNode n) {
@@ -814,6 +925,20 @@ final class InfluenceEdges {
                 }
             }
         }
+        if (ast != null) {
+            Overloads overloads = new Overloads(sourceTypes, intersectionVariables, ast);
+            for (IMethodBinding m : sourceMethods) {
+                int n = m.getParameterTypes().length;
+                IMethodBinding blocking = n > 0 ? overloads.blockingOverload(m) : null;
+                if (blocking != null) {
+                    String reason = "the overload " + Declarations.memberId(blocking.getMethodDeclaration())
+                            + " isn't more specific than its method or constructor";
+                    for (int i = 0; i < n; i++) {
+                        facts.addFixed(parameterKey(m, i), reason);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -829,7 +954,7 @@ final class InfluenceEdges {
     }
 
     /** The methods m overrides or hides, in all its supertypes (VarJ's {@code overriddenMethods}). */
-    private static List<IMethodBinding> overridden(IMethodBinding m) {
+    static List<IMethodBinding> overridden(IMethodBinding m) {
         List<IMethodBinding> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         Deque<ITypeBinding> types = new ArrayDeque<>();

@@ -14,9 +14,9 @@ Use the devcontainer, or JDK 17+ for Gradle (it finds or downloads a JDK 21 for 
 build/install/wildj/bin/wildj variance java.util.Iterator
 ```
 
-Set `JDK7_RT` to JDK 7's `rt.jar` to run the tests that need it (the devcontainer and CI set it; elsewhere `varj/tools/fetch-jdk7-rt.sh ~/.cache/jdk7/rt.jar` downloads it). Without it those tests are skipped, not failed.
+Set `JDK7_RT` to JDK 7's `rt.jar` to run the tests that need it (the devcontainer and CI set it; elsewhere `varj/tools/fetch-jdk7-rt.sh ~/.cache/jdk7/rt.jar` downloads it). The rewrite-then-compile check also needs a JDK 8, for its javac: `JDK8_HOME`, or `JAVA8_HOME`, which the devcontainer sets. Without them those tests are skipped, not failed.
 
-CI (`.github/workflows/test.yml`) runs `./gradlew build` with `JDK7_RT` set and a smoke test of the launcher, so a change that passes `./gradlew build` with `JDK7_RT` set passes CI. Changes to Markdown files alone skip it.
+CI (`.github/workflows/test.yml`) runs `./gradlew build` with `JDK7_RT` and `JDK8_HOME` set and a smoke test of the launcher, so a change that passes `./gradlew build` with both set passes CI. Changes to Markdown files alone skip it.
 
 ## How the build works
 
@@ -33,13 +33,13 @@ Later phases add the bnd plugin for OSGi manifests (roadmap, "Decisions (Repo 2)
 |---|---|
 | `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest`, `Analyzer`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`. |
 | `.../wildj/variance/` | Independent of JDT: the variance-expression model (`VExpr`: values, `DVar`, `Transform`, `Join`, `Meet`; `Bound`) and the worklist `Solver`. |
-| `.../wildj/rewrite/` | Independent of JDT: `Declaration` (a declaration with a parameterized type, with VarJ's ID and its influence node) and `TypeTemplate` (its type, and how to write it generalized). |
+| `.../wildj/rewrite/` | Independent of JDT: `Declaration` (a declaration with a parameterized type, with VarJ's ID and its influence node), `TypeTemplate` (its type, and how to write it generalized), `SafetyFacts` (what the rewrite check needs besides the graph) and `Rewrites` (the rewrite check, rewritability, and the rewrites with their explanations). |
 | `.../wildj/influence/` | Independent of JDT: `InfluenceGraph` (the nodes, the edges with the condition under which each holds, usefulness, and reachability once the variances are solved). |
-| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations and builds their templates), `InfluenceEdges` (builds the influence graph). |
+| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations and builds their templates), `InfluenceEdges` (builds the influence graph and collects the safety facts), `Overloads` (the overload rule). |
 | `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand` and `VarianceCommand`. |
 | `src/test/java/` | JUnit tests, one package per main package. |
 | `src/test/resources/inputs/` | Test inputs: `demo/` (small examples), `spike/` (signature shapes for the cross-check). |
-| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds), `varj-variances/` (variances) and `varj-flows/` (influence graphs), and the explained differences, `candidates-differences.tsv` and `flows-differences.tsv` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
+| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds), `varj-variances/` (variances) and `varj-flows/` (influence graphs), and the explained differences, `candidates-differences.tsv`, `flows-differences.tsv` and `rewrite-differences.tsv` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
 | `scripts/` | `varj-bounds.py`, `varj-variances.sh` and `varj-flows.sh` (with `varj-flows/VarjFlows.java`) regenerate those oracles from VarJ. |
 | `varj/` | VarJ as a git submodule, pinned to `v1.0.0`: its results, inputs, harness and `analyzed_libs/`. |
 | `docs/` | The roadmap and the lessons learned. |
@@ -55,8 +55,8 @@ The pipeline, and where each stage stands:
 | 1. Parse | Parse the sources with bindings against a classpath and a class library. | Done (`JdtAnalyzer`, `ClassLibrary`). |
 | 2. Constraint generation | Turn each occurrence of a type parameter into a bound on its variance. | Signature rules done (`SignatureBounds`, Phase 2); method bodies in Phase 5. |
 | 3. Solving | Compute the variances: the greatest solution of the bounds. | Done (`ConstraintSystem`, `Solver`, Phase 3). |
-| 4. Influence analysis | Find the declarations whose types can change together, so rewritten code still compiles. | The graph and reachability done (`InfluenceEdges`, `InfluenceGraph`, Phase 4b); the safety rules in 4c. |
-| 5. Rewriting | Turn the solution into edits, and apply them. | Applying edits done (`cli/`); the new types done (`Declarations`, `TypeTemplate`, Phase 4a); the edits in 4c. |
+| 4. Influence analysis | Find the declarations whose types can change together, so rewritten code still compiles. | The graph and reachability done (`InfluenceEdges`, `InfluenceGraph`, Phase 4b); the safety rules done (`Rewrites`, `SafetyFacts`, `Overloads`, Phase 4c). |
+| 5. Rewriting | Turn the solution into edits, and apply them. | Applying edits done (`cli/`); the new types done (`Declarations`, `TypeTemplate`, Phase 4a); the edits done (`JdtAnalyzer.rewrite`, Phase 4c). |
 
 ### Variances and their operators
 
@@ -184,11 +184,11 @@ The new text (VarJ's `ParTypeAccess.wildString` and `inferredUseSite`) gives eac
 
 Only the outermost type arguments change: `List<List<T>>` can become `List<? extends List<T>>`, never `List<List<? extends T>>`. Raw types and types without type arguments stay as they are. A varargs parameter's written type is its element type, without the `...`.
 
-These are candidates. Which declarations may actually change needs the influence analysis (4b) and the safety rules (4c). `JdtAnalyzer.candidates` returns the declarations, the solution, and the type parameters declared in the sources. It builds the constraints in `acceptBinding` rather than `acceptAST`, because a type's bounds depend on the private-use scan of its compilation unit, and only `acceptBinding` comes after every unit. It requests `java.lang.Object` so that callback always runs.
+These are candidates. Which declarations may actually change needs the influence analysis (4b) and the safety rules (4c, below). `JdtAnalyzer.candidates` returns the declarations, the solution, and the type parameters declared in the sources. It builds the constraints in `acceptBinding` rather than `acceptAST`, because a type's bounds depend on the private-use scan of its compilation unit, and only `acceptBinding` comes after every unit. It requests `java.lang.Object` so that callback always runs.
 
 ### The influence graph (Phase 4b)
 
-Changing one declaration's type can force others to change: if `List<String> a` becomes `List<? extends String> a`, then `List<String> b = a` no longer compiles. VarJ's influence analysis (`InfluenceAnalysis.jrag`, `Reachability.jrag`, `VirtualMethods.jrag`) links the declarations whose types depend on each other; 4c will allow a rewrite only if every declaration it reaches can change too. wildj builds the same graph: `InfluenceEdges` reads JDT's AST inside the callbacks, and `InfluenceGraph`, without JDT, evaluates it once the variances are solved.
+Changing one declaration's type can force others to change: if `List<String> a` becomes `List<? extends String> a`, then `List<String> b = a` no longer compiles. VarJ's influence analysis (`InfluenceAnalysis.jrag`, `Reachability.jrag`, `VirtualMethods.jrag`) links the declarations whose types depend on each other; a rewrite is allowed only if every declaration it reaches can change too (next section). wildj builds the same graph: `InfluenceEdges` reads JDT's AST inside the callbacks, and `InfluenceGraph`, without JDT, evaluates it once the variances are solved.
 
 **Nodes** are VarJ's influence nodes: method returns, parameters, fields and local variables (including enhanced `for` variables), from the sources and from the class library. Catch parameters and enum constants aren't nodes. Each node keeps what usefulness needs: whether it's from source, whether its type is an array, a type variable, parameterized or raw, and its type arguments as (`DVar`, written variance) pairs.
 
@@ -214,6 +214,30 @@ Some cases follow from ExtendJ's model of raw types: a call or field write throu
 `InfluenceGraph.evaluate` keeps the edges whose conditions hold and computes, for each node, the nodes it reaches (Tarjan's algorithm, iterative; one closure per strongly connected component, as VarJ's `Reachability.jrag`). `Declaration.node` links each 4a declaration to its node.
 
 `JdtAnalyzer.candidates` can also take calls to treat as unresolved: ExtendJ fails to resolve some calls JDT resolves, and VarJ's graph has no edges through them. Only the cross-check uses this.
+
+### The rewrite check and the edits (Phase 4c)
+
+A declaration gets its new type if it and every declaration its value flows to can change (VarJ's `RewriteWildcardsBase.jadd`). `InfluenceEdges` collects the facts this needs while bindings are live (`SafetyFacts`); `Rewrites`, without JDT, decides once the variances are solved.
+
+**The rewrite check** (`Rewrites.check`, VarJ's `rewriteCheck`): a node passes unless one of these holds (`Rewrites.failure` says which):
+- it's declared in the class library or on the classpath;
+- its new type would replace a generic method's type parameter with `?` (VarJ's `inferredTypeKeepsMethodVars`);
+- it's an instance method's return or parameter whose type is a type variable (an override may need it), or a varargs parameter;
+- its type determines the type of a branch of a conditional expression `c ? a : b`, other than a primitive branch (VarJ's unsafe rewrite 2: under Java 6 rules the conditional's type is the branches' least upper bound, which a generalized branch can change);
+- its type determines an argument or the receiver of a call that can't be resolved (JDT has no binding for it, or the cross-check names it as one ExtendJ can't resolve): such a call has no influence edges;
+- it's a parameter of a method or constructor that a competing overload doesn't beat (the overload rule, below);
+- `--exclude` selects it.
+
+**Rewritable** (`Rewrites.isRewritable`): the node and every node it reaches pass the check. Without `--only`, each rewritable declaration whose type may promote a wildcard gets its new type; with `--only`, each selected rewritable declaration does, with every declaration it reaches (VarJ's `RewritesSelected.jadd`). Variables declared together (`for (Entry<K, V> e = ..., end = ...)`) share their type's text, so it changes only if all of them get the same new type.
+
+**The overload rule** (`Overloads`, VarJ's unsafe rewrites 3 and 5): a parameter of an overloaded method or constructor may change only if every competing overload beats the method, judged on the original signatures, so no call that compiled resolves to another method afterwards. Competing overloads are the methods with the same name seen with it from its class, from its source subtypes (including local and anonymous classes) and from source type variables with intersection bounds, other than its own override family, that could take the same arguments: a compatible number of parameters, and no position where one is primitive and the other a reference type the primitive's box class isn't a subtype of. A constructor's competitors are the other constructors of its class. *Beats*: between a fixed-arity and a varargs method, the fixed-arity one (Java tries it first); otherwise JLS 15.12.2.5 as ExtendJ implements it (`moreSpecificThan`), with JDT's subtype test. When the method being beaten is generic, Java infers its type arguments; only the simple case is decided (each type parameter the whole type of at most one parameter, bounds that don't mention the method's type parameters: `Overloads.fitsGeneric`), and the others count as not beaten, which is sound.
+
+**Edits** (`JdtAnalyzer.rewrite`): each rewrite replaces the declared type's text (`Declaration.offset`, `length`) with the new type, with an explanation such as `Iterator<U> -> Iterator<? extends U>: java.util.Iterator's E is covariant.` `Rewrites.whyNotRewritable` explains a declaration that isn't rewritten.
+
+**Where wildj differs from VarJ** (each confirmed with javac on a reduced example):
+- *VarJ's overload rule never sees a varargs method as varargs.* In the pinned ExtendJ, `MethodDecl.isVariableArity()` is true only for the synthetic copy ExtendJ builds for varargs calls, so `Overloads.jrag` compares varargs methods as fixed-arity. It's unsound: with `m(Iterator<Number>, Iterator<Number>)` and `m(Iterator<? extends Number>...)`, VarJ generalizes the first, which then takes over a call `m(ints, ints)` that went to the second (`String cannot be converted to Integer` when the results differ in type). It's also too strict: a varargs method's parameters stay fixed even when a fixed-arity overload beats it. wildj applies the rule as specified. This isn't fixed in VarJ yet.
+- *VarJ rewrites a type shared by variables declared together when one of them is rewritable*, which also changes the others' types. wildj changes it only when all of them can change.
+- *wildj resolves calls ExtendJ can't* (63 in the five libraries), so it has their influence edges and doesn't need the unresolved-calls rule for them. That allows 2 more rewrites in Guava (`ImmutableSortedSet.copyOf`'s local `naturalOrder`, `Ordering.immutableSortedCopy`'s parameter), which compile. The oracle tests emulate ExtendJ's failures only to compare exactly; wildj is free to do better than VarJ when the rewrites stay sound.
 
 ### The rule style
 
@@ -253,6 +277,8 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `api.VarianceTest` | The lattice operators, against VarJ's tables. |
 | `variance.SolverTest` | The solver: meets of bounds, dependencies between types, self-reference, mutual recursion, wildcards, missing variables. |
 | `rewrite.CandidatesOracleTest` | Phase 4a on the paper's libraries, against VarJ's reference runs (`sig.details.txt`, with `JDK7_RT`): the variance of every type parameter declared in each library, the declarations with parameterized types (VarJ's IDs) and their declared types (10,293), and the new type of every declaration VarJ marks rewritable (7,118). Explained differences are in `oracle/candidates-differences.tsv`. |
+| `rewrite.RewriteOracleTest` | Phase 4c on the paper's libraries, against VarJ's reference runs (with `JDK7_RT`): which declarations are rewritable (the `rewritable` column of `sig.details.txt`) and the edits (`rewrite-sig/rewriteinfo.txt`: file, line, old and new text). Explained differences are in `oracle/rewrite-differences.tsv`; `build/rewrites/<library>/fixed-why.txt` says why each declaration isn't rewritable. It also writes the rewrites wildj makes on its own, where JDT resolves the calls ExtendJ can't (`edits-with-jdt-resolution.txt`, next to `edits-as-extendj.txt`): 2 more in Guava. |
+| `rewrite.CompileCheckTest` | Rewrite, then compile, as VarJ's harness does it: the rewritten sources must have no javac errors the originals don't. JDK 8's javac (`JDK8_HOME` or `JAVA8_HOME`), Java 6 source against JDK 7's `rt.jar` (`JDK7_RT`), type-checking after errors. On VarJ's reduced examples of unsafe rewrites (`varj/src/test/resources/knownissues/`) and the paper's five libraries. |
 | `influence.InfluenceOracleTest` | Phase 4b on the paper's libraries, against VarJ's influence graphs (`oracle/varj-flows/`, with `JDK7_RT`): for each declaration with a parameterized type, whether it's useful and how many nodes it reaches, and the edges of every node reachable from them (about 15,800 edges). Explained differences are in `oracle/flows-differences.tsv`. |
 | `cli.VarianceOracleTest` | `wildj variance` prints exactly what `varj variance` prints, on VarJ's `unittests/Lists.java`, `inputs/spike/`, and every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; with `JDK7_RT`). |
 
@@ -260,7 +286,7 @@ Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Ru
 
 ## Cross-checking with VarJ
 
-On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, the declarations with their new types, and the influence graph. Phase 6 will cover whole runs through VarJ's experiment harness.
+On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, the declarations with their new types, the influence graph, and the signature-only rewrites. Phase 6 will cover whole runs through VarJ's experiment harness.
 
 **Variances.** `wildj variance` prints VarJ's format, so its output can be compared with `varj variance`'s using `diff`. `scripts/varj-variances.sh RT_JAR TYPES_FILE OUT [SOURCE...]` writes VarJ's output for the types listed in a file. Its header shows how to list every class in a jar's `java.*` packages, as the JDK 7 oracle does. On JDK 8's `rt.jar` too (3,102 classes, `--source 8`), the two outputs are identical; that check isn't in the tests, since CI has only JDK 7's jar.
 

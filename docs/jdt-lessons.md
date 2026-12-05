@@ -145,7 +145,7 @@ Pointing wildj at a library's whole directory pulls in its test code, which need
 | Line numbers in local variable IDs after escaped Unicode line separators (`\u0085`, `\u2028`, `\u2029`). | ExtendJ's scanner counts them as line breaks; the JLS (3.4) counts only CR and LF, as JDT does. Guava's `CharMatcher.java` has six, so VarJ's two local IDs after them are 6 lines too high. |
 
 | Which inherited abstract method a call resolves to, when an abstract class inherits the same method from a superclass and an interface. | ExtendJ takes the first it finds; JDT may take another. Guava's `forward.next()` on an `UnmodifiableListIterator` is `Iterator.next` in VarJ and `ListIterator.next` in wildj. Both are correct. |
-| Calls ExtendJ can't resolve. | JDT and javac resolve them. The influence cross-check emulates ExtendJ's failures (see above); 4c will decide what wildj does with them. |
+| Calls ExtendJ can't resolve. | JDT and javac resolve them. The influence cross-check emulates ExtendJ's failures (see above); wildj keeps what flows into a call it can't resolve from changing, as VarJ does; JDT resolves those 63, so wildj may rewrite around them. |
 
 Add a row whenever wildj deliberately departs from VarJ. The ones that show up in the cross-checks are also in `src/test/resources/oracle/candidates-differences.tsv` and `flows-differences.tsv`, where the tests apply them. `flows-differences.tsv` also records one difference not yet explained: an edge in JScience from `Amount.to`'s return to its own parameter. No source expression or qualified call produces it in VarJ, and it changes no reach count.
 

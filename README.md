@@ -32,7 +32,7 @@ JDK 17 or later to run Gradle; Gradle finds or downloads a JDK 21 for compiling.
 
 ## The `wildj` command
 
-`variance` infers variances from signatures, the same as `varj variance`: on every class in JDK 7's and JDK 8's `java.*` packages, the two print identical output. `rewrite` finds no rewrites yet, and method bodies (`--bodies`) aren't analyzed yet (`docs/roadmap.md`, "Repo 2", "Phases").
+`variance` infers variances from signatures, the same as `varj variance`: on every class in JDK 7's and JDK 8's `java.*` packages, the two print identical output. `rewrite` rewrites as VarJ does in signature-only mode: on the paper's five libraries it makes VarJ's edits (with a few explained differences), and the rewritten sources compile with no new errors. Method bodies (`--bodies`) aren't analyzed yet (`docs/roadmap.md`, "Repo 2", "Phases").
 
 ```
 wildj [rewrite] [options] PATH...           write rewritten copies of the sources (the default command)
