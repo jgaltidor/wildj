@@ -173,7 +173,7 @@ Use-site variables feed back into definition-site variances: a source method who
 Example (`inputs/bodies/`): `Sink<T>.addAll(List<T> xs)` only iterates over `xs`, so `UVar(xs, 0) ⊑ +` (`Iterator<E>` is covariant). With `--bodies` the parameter contributes `- ⊗ ((o ⊔ o ⊔ +) ⊗ +) = -`, and T is contravariant; from signatures alone it's `- ⊗ (o ⊗ +) = o`.
 
 Where wildj differs from VarJ:
-- A parenthesized parameter used as a qualifier (`(p).add(x)`) counts as `p.add(x)`. VarJ misses it, so nothing bounds the variable by that member, which is unsound; it's fixed in VarJ as its unsafe rewrite 9 (VarJ PR #32), not yet in the `varj/` pin. No library has one.
+- A parenthesized parameter used as a qualifier (`(p).add(x)`) counts as `p.add(x)`. VarJ misses it, so nothing bounds the variable by that member, which is unsound; it's fixed in VarJ as its unsafe rewrite 9 (VarJ PR #32, in the retagged v1.0.0). No library has one.
 - An enhanced `for` over p, `for (Constraint<V, Info> c : cs)`, bounds p's variables only by the `iterator()` call (decided 2026-12-05). VarJ also counts the loop variable as p's destination and compares its type with p's (`Constraint` with `Collection`), which keeps p's type arguments as written. But the loop variable receives an element, not p: an element of `Collection<? extends E>` is an E. This gives 9 parameters in JPaul a wildcard VarJ doesn't (`oracle/candidates-differences.tsv`, the `JPaul:bodies` lines); the rewritten JPaul compiles with no errors.
 
 `FBound.jrag` isn't ported: it only reports F-bounded types for VarJ's `PrintFBoundInfo`.
