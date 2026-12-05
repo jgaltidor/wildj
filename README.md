@@ -5,7 +5,7 @@ Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how to work on wildj, and how the analysis works; [`docs/jdt-lessons.md`](docs/jdt-lessons.md): lessons learned.
 
-So far: the `wildj` command, which infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences. Next: stats and the cross-check with VarJ's experiment harness (`docs/roadmap.md`, "Repo 2", "Phases").
+So far: the `wildj` command, which infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences. It also prints the paper's statistics (`wildj stats`), matching VarJ's reference runs. Next: the cross-check through VarJ's experiment harness (`docs/roadmap.md`, "Repo 2", "Phases").
 
 ## Getting started
 
@@ -32,11 +32,12 @@ JDK 17 or later to run Gradle; Gradle finds or downloads a JDK 21 for compiling.
 
 ## The `wildj` command
 
-`variance` infers variances, the same as `varj variance`: from signatures, on every class in JDK 7's and JDK 8's `java.*` packages the two print identical output; with `--bodies`, also from how method bodies use their parameters. `rewrite` rewrites as VarJ does, with or without `--bodies`: on the paper's five libraries it makes VarJ's edits (with a few explained differences), and the rewritten sources compile with no new errors.
+`variance` infers variances, the same as `varj variance`: from signatures, on every class in JDK 7's and JDK 8's `java.*` packages the two print identical output; with `--bodies`, also from how method bodies use their parameters. `rewrite` rewrites as VarJ does, with or without `--bodies`: on the paper's five libraries it makes VarJ's edits (with a few explained differences), and the rewritten sources compile with no new errors. `stats` computes the paper's statistics as VarJ's `InferStats` does, with the same results on the paper's libraries (apart from those differences).
 
 ```
 wildj [rewrite] [options] PATH...           write rewritten copies of the sources (the default command)
 wildj variance [options] TYPE... [PATH...]  print each type parameter's inferred variance
+wildj stats [options] PATH...               print the paper's statistics for the sources
 wildj COMMAND --help                        a command's options
 ```
 
@@ -49,7 +50,7 @@ java.util.Iterator<E>
   E: + (covariant)
 ```
 
-Options for both commands:
+Options for all commands:
 - `-cp, --classpath PATH`: jars and class directories the sources use (can be repeated).
 - `--source N`: the Java version of the sources (default 11).
 - `--jdk PATH`: the class library, a JDK home or a jar such as JDK 7's `rt.jar`; by default, the JDK running wildj. VarJ's reference results use `--source 7 --jdk $JDK7_RT`: JDT reads a jar like `rt.jar` only with `--source 8` or lower.
@@ -61,6 +62,10 @@ Options for `rewrite`:
 - `-n, --dry-run`: list the rewrites without writing files.
 - `--edits FILE`: where to write the list of edits.
 - `--only NAME`, `--exclude NAME` (repeatable): rewrite only, or never, this package, type or member and what it declares, as in `--only com.example.Box --exclude com.example.Box.get`.
+
+Options for `stats`:
+- `--json FILE`: also write the totals as VarJ's `InferStats --json` does.
+- `--details FILE`: also write the per-item lines, as `InferStats --details` does: each type parameter's variance, and each declaration with a parameterized type, whether it's rewritable, its type and its new type.
 
 Exit status: 0 on success (compile errors in the sources are reported as warnings), 1 if the analysis failed, a type wasn't found or a file couldn't be written, 2 for a command-line mistake.
 

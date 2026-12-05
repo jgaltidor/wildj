@@ -22,6 +22,7 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * <pre>
  * wildj [rewrite] [options] PATH...           write rewritten copies of the sources
  * wildj variance [options] TYPE... [PATH...]  print the inferred variances
+ * wildj stats [options] PATH...               print the paper's statistics
  * wildj --help                                the commands; wildj COMMAND --help for its options
  * </pre>
  *
@@ -49,6 +50,7 @@ public final class Main {
         Map<String, Command> commands = new LinkedHashMap<>();
         commands.put("rewrite", new RewriteCommand(analyzer));
         commands.put("variance", new VarianceCommand(analyzer));
+        commands.put("stats", new StatsCommand(analyzer));
 
         if (argv.length == 0 || Arrays.asList("-h", "--help").contains(argv[0])) {
             printCommands(argv.length == 0 ? err : out);
@@ -120,6 +122,9 @@ public final class Main {
         out.println("  variance TYPE...    Print the inferred variance of each type parameter of the given");
         out.println("                      types, as in wildj variance java.util.Iterator. For types in your");
         out.println("                      code, also give the sources: wildj variance com.example.Box src/");
+        out.println("  stats PATH...       Print statistics on the sources' generic types, wildcards and");
+        out.println("                      declarations that can be rewritten (--json and --details write them");
+        out.println("                      in the formats of VarJ's experiment harness).");
         out.println();
         out.println("Run 'wildj COMMAND --help' to see a command's options.");
     }

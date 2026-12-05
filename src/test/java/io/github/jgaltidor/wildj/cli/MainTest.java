@@ -327,5 +327,10 @@ class MainTest {
         public VarianceResult variances(AnalysisRequest request, List<String> typeNames) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public StatsResult stats(AnalysisRequest request) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

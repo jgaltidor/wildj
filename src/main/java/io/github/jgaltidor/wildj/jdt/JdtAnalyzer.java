@@ -26,12 +26,15 @@ import io.github.jgaltidor.wildj.api.DeclarationFilter;
 import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.api.InvalidRequestException;
 import io.github.jgaltidor.wildj.api.Problem;
+import io.github.jgaltidor.wildj.api.Stats;
 import io.github.jgaltidor.wildj.api.TypeVariances;
 import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.influence.InfluenceGraph;
 import io.github.jgaltidor.wildj.rewrite.Declaration;
 import io.github.jgaltidor.wildj.rewrite.Rewrites;
 import io.github.jgaltidor.wildj.rewrite.SafetyFacts;
+import io.github.jgaltidor.wildj.stats.StatsCollector;
+import io.github.jgaltidor.wildj.stats.StatsFacts;
 import io.github.jgaltidor.wildj.variance.Bound;
 import io.github.jgaltidor.wildj.variance.Solver;
 import io.github.jgaltidor.wildj.variance.VExpr;
@@ -77,6 +80,14 @@ public final class JdtAnalyzer implements Analyzer {
             edits.add(new Edit(d.file(), d.offset(), d.length(), r.newText(), r.explanation()));
         }
         return new RewriteResult(edits, c.problems());
+    }
+
+    @Override
+    public StatsResult stats(AnalysisRequest request) {
+        long start = System.currentTimeMillis();
+        Candidates c = candidates(request);
+        Stats stats = c.stats(System.currentTimeMillis() - start);
+        return new StatsResult(stats, c.problems());
     }
 
     @Override
@@ -143,7 +154,8 @@ public final class JdtAnalyzer implements Analyzer {
      *                       in the sources, sorted by name
      */
     public record Candidates(List<Declaration> declarations, Map<VExpr.Var, Variance> variances,
-            List<VExpr.DVar> typeParameters, InfluenceGraph graph, SafetyFacts facts, List<Problem> problems) {
+            List<VExpr.DVar> typeParameters, InfluenceGraph graph, SafetyFacts facts, List<Problem> problems,
+            Map<VExpr.Var, List<VExpr>> bounds, StatsFacts statsFacts) {
 
         /** A variable's solved variance (invariant for one not solved: VarJ's default). */
         public Variance variance(VExpr.Var var) {
@@ -153,6 +165,12 @@ public final class JdtAnalyzer implements Analyzer {
         /** The rewrite check and the rewrites, for these variances and this selection. */
         public Rewrites rewrites(DeclarationFilter filter) {
             return new Rewrites(declarations, graph.evaluate(this::variance), this::variance, facts, filter);
+        }
+
+        /** The paper's statistics and the per-item lines, for every declaration (no selection). */
+        public Stats stats(long runningTime) {
+            return StatsCollector.collect(statsFacts, declarations, rewrites(DeclarationFilter.ALL), this::variance,
+                    bounds, runningTime);
         }
     }
 
@@ -174,6 +192,7 @@ public final class JdtAnalyzer implements Analyzer {
         List<Declaration> declarations = new ArrayList<>();
         List<ITypeBinding> generics = new ArrayList<>();
         List<VExpr.DVar> typeParameters = new ArrayList<>();
+        StatsFacts statsFacts = new StatsFacts();
         InfluenceGraph graph = new InfluenceGraph();
         InfluenceEdges influence = new InfluenceEdges(graph, generics::add, unresolved, bodies);
         BodyUses uses = new BodyUses(influence);
@@ -183,7 +202,7 @@ public final class JdtAnalyzer implements Analyzer {
         // scanned for private uses: JDT delivers requested bindings after every unit.
         Parsed parsed = parse(request, List.of(BindingKey.createTypeBindingKey("java.lang.Object")), privateThis,
                 (unit, file) -> {
-                    Declarations.scan(unit, file, declarations, generics::add);
+                    Declarations.scan(unit, file, declarations, generics::add, statsFacts);
                     influence.scan(unit, file);
                     if (bodies) {
                         uses.scan(unit);
@@ -228,7 +247,8 @@ public final class JdtAnalyzer implements Analyzer {
         }
         Map<VExpr.Var, Variance> solution = Solver.solve(system.bounds());
         typeParameters.sort(java.util.Comparator.comparing(VExpr.DVar::toString));
-        return new Candidates(declarations, solution, typeParameters, graph, influence.facts(), parsed.problems());
+        return new Candidates(declarations, solution, typeParameters, graph, influence.facts(), parsed.problems(),
+                system.bounds(), statsFacts);
     }
 
     /** A method parameter's declaration with its use-site variables, if its node has them. */

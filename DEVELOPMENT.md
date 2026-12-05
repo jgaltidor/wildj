@@ -32,16 +32,17 @@ Later phases add the bnd plugin for OSGi manifests (roadmap, "Decisions (Repo 2)
 
 | Path | Contents |
 |---|---|
-| `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest`, `Analyzer`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`. |
+| `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest`, `Analyzer`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`, `Stats` (the paper's statistics, VarJ's JSON and per-item lines). |
 | `.../wildj/variance/` | Independent of JDT: the variance-expression model (`VExpr`: values, the variables `DVar` and `UVar`, `Transform`, `Join`, `Meet`; `Bound`) and the worklist `Solver`. |
 | `.../wildj/rewrite/` | Independent of JDT: `Declaration` (a declaration with a parameterized type, with VarJ's ID and its influence node), `TypeTemplate` (its type, and how to write it generalized), `SafetyFacts` (what the rewrite check needs besides the graph) and `Rewrites` (the rewrite check, rewritability, and the rewrites with their explanations). |
 | `.../wildj/influence/` | Independent of JDT: `InfluenceGraph` (the nodes, the edges with the condition under which each holds, usefulness, and reachability once the variances are solved). |
-| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `BodyUses` and `BodyBounds` (the method-body rules, `--bodies`), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations and builds their templates), `InfluenceEdges` (builds the influence graph and collects the safety facts), `Overloads` (the overload rule). |
-| `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand` and `VarianceCommand`. |
+| `.../wildj/stats/` | Independent of JDT: `TypeShape` (a declared type's parameterized types at every depth, with their wildcards), `StatsFacts` (the types counted, each declaration's counted type and shape) and `StatsCollector` (VarJ's totals and per-item lines from them and the analysis results). |
+| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `BodyUses` and `BodyBounds` (the method-body rules, `--bodies`), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations, builds their templates and collects the stats facts), `InfluenceEdges` (builds the influence graph and collects the safety facts), `Overloads` (the overload rule). |
+| `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand`, `VarianceCommand` and `StatsCommand`. |
 | `src/test/java/` | JUnit tests, one package per main package. |
 | `src/test/resources/inputs/` | Test inputs: `demo/` (small examples), `spike/` (signature shapes for the cross-check), `privatethis/` (VarJ's unsafe rewrite 6), `bodies/` (each use of a parameter the body analysis looks at). |
-| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds), `varj-variances/` (variances) and `varj-flows/` (influence graphs), and the explained differences, `candidates-differences.tsv`, `flows-differences.tsv` and `rewrite-differences.tsv` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
-| `scripts/` | `varj-bounds.py`, `varj-variances.sh` and `varj-flows.sh` (with `varj-flows/VarjFlows.java`) regenerate those oracles from VarJ. |
+| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds), `varj-variances/` (variances) and `varj-flows/` (influence graphs) and `varj-stats/` (stats on small inputs), and the explained differences, `candidates-differences.tsv`, `flows-differences.tsv`, `rewrite-differences.tsv` and `stats-differences.tsv` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
+| `scripts/` | `varj-bounds.py`, `varj-variances.sh`, `varj-flows.sh` (with `varj-flows/VarjFlows.java`) and `varj-stats.sh` regenerate those oracles from VarJ. |
 | `varj/` | VarJ as a git submodule, pinned to `v1.0.0`: its results, inputs, harness and `analyzed_libs/`. |
 | `docs/` | The roadmap and the lessons learned. |
 
@@ -277,6 +278,12 @@ The rewrite check, reachability and the edits are the same in both modes, as in 
 
 Before VarJ took the enhanced `for` rule above, JPaul differed: wildj made 8 more edits (`Collection<? extends Constraint<V, Info>>` in `ConstraintSystem`), and kept `ArcBasedDiGraph.edgeColl2Relation`'s parameter `arcs` fixed where VarJ marked it rewritable (with its type unchanged). The second is a consequence worth knowing: `arcs`'s use-site wildcard makes it useful, so its edge to the loop variable `arc` (both ends useful) holds, and `arc` flows to `Relation.add`'s type-variable parameter, which can't change. The edge is stricter than needed here (the loop variable receives an element, which keeps its type when only the top-level type argument gets a wildcard), but it's needed when a nested type argument changes, and staying fixed is sound.
 
+### Stats (Phase 6a)
+
+`wildj stats` computes the paper's statistics as VarJ's `InferStats` does (`Stats.jrag`, `ComputeStats`), split into classes (enums included) and interfaces (annotation types included). The counted types are the top-level types and their member types, at any depth (VarJ's `ProgramQuery.getTypes`); a declaration counts in its innermost counted type, so one in a local or anonymous class counts in the type around it (`Declarations.countedType`). Per type: whether it's generic, and the variance of each type parameter, and whether it's recursively bounded (in the closure of the variables its bounds mention, `StatsCollector.RecursiveBounds`). Per declaration with a parameterized type (VarJ's `isPDecl`): rewritable, rewritten (rewritable and may promote a wildcard: VarJ's `willRewrite`, not whether an edit was made), the number of nodes it reaches, and whether its type is variant (`isVariantType`: a parameterized or raw type, not an array, whose generic type has a type parameter that isn't invariant). The wildcard metrics walk the declared type at every depth (`TypeShape`): `totalWildCardActuals` counts wildcards, `totalUselessWildcards` those the generic type's variance already gives (`? extends` on a covariant parameter), and, for methods' parameters only (not constructors'), `totalOverSpecified` counts type arguments whose written variance is below the generic type's and `totalArgActuals` all type arguments. Generic methods' type parameter bounds count in the wildcard totals too. A varargs parameter counts as its array type, as VarJ's `type()` is: an array is never a variant type.
+
+`--json` writes VarJ's JSON: an array with one object named `Total`, as VarJ names a single library's. `--details` writes `InferStats --details`'s lines, sorted: the variance of each counted type's type parameters, and for each declaration its ID, `rewritable` or `fixed`, its declared type and its new type (the declared type unless it's rewritten). The stats count every declaration, so `--only` and `--exclude` don't apply.
+
 ### The rule style
 
 Following `varj/docs/jastadd-lessons.md` ("What JastAdd made easy, and what it didn't"), each rule is a pure function of JDT bindings: `varExpr`, `contains` and the per-member bounds take bindings and return values, with no caching or state. Facts that need a scan of the code (`PrivateThisUses`) are computed once and passed in. Caching and evaluation order belong to `ConstraintSystem` and `Solver`, outside the rules.
@@ -298,6 +305,7 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 - Commands implement `Command`. The analysis commands extend `AnalysisCommand`, which holds the shared options (`CommonOptions`, a JCommander delegate) and turns them into an `AnalysisRequest`. To add a command, write a class with a `@Parameters(commandNames = ...)` annotation and register it in `Main.run`.
 - `UsageException` is a command-line mistake: exit status 2 and a pointer to `--help`. The analysis failing is status 1, and compile errors in the sources are warnings (status 0), as in VarJ.
 - `RewriteCommand` never modifies the sources. It writes a copy of every file to the output directory, with paths relative to the innermost input directory (the rule VarJ uses), and the edits as JSON (`EditsFile`). `SourceEdits` applies a file's edits and rejects overlapping ones.
+- `StatsCommand` prints the totals as a table, and writes `--json` and `--details` in VarJ's formats (`Stats.toJson`, `Stats.details`).
 - List options use `NoSplitter`: JCommander splits list values at commas by default.
 
 ## Tests
@@ -318,13 +326,15 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `rewrite.RewriteOracleTest` (*libraryTest*) | Phase 4c on the paper's libraries, against VarJ's reference runs (with `JDK7_RT`): which declarations are rewritable (the `rewritable` column of `sig.details.txt`) and the edits (`rewrite-sig/rewriteinfo.txt`: file, line, old and new text). Phase 5b, the same with `--bodies` against `bodies.details.txt` and `rewrite-bodies/rewriteinfo.txt` (wildj's lines in `build/rewrites-bodies/`). Explained differences are in `oracle/rewrite-differences.tsv` (a `library:bodies` line applies only with `--bodies`); `build/rewrites/<library>/fixed-why.txt` says why each declaration isn't rewritable. It also writes the rewrites wildj makes on its own, where JDT resolves the calls ExtendJ can't (`edits-with-jdt-resolution.txt`, next to `edits-as-extendj.txt`): 2 more in Guava. |
 | `rewrite.CompileCheckTest` | Rewrite, then compile, as VarJ's harness does it: the rewritten sources must have no javac errors the originals don't. JDK 8's javac (`JDK8_HOME` or `JAVA8_HOME`), Java 6 source against JDK 7's `rt.jar` (`JDK7_RT`), type-checking after errors. On VarJ's reduced examples of unsafe rewrites (`varj/src/test/resources/knownissues/`), and the paper's five libraries (*libraryTest*); each signature-only and with `--bodies`. |
 | `influence.InfluenceOracleTest` (*libraryTest*) | Phase 4b on the paper's libraries, against VarJ's influence graphs (`oracle/varj-flows/`, with `JDK7_RT`): for each declaration with a parameterized type, whether it's useful and how many nodes it reaches, and the edges of every node reachable from them (about 15,800 edges). Explained differences are in `oracle/flows-differences.tsv`. |
+| `cli.StatsCommandTest` | `wildj stats --json --details` writes what VarJ's `InferStats` writes (the totals but the running time, and the per-item lines), from signatures and with `--bodies`, on VarJ's `unittests/`, `inputs/spike/` and `inputs/bodies/` (`oracle/varj-stats/`, with `JDK7_RT`). |
+| `stats.StatsOracleTest` (*libraryTest*) | Phase 6a on the paper's libraries, against VarJ's reference runs (with `JDK7_RT`): the per-item lines (`sig.details.txt`, `bodies.details.txt`) and every total of `sig.json` and `bodies.json` but the running time. Explained differences are in `oracle/stats-differences.tsv`, plus those of `candidates-differences.tsv` and `rewrite-differences.tsv` for the lines; wildj's outputs go to `build/stats/<library>/` (with `*.vdecls.txt`, each declaration's shape and whether it's variant). |
 | `cli.VarianceOracleTest` | `wildj variance` prints exactly what `varj variance` prints, on VarJ's `unittests/Lists.java`, `inputs/spike/`, `inputs/bodies/` (with `--bodies`), and every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; with `JDK7_RT`). |
 
 Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Run one class with `./gradlew test --tests '*SignatureBoundsTest'`.
 
 ## Cross-checking with VarJ
 
-On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, the declarations with their new types, the influence graph, and the signature-only rewrites. Phase 6 will cover whole runs through VarJ's experiment harness.
+On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, the declarations with their new types, the influence graph, the rewrites in both modes, and the stats. Phase 6b will cover whole runs through VarJ's experiment harness.
 
 **Variances.** `wildj variance` prints VarJ's format, so its output can be compared with `varj variance`'s using `diff`. `scripts/varj-variances.sh RT_JAR TYPES_FILE OUT [--bodies] [SOURCE...]` writes VarJ's output for the types listed in a file. Its header shows how to list every class in a jar's `java.*` packages, as the JDK 7 oracle does. On JDK 8's `rt.jar` too (3,102 classes, `--source 8`), the two outputs are identical; that check isn't in the tests, since CI has only JDK 7's jar.
 
@@ -338,6 +348,15 @@ On Java 11 or older code, wildj should infer what VarJ infers, or the difference
 
 ```bash
 for l in JScience Apache Guava Trove JPaul; do scripts/varj-flows.sh "$JDK7_RT" $l src/test/resources/oracle/varj-flows/$l.txt; done
+```
+
+**Stats.** `StatsOracleTest` compares `wildj stats`'s totals and per-item lines with VarJ's reference runs, which need no VarJ build. They match on all five libraries in both modes, except JScience's two `compose` returns of `rewrite-differences.tsv`, which make 2 more rewritable declarations and one more rewritable flow (`stats-differences.tsv`). For small inputs, `scripts/varj-stats.sh RT_JAR SOURCE OUT [--bodies]` runs VarJ's `InferStats` and writes `OUT.json` and `OUT.details.txt` (`StatsCommandTest`'s oracles):
+
+```bash
+for n in unittests:varj/src/test/resources/unittests spike:src/test/resources/inputs/spike bodies:src/test/resources/inputs/bodies; do
+  scripts/varj-stats.sh "$JDK7_RT" ${n#*:} src/test/resources/oracle/varj-stats/${n%%:*}-sig
+  scripts/varj-stats.sh "$JDK7_RT" ${n#*:} src/test/resources/oracle/varj-stats/${n%%:*}-bodies --bodies
+done
 ```
 
 **Bounds.** The oracles are VarJ's own log. `varj variance -v 3` logs every bound it computes, and `scripts/varj-bounds.py` keeps the lines for some types, sorted:

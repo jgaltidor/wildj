@@ -29,6 +29,13 @@ public interface Analyzer {
         }
     }
 
+    /** The paper's statistics and the per-item lines, and the compile errors seen. */
+    record StatsResult(Stats stats, List<Problem> problems) {
+        public StatsResult {
+            problems = List.copyOf(problems);
+        }
+    }
+
     /**
      * Checks the request's settings, such as the class library and the source
      * level, without analyzing anything.
@@ -38,6 +45,9 @@ public interface Analyzer {
     void check(AnalysisRequest request);
 
     RewriteResult rewrite(AnalysisRequest request);
+
+    /** The stats count every declaration: {@code only} and {@code exclude} don't apply. */
+    StatsResult stats(AnalysisRequest request);
 
     /**
      * @param typeNames fully qualified type names, nested types separated by

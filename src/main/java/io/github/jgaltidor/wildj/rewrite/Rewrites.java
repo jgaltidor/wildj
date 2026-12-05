@@ -60,6 +60,11 @@ public final class Rewrites {
         }
     }
 
+    /** The influence graph for the solution. */
+    public InfluenceGraph.Evaluated graph() {
+        return graph;
+    }
+
     /** VarJ's {@code rewriteCheck}. */
     public boolean check(String node) {
         return checked.computeIfAbsent(node, k -> failure(k) == null);
