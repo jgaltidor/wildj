@@ -93,6 +93,14 @@ JDT calls `acceptAST` once per compilation unit, in order. A type's bounds depen
 
 **Do:** collect in `acceptAST` and build in `acceptBinding`, which JDT calls only after every unit. Request at least one binding (`JdtAnalyzer.candidates` asks for `java.lang.Object`) so that it's called at all.
 
+### The cross-check can find bugs in the reference (Phase 4a)
+
+wildj looked for uses of a private member through other instances in the whole compilation unit, VarJ only in the member's own class. On the paper's libraries that gave one difference: Apache's `TreeBidiMap.Node#K`, `+` in VarJ and `o` in wildj, and 9 declarations VarJ generalized to `Node<? extends K, V>`. Java lets the whole top-level class use a private member (JLS 6.6.1), so VarJ's rule missed uses. A 15-line example (`src/test/resources/inputs/privatethis/`) showed VarJ rewriting `fill(Node<String> n) { n.set("x"); }` to `fill(Node<? extends String> n)`, which doesn't compile. The 9 rewrites in Apache happened to compile, so VarJ's own compile check couldn't find it.
+
+The fix went into VarJ (unsafe rewrite 6 in `varj/docs/known-unsafe-rewrites.md`), and v1.0.0 was retagged to include it. With the pin moved, the difference is gone.
+
+**Do:** when wildj and VarJ differ, don't assume VarJ is right. Reduce the difference to the smallest program, compile both tools' rewrites of it with javac, and fix whichever tool is wrong. Fix VarJ in its own terms (CLAUDE.md, "Private: keep it out of VarJ"), then move the pin as its own commit.
+
 ### Run the libraries the way the harness does (Phase 1)
 
 Pointing wildj at a library's whole directory pulls in its test code, which needs JUnit, and gives thousands of compile errors (4,392 for Apache Collections). With the harness's sources and classpath (`varj/experiments/libraries.json`), four libraries have none and Apache has 6.
@@ -103,7 +111,6 @@ Pointing wildj at a library's whole directory pulls in its test code, which need
 
 | Difference | Why |
 |---|---|
-| Private members used only through `this`: VarJ looks for other uses only inside the member's declaring type; wildj looks at the whole compilation unit. | Java lets an enclosing class and sibling nested types use a nested class's private members. VarJ's narrower rule is unsound: on `src/test/resources/inputs/privatethis/`, VarJ v1.0.0 infers `Node`'s `K` covariant, ignoring `n.set("x")` from the enclosing class, and rewrites `fill(Node<String> n)` to `fill(Node<? extends String> n)`, which doesn't compile. In the paper's libraries it changes one result: Apache's `TreeBidiMap.Node#K`, `+` in VarJ and `o` in wildj, and the 9 declarations VarJ generalizes to `Node<? extends K, V>` (those happen to compile). |
 | Line numbers in local variable IDs after escaped Unicode line separators (`\u0085`, `\u2028`, `\u2029`). | ExtendJ's scanner counts them as line breaks; the JLS (3.4) counts only CR and LF, as JDT does. Guava's `CharMatcher.java` has six, so VarJ's two local IDs after them are 6 lines too high. |
 
 Add a row whenever wildj deliberately departs from VarJ. The ones that show up in the cross-checks are also in `src/test/resources/oracle/candidates-differences.tsv`, where the tests apply them.

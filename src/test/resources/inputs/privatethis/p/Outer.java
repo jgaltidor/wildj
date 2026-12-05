@@ -2,9 +2,10 @@ package p;
 
 /**
  * A private method of a nested class, called through another instance from the
- * enclosing class. VarJ v1.0.0 looks for such uses only inside Node, infers K
- * covariant, and rewrites fill's parameter to Node<? extends String>, which
- * doesn't compile. wildj looks at the whole compilation unit: K is invariant.
+ * enclosing class, so it constrains K: K is invariant. Looking for such uses
+ * only inside Node would make K covariant and rewrite fill's parameter to
+ * Node<? extends String>, which doesn't compile. wildj's cross-check found
+ * that bug in VarJ before its v1.0.0 (VarJ's knownissues/nestedprivate/).
  */
 public class Outer {
     static class Node<K> {

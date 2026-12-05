@@ -222,7 +222,7 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `jdt.JdtTypeApiTest` | The JDT API facts the rules rely on: wildcard kinds, type variable identity, capture types. |
 | `api.VarianceTest` | The lattice operators, against VarJ's tables. |
 | `variance.SolverTest` | The solver: meets of bounds, dependencies between types, self-reference, mutual recursion, wildcards, missing variables. |
-| `rewrite.CandidatesOracleTest` | Phase 4a on the paper's libraries, against VarJ's reference runs (`sig.details.txt`, with `JDK7_RT`): the variance of every type parameter declared in each library, the declarations with parameterized types (VarJ's IDs) and their declared types (10,293), and the new type of every declaration VarJ marks rewritable (7,059). Explained differences are in `oracle/candidates-differences.tsv`. |
+| `rewrite.CandidatesOracleTest` | Phase 4a on the paper's libraries, against VarJ's reference runs (`sig.details.txt`, with `JDK7_RT`): the variance of every type parameter declared in each library, the declarations with parameterized types (VarJ's IDs) and their declared types (10,293), and the new type of every declaration VarJ marks rewritable (7,118). Explained differences are in `oracle/candidates-differences.tsv`. |
 | `cli.VarianceOracleTest` | `wildj variance` prints exactly what `varj variance` prints, on VarJ's `unittests/Lists.java`, `inputs/spike/`, and every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; with `JDK7_RT`). |
 
 Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Run one class with `./gradlew test --tests '*SignatureBoundsTest'`.
