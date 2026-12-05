@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -44,6 +45,7 @@ import io.github.jgaltidor.wildj.rewrite.Declaration;
  * Explained differences (oracle/flows-differences.tsv) are applied to the
  * oracle first. wildj's lines are written to build/influence/ for diffing.
  */
+@Tag("libraries") // slow: ./gradlew libraryTest
 class InfluenceOracleTest {
 
     private static final Path LIBS = Path.of("varj/analyzed_libs");
@@ -65,7 +67,10 @@ class InfluenceOracleTest {
         List<String> oracle = Files.readAllLines(ORACLE.resolve(library + ".txt"));
         Set<JdtAnalyzer.CallSite> unresolved = unresolved(library, oracle);
         JdtAnalyzer.Candidates c = new JdtAnalyzer().candidates(request, unresolved(unresolved));
-        InfluenceGraph.Evaluated g = c.graph().evaluate(v -> c.variances().getOrDefault(v, Variance.INVARIANT));
+        // VarJ v1.0.0 has no edges between variables declared together (added
+        // with its fix for unsafe rewrite 8, after the pinned version).
+        InfluenceGraph.Evaluated g = c.graph().without(InfluenceGraph.Condition.DECLARED_TOGETHER)
+                .evaluate(v -> c.variances().getOrDefault(v, Variance.INVARIANT));
 
         List<String> nodes = new ArrayList<>();
         List<String> edges = new ArrayList<>();

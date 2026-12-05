@@ -44,7 +44,13 @@ public final class InfluenceGraph {
          * If the source is useful and the target's type could take a wildcard:
          * a call or field write through a qualifier ({@code q.m(...)}, {@code q.f = ...}).
          */
-        FROM_USEFUL_TO_PROMOTABLE
+        FROM_USEFUL_TO_PROMOTABLE,
+        /**
+         * Always: between variables or fields declared together
+         * ({@code List<T> a, b;}), in both directions. They share one written
+         * type, so they change together or not at all (VarJ's unsafe rewrite 8).
+         */
+        DECLARED_TOGETHER
     }
 
     /** A top-level type argument: the generic type's parameter, and the use-site variance written. */
@@ -154,6 +160,18 @@ public final class InfluenceGraph {
         };
     }
 
+    /** A copy without the candidate edges of one kind (to compare with a VarJ that lacks them). */
+    public InfluenceGraph without(Condition condition) {
+        InfluenceGraph copy = new InfluenceGraph();
+        copy.nodes.putAll(nodes);
+        for (Edge e : edges) {
+            if (e.condition() != condition) {
+                copy.edges.add(e);
+            }
+        }
+        return copy;
+    }
+
     /** The graph for a solution: useful nodes, the edges, and what each node reaches. */
     public Evaluated evaluate(Function<DVar, Variance> variances) {
         Map<String, Boolean> useful = new HashMap<>();
@@ -165,7 +183,7 @@ public final class InfluenceGraph {
         Map<String, Set<String>> succ = new LinkedHashMap<>();
         for (Edge e : edges) {
             boolean holds = switch (e.condition()) {
-                case ALWAYS -> true;
+                case ALWAYS, DECLARED_TOGETHER -> true;
                 case BOTH_USEFUL -> useful.getOrDefault(e.from(), false) && useful.getOrDefault(e.to(), false);
                 case FROM_USEFUL_TO_PROMOTABLE -> useful.getOrDefault(e.from(), false)
                         && promotable.getOrDefault(e.to(), false);

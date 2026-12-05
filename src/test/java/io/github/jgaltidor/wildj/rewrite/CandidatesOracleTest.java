@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -34,6 +35,7 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * Sources and classpaths are the harness's (varj/experiments/libraries.json).
  * wildj's lines are written to build/candidates/ for diffing.
  */
+@Tag("libraries") // slow: ./gradlew libraryTest
 class CandidatesOracleTest {
 
     private static final Path LIBS = Path.of("varj/analyzed_libs");
@@ -110,7 +112,7 @@ class CandidatesOracleTest {
     }
 
     /** VarJ's lines with the explained differences (oracle/candidates-differences.tsv) applied. */
-    private static List<String> applyExplainedDifferences(String library, List<String> oracle) throws IOException {
+    static List<String> applyExplainedDifferences(String library, List<String> oracle) throws IOException {
         List<String> lines = new ArrayList<>(oracle);
         for (String d : Files.readAllLines(Path.of("src/test/resources/oracle/candidates-differences.tsv"))) {
             String[] f = d.split("\t");

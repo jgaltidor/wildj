@@ -22,20 +22,25 @@ import org.eclipse.jdt.core.dom.ITypeBinding;
 
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer;
+import io.github.jgaltidor.wildj.api.DeclarationFilter;
+import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.api.InvalidRequestException;
 import io.github.jgaltidor.wildj.api.Problem;
 import io.github.jgaltidor.wildj.api.TypeVariances;
 import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.influence.InfluenceGraph;
 import io.github.jgaltidor.wildj.rewrite.Declaration;
+import io.github.jgaltidor.wildj.rewrite.Rewrites;
+import io.github.jgaltidor.wildj.rewrite.SafetyFacts;
 import io.github.jgaltidor.wildj.variance.Bound;
 import io.github.jgaltidor.wildj.variance.Solver;
 import io.github.jgaltidor.wildj.variance.VExpr;
 
 /**
  * The analysis on JDT: parses the sources with bindings in standalone mode.
- * It infers variances from signatures (roadmap, "Repo 2", phase 3); it finds
- * no rewrites yet (phase 4) and doesn't analyze method bodies (phase 5).
+ * It infers variances from signatures and rewrites declarations as VarJ does
+ * in signature-only mode (roadmap, "Repo 2", phases 3 and 4); it doesn't
+ * analyze method bodies yet (phase 5).
  */
 public final class JdtAnalyzer implements Analyzer {
 
@@ -65,8 +70,13 @@ public final class JdtAnalyzer implements Analyzer {
 
     @Override
     public RewriteResult rewrite(AnalysisRequest request) {
-        Parsed parsed = parse(request, List.of(), (key, binding) -> { });
-        return new RewriteResult(List.of(), parsed.problems());
+        Candidates c = candidates(request);
+        List<Edit> edits = new ArrayList<>();
+        for (Rewrites.Rewrite r : c.rewrites(request.filter()).rewrites(c.declarations())) {
+            Declaration d = r.declaration();
+            edits.add(new Edit(d.file(), d.offset(), d.length(), r.newText(), r.explanation()));
+        }
+        return new RewriteResult(edits, c.problems());
     }
 
     @Override
@@ -117,7 +127,17 @@ public final class JdtAnalyzer implements Analyzer {
      *                       in the sources, sorted by name
      */
     public record Candidates(List<Declaration> declarations, Map<VExpr.DVar, Variance> variances,
-            List<VExpr.DVar> typeParameters, InfluenceGraph graph, List<Problem> problems) {
+            List<VExpr.DVar> typeParameters, InfluenceGraph graph, SafetyFacts facts, List<Problem> problems) {
+
+        /** A variable's solved variance (invariant for one not solved: VarJ's default). */
+        public Variance variance(VExpr.DVar var) {
+            return variances.getOrDefault(var, Variance.INVARIANT);
+        }
+
+        /** The rewrite check and the rewrites, for these variances and this selection. */
+        public Rewrites rewrites(DeclarationFilter filter) {
+            return new Rewrites(declarations, graph.evaluate(this::variance), this::variance, facts, filter);
+        }
     }
 
     /** A call in a source file: the line of its name, and its method's name ({@code new} for a constructor). */
@@ -171,7 +191,7 @@ public final class JdtAnalyzer implements Analyzer {
                 });
         Map<VExpr.DVar, Variance> solution = Solver.solve(system.bounds());
         typeParameters.sort(java.util.Comparator.comparing(VExpr.DVar::toString));
-        return new Candidates(declarations, solution, typeParameters, graph, parsed.problems());
+        return new Candidates(declarations, solution, typeParameters, graph, influence.facts(), parsed.problems());
     }
 
     /**

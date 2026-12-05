@@ -1,6 +1,11 @@
 # Runs ./gradlew build (compile and test) and a smoke test of the wildj
 # launcher on pull requests and on pushes to main. JDK 7's rt.jar is fetched
-# so the jdk7ClassLibrary tests run too (they skip when JDK7_RT isn't set).
+# so the jdk7ClassLibrary tests run too (they skip when JDK7_RT isn't set),
+# and JDK 8 is installed for the rewrite-then-compile check (CompileCheckTest:
+# JDK 8's javac compiles Java 6 source; it skips when JDK8_HOME isn't set).
+# The tests on the paper's libraries (tagged "libraries") take minutes and
+# aren't part of ./gradlew build: run ./gradlew libraryTest locally before
+# opening a pull request (DEVELOPMENT.md, "Conventions").
 #
 # It runs only when a change touches something the build or the tests read:
 # the code, the build, the varj submodule (the rt.jar script and test
@@ -40,6 +45,14 @@ jobs:
           # varj/ gives the rt.jar script (and, later, VarJ's test inputs).
           submodules: true
 
+      # JDK 8's javac, for CompileCheckTest (JDK8_HOME below). Installed
+      # first, so that JDK 21 is the default.
+      - uses: actions/setup-java@v6
+        id: jdk8
+        with:
+          distribution: temurin
+          java-version: 8
+
       # JDK 21 runs Gradle and is wildj's toolchain. cache: gradle caches
       # Gradle's dependencies and wrapper distribution. (gradle/actions/
       # setup-gradle isn't used: since v6 its caching is a proprietary
@@ -61,6 +74,8 @@ jobs:
         run: varj/tools/fetch-jdk7-rt.sh "$JDK7_RT"
 
       - name: Build and test
+        env:
+          JDK8_HOME: ${{ steps.jdk8.outputs.path }}
         run: ./gradlew build
 
       # The launcher, as users run it, against JDK 7's class library (what
@@ -73,6 +88,8 @@ jobs:
           grep -qx 'java.util.Iterator<E>' variance.txt
           $wildj rewrite --source 7 --jdk "$JDK7_RT" -d "$RUNNER_TEMP/wildj-out" src/test/resources/inputs/demo/Lists.java
           test -f "$RUNNER_TEMP/wildj-out/Lists.java" && test -f "$RUNNER_TEMP/wildj-out/wildj-edits.json"
+          $wildj rewrite --source 7 --jdk "$JDK7_RT" -d "$RUNNER_TEMP/wildj-spike" src/test/resources/inputs/spike
+          grep -q 'Iterator<? extends U> items' "$RUNNER_TEMP/wildj-spike/spike/Shapes.java"
 
       - name: Upload test reports
         if: failure()
