@@ -134,8 +134,10 @@ public final class Rewrites {
                 }
             }
         }
-        // Variables declared together (int a, b; for (T x = ..., y = ...)) share
-        // their type's text: it changes only if all of them get the same new type.
+        // Variables declared together (List<T> a, b; for (T x = ..., y = ...)) share
+        // their type's text, so it's one edit. Influence edges between them
+        // (DECLARED_TOGETHER) make them rewritable together or not at all; the
+        // check here is a safety net.
         Map<String, List<Declaration>> byText = new java.util.LinkedHashMap<>();
         for (Declaration d : declarations) {
             byText.computeIfAbsent(d.file() + "@" + d.offset() + "+" + d.length(), k -> new ArrayList<>()).add(d);

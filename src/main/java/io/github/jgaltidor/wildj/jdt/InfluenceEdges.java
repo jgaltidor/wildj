@@ -357,12 +357,15 @@ final class InfluenceEdges {
 
             @Override
             public boolean visit(FieldDeclaration node) {
+                List<String> keys = new ArrayList<>();
                 for (Object o : node.fragments()) {
                     IVariableBinding f = ((VariableDeclarationFragment) o).resolveBinding();
                     if (f != null) {
                         ensureField(f);
+                        keys.add(fieldKey(f));
                     }
                 }
+                declaredTogether(keys);
                 return true;
             }
 
@@ -373,10 +376,16 @@ final class InfluenceEdges {
             }
 
             private void locals(List<?> fragments) {
+                List<String> keys = new ArrayList<>();
                 for (Object o : fragments) {
                     VariableDeclarationFragment f = (VariableDeclarationFragment) o;
-                    local(f, f.resolveBinding());
+                    IVariableBinding v = f.resolveBinding();
+                    local(f, v);
+                    if (v != null) {
+                        keys.add(localKey(v));
+                    }
                 }
+                declaredTogether(keys);
             }
 
             private void local(ASTNode decl, IVariableBinding v) {
@@ -415,6 +424,17 @@ final class InfluenceEdges {
                 }
             }
         });
+    }
+
+    /** Edges both ways between variables declared together: they share one written type. */
+    private void declaredTogether(List<String> keys) {
+        for (String a : keys) {
+            for (String b : keys) {
+                if (!a.equals(b)) {
+                    graph.addEdge(a, b, Condition.DECLARED_TOGETHER);
+                }
+            }
+        }
     }
 
     private static boolean isCall(ASTNode n) {

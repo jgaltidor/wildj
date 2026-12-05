@@ -65,7 +65,10 @@ class InfluenceOracleTest {
         List<String> oracle = Files.readAllLines(ORACLE.resolve(library + ".txt"));
         Set<JdtAnalyzer.CallSite> unresolved = unresolved(library, oracle);
         JdtAnalyzer.Candidates c = new JdtAnalyzer().candidates(request, unresolved(unresolved));
-        InfluenceGraph.Evaluated g = c.graph().evaluate(v -> c.variances().getOrDefault(v, Variance.INVARIANT));
+        // VarJ v1.0.0 has no edges between variables declared together (added
+        // with its fix for unsafe rewrite 8, after the pinned version).
+        InfluenceGraph.Evaluated g = c.graph().without(InfluenceGraph.Condition.DECLARED_TOGETHER)
+                .evaluate(v -> c.variances().getOrDefault(v, Variance.INVARIANT));
 
         List<String> nodes = new ArrayList<>();
         List<String> edges = new ArrayList<>();
