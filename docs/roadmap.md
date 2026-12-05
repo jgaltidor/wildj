@@ -1,6 +1,6 @@
 # VarJ Roadmap: ExtendJ Modernization → JDT Core → IDE Plugins
 
-Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Repo 2 Phases 1 (command-line interface, PR #2), 2 (JDT spike, PR #4) and 3 (solver, PR #5) are done; Phase 4, signature-only rewriting, is done: 4a (the new types, PR #6), 4b (the influence graph, PR #7) and 4c (the safety rules and the edits, PR #9). Phase 5, method-body analysis, is in progress: 5a (use-site variables and body constraints, branch `method-bodies`), then 5b (rewriting with `--bodies`).**
+Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Repo 2 Phases 1 (command-line interface, PR #2), 2 (JDT spike, PR #4) and 3 (solver, PR #5) are done; Phase 4, signature-only rewriting, is done: 4a (the new types, PR #6), 4b (the influence graph, PR #7) and 4c (the safety rules and the edits, PR #9). Phase 5, method-body analysis, is in progress: 5a (use-site variables and body constraints, PR #11) is done; next is 5b (rewriting with `--bodies`).**
 
 ## Overview
 
