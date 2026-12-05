@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@code wildj variance} prints exactly what {@code varj variance} (VarJ
- * v1.0.0, signatures only) prints. The oracles in src/test/resources/oracle/
+ * v1.0.0) prints, from signatures, or with {@code --bodies}. The oracles in src/test/resources/oracle/
  * varj-variances/ come from scripts/varj-variances.sh, with JDK 7's rt.jar.
  */
 class VarianceOracleTest {
@@ -62,6 +62,14 @@ class VarianceOracleTest {
     void signatureShapes() throws IOException {
         assertEquals(oracle("shapes"), wildjVariance(null, "11",
                 with(types("shapes"), "src/test/resources/inputs/spike/spike/Shapes.java")));
+    }
+
+    /** Method bodies that use their parameters in each way the body analysis looks at (Phase 5). */
+    @Test
+    void methodBodies() throws IOException {
+        List<String> args = with(types("bodies"), "src/test/resources/inputs/bodies/bodies/Uses.java");
+        args.add("--bodies");
+        assertEquals(oracle("bodies"), wildjVariance(null, "11", args));
     }
 
     /** Every class in JDK 7's java.* packages (2,434 classes, 221 generic). */

@@ -6,6 +6,8 @@ import java.util.stream.Collectors;
 
 import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.variance.VExpr.DVar;
+import io.github.jgaltidor.wildj.variance.VExpr.UVar;
+import io.github.jgaltidor.wildj.variance.VExpr.Var;
 
 /**
  * A declared type's text and the structure needed to generalize it: its
@@ -24,7 +26,7 @@ public sealed interface TypeTemplate {
     String oldText();
 
     /** The generalized type, with the variances {@code variances} gives. */
-    String newText(Function<DVar, Variance> variances);
+    String newText(Function<? super Var, Variance> variances);
 
     /** A type that isn't generalized: not parameterized, or raw. */
     record Fixed(String text) implements TypeTemplate {
@@ -34,7 +36,7 @@ public sealed interface TypeTemplate {
         }
 
         @Override
-        public String newText(Function<DVar, Variance> variances) {
+        public String newText(Function<? super Var, Variance> variances) {
             return text;
         }
     }
@@ -57,9 +59,25 @@ public sealed interface TypeTemplate {
         }
 
         @Override
-        public String newText(Function<DVar, Variance> variances) {
+        public String newText(Function<? super Var, Variance> variances) {
             return base + args.stream().map(a -> a.newText(variances)).collect(Collectors.joining(", ", "<", ">"))
                     + "[]".repeat(dims);
+        }
+
+        /**
+         * This type, as a method parameter's with {@code --bodies}: each type
+         * argument gets the parameter's use-site variable at its position.
+         *
+         * @param parameter the parameter's influence-graph node key
+         */
+        public Parameterized withUseSiteVariables(String parameter) {
+            List<Argument> withVars = new java.util.ArrayList<>();
+            for (int i = 0; i < args.size(); i++) {
+                Argument a = args.get(i);
+                withVars.add(new Argument(a.var(), a.written(), a.inner(), a.containsMethodTypeVariable(),
+                        new UVar(parameter, i)));
+            }
+            return new Parameterized(base, withVars, dims);
         }
     }
 
@@ -74,20 +92,35 @@ public sealed interface TypeTemplate {
      *                                 itself; null for {@code ?}
      * @param containsMethodTypeVariable whether {@code inner} mentions a generic
      *                                 method's type parameter
+     * @param uvar                     the use-site variable of a method parameter's
+     *                                 type argument ({@code --bodies}), or null
      */
-    record Argument(DVar var, Variance written, String inner, boolean containsMethodTypeVariable) {
+    record Argument(DVar var, Variance written, String inner, boolean containsMethodTypeVariable, UVar uvar) {
+
+        public Argument(DVar var, Variance written, String inner, boolean containsMethodTypeVariable) {
+            this(var, written, inner, containsMethodTypeVariable, null);
+        }
+
+        /**
+         * VarJ's {@code inferredUseSite}: the generic type's variance joined
+         * with the use-site variance written, and with the use-site variable
+         * if there is one ({@code MethodBodyAnalysis.inferredUseSite}).
+         */
+        public Variance inferred(Function<? super Var, Variance> variances) {
+            Variance v = variances.apply(var).join(written);
+            return uvar == null ? v : v.join(variances.apply(uvar));
+        }
 
         String oldText() {
             return text(written);
         }
 
         /**
-         * VarJ's {@code inferredUseSite}: the generic type's variance joined
-         * with the use-site variance written. A {@code ?} would erase a method
-         * type parameter (VarJ keeps what's written then).
+         * The text with the {@link #inferred} use-site variance. A {@code ?}
+         * would erase a method type parameter (VarJ keeps what's written then).
          */
-        String newText(Function<DVar, Variance> variances) {
-            Variance useSite = variances.apply(var).join(written);
+        String newText(Function<? super Var, Variance> variances) {
+            Variance useSite = inferred(variances);
             if (useSite == Variance.BIVARIANT && containsMethodTypeVariable) {
                 useSite = written;
             }
@@ -95,8 +128,8 @@ public sealed interface TypeTemplate {
         }
 
         /** VarJ's {@code inferredTypeKeepsMethodVars} for this argument. */
-        boolean keepsMethodVariables(Function<DVar, Variance> variances) {
-            return !(containsMethodTypeVariable && variances.apply(var).join(written) == Variance.BIVARIANT);
+        boolean keepsMethodVariables(Function<? super Var, Variance> variances) {
+            return !(containsMethodTypeVariable && inferred(variances) == Variance.BIVARIANT);
         }
 
         private String text(Variance useSite) {

@@ -21,9 +21,10 @@ import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
 /**
- * Phase 4a: wildj's declarations and generalized types on the paper's
+ * Phases 4a and 5a: wildj's declarations and generalized types on the paper's
  * libraries match VarJ's reference runs ({@code sig.details.txt} in
- * varj/experiments/baseline-extendj/, signature-only, JDK 7's rt.jar):
+ * varj/experiments/baseline-extendj/, signature-only, and
+ * {@code bodies.details.txt}, with {@code --bodies}; JDK 7's rt.jar):
  * <ul>
  * <li>the variance of every type parameter declared in the library;</li>
  * <li>the declarations with parameterized types (VarJ's IDs) and their
@@ -33,7 +34,8 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * 4c.)</li>
  * </ul>
  * Sources and classpaths are the harness's (varj/experiments/libraries.json).
- * wildj's lines are written to build/candidates/ for diffing.
+ * wildj's lines are written to build/candidates/ (build/candidates-bodies/)
+ * for diffing.
  */
 @Tag("libraries") // slow: ./gradlew libraryTest
 class CandidatesOracleTest {
@@ -53,6 +55,16 @@ class CandidatesOracleTest {
     @ParameterizedTest
     @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
     void matchesVarjReference(String library) throws IOException {
+        check(library, false);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
+    void matchesVarjReferenceWithBodies(String library) throws IOException {
+        check(library, true);
+    }
+
+    private static void check(String library, boolean bodies) throws IOException {
         String rt = System.getenv("JDK7_RT");
         assumeTrue(rt != null, "JDK7_RT isn't set");
         List<Path> files;
@@ -60,7 +72,7 @@ class CandidatesOracleTest {
             files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
         }
         List<Path> classpath = library.equals("Apache") ? List.of() : SHARED_CLASSPATH;
-        AnalysisRequest request = new AnalysisRequest(files, classpath, Path.of(rt), "1.7", false, false, List.of(),
+        AnalysisRequest request = new AnalysisRequest(files, classpath, Path.of(rt), "1.7", bodies, false, List.of(),
                 List.of());
         JdtAnalyzer.Candidates candidates = new JdtAnalyzer().candidates(request);
 
@@ -70,13 +82,12 @@ class CandidatesOracleTest {
         List<String> decls = new ArrayList<>();
         Map<String, Integer> newTypes = new HashMap<>();
         for (Declaration d : candidates.declarations()) {
-            String newType = d.type().newText(v -> candidates.variances().getOrDefault(v,
-                    io.github.jgaltidor.wildj.api.Variance.INVARIANT));
+            String newType = d.type().newText(candidates::variance);
             decls.add("decl\t" + d.id() + "\t" + d.type().oldText());
             newTypes.merge(d.id() + "\t" + d.type().oldText() + "\t" + newType, 1, Integer::sum);
         }
-        List<String> oracle = applyExplainedDifferences(library,
-                Files.readAllLines(BASELINE.resolve(library).resolve("sig.details.txt")));
+        List<String> oracle = applyExplainedDifferences(library, bodies,
+                Files.readAllLines(BASELINE.resolve(library).resolve(bodies ? "bodies.details.txt" : "sig.details.txt")));
         List<String> oracleVariances = oracle.stream().filter(l -> l.startsWith("variance\t")).sorted().toList();
         List<String> oracleDecls = new ArrayList<>();
         List<String> oracleNewTypes = new ArrayList<>();
@@ -90,15 +101,15 @@ class CandidatesOracleTest {
             }
         }
         sortAll(variances, decls, oracleDecls, oracleNewTypes);
-        Path out = Path.of("build/candidates", library);
+        Path out = Path.of(bodies ? "build/candidates-bodies" : "build/candidates", library);
         Files.createDirectories(out);
         Files.write(out.resolve("variances.txt"), variances);
         Files.write(out.resolve("varj-variances.txt"), oracleVariances);
         Files.write(out.resolve("decls.txt"), decls);
         Files.write(out.resolve("varj-decls.txt"), oracleDecls);
 
-        assertEquals(oracleVariances, variances, "variances; diff build/candidates/" + library + "/*variances.txt");
-        assertEquals(oracleDecls, decls, "declarations; diff build/candidates/" + library + "/*decls.txt");
+        assertEquals(oracleVariances, variances, "variances; diff " + out + "/*variances.txt");
+        assertEquals(oracleDecls, decls, "declarations; diff " + out + "/*decls.txt");
         List<String> missing = new ArrayList<>();
         for (String expected : oracleNewTypes) {
             if (newTypes.merge(expected, -1, Integer::sum) < 0) {
@@ -107,16 +118,27 @@ class CandidatesOracleTest {
         }
         Files.write(out.resolve("new-types-not-matched.txt"), missing);
         assertTrue(missing.isEmpty(), missing.size() + " of " + oracleNewTypes.size()
-                + " rewritable declarations got another new type; see build/candidates/" + library
+                + " rewritable declarations got another new type; see " + out
                 + "/new-types-not-matched.txt");
     }
 
-    /** VarJ's lines with the explained differences (oracle/candidates-differences.tsv) applied. */
+    /** VarJ's signature-only lines with the explained differences (oracle/candidates-differences.tsv) applied. */
     static List<String> applyExplainedDifferences(String library, List<String> oracle) throws IOException {
+        return applyExplainedDifferences(library, false, oracle);
+    }
+
+    /**
+     * VarJ's lines with the explained differences (oracle/candidates-differences.tsv)
+     * applied: those for the library, and with {@code bodies} those for
+     * {@code library:bodies}.
+     */
+    static List<String> applyExplainedDifferences(String library, boolean bodies, List<String> oracle)
+            throws IOException {
         List<String> lines = new ArrayList<>(oracle);
         for (String d : Files.readAllLines(Path.of("src/test/resources/oracle/candidates-differences.tsv"))) {
             String[] f = d.split("\t");
-            if (d.startsWith("#") || d.isBlank() || !f[0].equals(library)) {
+            if (d.startsWith("#") || d.isBlank()
+                    || !(f[0].equals(library) || bodies && f[0].equals(library + ":bodies"))) {
                 continue;
             }
             f[1] = f[1].replace("\\t", "\t");

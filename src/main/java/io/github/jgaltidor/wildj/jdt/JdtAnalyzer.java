@@ -38,9 +38,9 @@ import io.github.jgaltidor.wildj.variance.VExpr;
 
 /**
  * The analysis on JDT: parses the sources with bindings in standalone mode.
- * It infers variances from signatures and rewrites declarations as VarJ does
- * in signature-only mode (roadmap, "Repo 2", phases 3 and 4); it doesn't
- * analyze method bodies yet (phase 5).
+ * It infers variances and rewrites declarations as VarJ does (roadmap,
+ * "Repo 2", phases 3 to 5): from signatures, or with {@code --bodies} also
+ * from how method bodies use their parameters.
  */
 public final class JdtAnalyzer implements Analyzer {
 
@@ -88,16 +88,32 @@ public final class JdtAnalyzer implements Analyzer {
         List<String> allKeys = keysByName.values().stream().flatMap(List::stream).distinct().toList();
         // Constraint generation needs bindings, so it runs inside JDT's callbacks; solving doesn't.
         PrivateThisUses privateThis = new PrivateThisUses();
-        ConstraintSystem system = new ConstraintSystem(new SignatureBounds(privateThis));
+        // With --bodies, the bounds need the method bodies' uses and the overrides,
+        // collected as for rewriting.
+        InfluenceGraph graph = new InfluenceGraph();
+        InfluenceEdges influence = new InfluenceEdges(graph, t -> { }, call -> false, true);
+        BodyUses uses = new BodyUses(influence);
+        ConstraintSystem system = new ConstraintSystem(request.bodies()
+                ? new BodyBounds(privateThis, influence, graph, uses) : new SignatureBounds(privateThis));
         Map<String, ITypeBinding> byKey = new HashMap<>();
         Map<String, List<VExpr.DVar>> varsByKey = new HashMap<>();
-        Parsed parsed = parse(request, allKeys, privateThis, (key, binding) -> {
+        boolean[] finished = {false};
+        Parsed parsed = parse(request, allKeys, privateThis, (unit, file) -> {
+            if (request.bodies()) {
+                influence.scan(unit, file);
+                uses.scan(unit);
+            }
+        }, (key, binding) -> {
+            if (request.bodies() && !finished[0]) {
+                influence.finish();
+                finished[0] = true;
+            }
             if (binding instanceof ITypeBinding type && !type.isRecovered()) {
                 byKey.put(key, type);
                 varsByKey.put(key, system.addType(type));
             }
         });
-        Map<VExpr.DVar, Variance> solution = Solver.solve(system.bounds());
+        Map<VExpr.Var, Variance> solution = Solver.solve(system.bounds());
         Map<String, TypeVariances> types = new HashMap<>();
         keysByName.forEach((name, keys) -> keys.stream().filter(byKey::containsKey).findFirst().ifPresent(key -> {
             ITypeBinding type = byKey.get(key);
@@ -126,11 +142,11 @@ public final class JdtAnalyzer implements Analyzer {
      * @param typeParameters the type parameters of the generic types declared
      *                       in the sources, sorted by name
      */
-    public record Candidates(List<Declaration> declarations, Map<VExpr.DVar, Variance> variances,
+    public record Candidates(List<Declaration> declarations, Map<VExpr.Var, Variance> variances,
             List<VExpr.DVar> typeParameters, InfluenceGraph graph, SafetyFacts facts, List<Problem> problems) {
 
         /** A variable's solved variance (invariant for one not solved: VarJ's default). */
-        public Variance variance(VExpr.DVar var) {
+        public Variance variance(VExpr.Var var) {
             return variances.getOrDefault(var, Variance.INVARIANT);
         }
 
@@ -154,18 +170,24 @@ public final class JdtAnalyzer implements Analyzer {
      */
     public Candidates candidates(AnalysisRequest request, java.util.function.Predicate<CallSite> unresolved) {
         PrivateThisUses privateThis = new PrivateThisUses();
-        ConstraintSystem system = new ConstraintSystem(new SignatureBounds(privateThis));
+        boolean bodies = request.bodies();
         List<Declaration> declarations = new ArrayList<>();
         List<ITypeBinding> generics = new ArrayList<>();
         List<VExpr.DVar> typeParameters = new ArrayList<>();
         InfluenceGraph graph = new InfluenceGraph();
-        InfluenceEdges influence = new InfluenceEdges(graph, generics::add, unresolved);
+        InfluenceEdges influence = new InfluenceEdges(graph, generics::add, unresolved, bodies);
+        BodyUses uses = new BodyUses(influence);
+        ConstraintSystem system = new ConstraintSystem(bodies ? new BodyBounds(privateThis, influence, graph, uses)
+                : new SignatureBounds(privateThis));
         // Collect while the units arrive; build the constraints once all have been
         // scanned for private uses: JDT delivers requested bindings after every unit.
         Parsed parsed = parse(request, List.of(BindingKey.createTypeBindingKey("java.lang.Object")), privateThis,
                 (unit, file) -> {
                     Declarations.scan(unit, file, declarations, generics::add);
                     influence.scan(unit, file);
+                    if (bodies) {
+                        uses.scan(unit);
+                    }
                     unit.accept(new org.eclipse.jdt.core.dom.ASTVisitor() {
                         @Override
                         public boolean visit(org.eclipse.jdt.core.dom.TypeDeclaration node) {
@@ -188,10 +210,37 @@ public final class JdtAnalyzer implements Analyzer {
                             }
                         }
                     }
+                    if (bodies) {
+                        // The use-site variables of the method parameters in the sources.
+                        for (InfluenceGraph.Node n : List.copyOf(graph.nodes().values())) {
+                            if (n.fromSource()) {
+                                for (InfluenceGraph.UseSite a : n.args()) {
+                                    if (a.uvar() != null) {
+                                        system.addUseSiteVariable(a.uvar());
+                                    }
+                                }
+                            }
+                        }
+                    }
                 });
-        Map<VExpr.DVar, Variance> solution = Solver.solve(system.bounds());
+        if (bodies) {
+            declarations.replaceAll(d -> withUseSiteVariables(d, graph));
+        }
+        Map<VExpr.Var, Variance> solution = Solver.solve(system.bounds());
         typeParameters.sort(java.util.Comparator.comparing(VExpr.DVar::toString));
         return new Candidates(declarations, solution, typeParameters, graph, influence.facts(), parsed.problems());
+    }
+
+    /** A method parameter's declaration with its use-site variables, if its node has them. */
+    private static Declaration withUseSiteVariables(Declaration d, InfluenceGraph graph) {
+        InfluenceGraph.Node n = graph.nodes().get(d.node());
+        if (n != null && !n.args().isEmpty() && n.args().get(0).uvar() != null
+                && d.type() instanceof io.github.jgaltidor.wildj.rewrite.TypeTemplate.Parameterized p
+                && p.dims() == 0) {
+            return new Declaration(d.id(), d.node(), p.withUseSiteVariables(d.node()), d.file(), d.offset(),
+                    d.length());
+        }
+        return d;
     }
 
     /**

@@ -39,21 +39,21 @@ public final class Solver {
      *               be a key, even with no bounds
      * @return the value of every key
      */
-    public static Map<VExpr.DVar, Variance> solve(Map<VExpr.DVar, List<VExpr>> bounds) {
-        Map<VExpr.DVar, Variance> values = new HashMap<>();
-        Map<VExpr.DVar, Set<VExpr.DVar>> dependents = new HashMap<>();
-        for (Map.Entry<VExpr.DVar, List<VExpr>> entry : bounds.entrySet()) {
+    public static Map<VExpr.Var, Variance> solve(Map<? extends VExpr.Var, List<VExpr>> bounds) {
+        Map<VExpr.Var, Variance> values = new HashMap<>();
+        Map<VExpr.Var, Set<VExpr.Var>> dependents = new HashMap<>();
+        for (Map.Entry<? extends VExpr.Var, List<VExpr>> entry : bounds.entrySet()) {
             values.put(entry.getKey(), Variance.BIVARIANT);
-            Set<VExpr.DVar> mentioned = new HashSet<>();
+            Set<VExpr.Var> mentioned = new HashSet<>();
             entry.getValue().forEach(e -> e.addVars(mentioned));
-            for (VExpr.DVar var : mentioned) {
+            for (VExpr.Var var : mentioned) {
                 dependents.computeIfAbsent(var, v -> new HashSet<>()).add(entry.getKey());
             }
         }
-        Deque<VExpr.DVar> worklist = new ArrayDeque<>(bounds.keySet());
-        Set<VExpr.DVar> queued = new LinkedHashSet<>(bounds.keySet());
+        Deque<VExpr.Var> worklist = new ArrayDeque<>(bounds.keySet());
+        Set<VExpr.Var> queued = new LinkedHashSet<>(bounds.keySet());
         while (!worklist.isEmpty()) {
-            VExpr.DVar var = worklist.removeFirst();
+            VExpr.Var var = worklist.removeFirst();
             queued.remove(var);
             Variance value = Variance.BIVARIANT;
             for (VExpr bound : bounds.get(var)) {
@@ -64,7 +64,7 @@ public final class Solver {
             }
             if (value != values.get(var)) {
                 values.put(var, value);
-                for (VExpr.DVar dependent : dependents.getOrDefault(var, Set.of())) {
+                for (VExpr.Var dependent : dependents.getOrDefault(var, Set.of())) {
                     if (queued.add(dependent)) {
                         worklist.addLast(dependent);
                     }

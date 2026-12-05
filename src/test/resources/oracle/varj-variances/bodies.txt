@@ -1,0 +1,12 @@
+bodies.Sink<T>
+  T: - (contravariant)
+bodies.Box<T>
+  T: o (invariant)
+bodies.Keys<K>
+  K: o (invariant)
+bodies.Base<T>
+  T: - (contravariant)
+bodies.Reader<T>
+  T: - (contravariant)
+bodies.Rows<T>
+  T: o (invariant)

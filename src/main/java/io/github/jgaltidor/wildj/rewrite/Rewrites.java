@@ -11,7 +11,7 @@ import java.util.function.Function;
 import io.github.jgaltidor.wildj.api.DeclarationFilter;
 import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.influence.InfluenceGraph;
-import io.github.jgaltidor.wildj.variance.VExpr.DVar;
+import io.github.jgaltidor.wildj.variance.VExpr.Var;
 
 /**
  * Which declarations get their generalized types (VarJ's
@@ -42,7 +42,7 @@ public final class Rewrites {
     }
 
     private final InfluenceGraph.Evaluated graph;
-    private final Function<DVar, Variance> variances;
+    private final Function<? super Var, Variance> variances;
     private final SafetyFacts facts;
     private final DeclarationFilter filter;
     private final Map<String, Declaration> byNode = new HashMap<>();
@@ -50,7 +50,7 @@ public final class Rewrites {
     private final Map<String, Boolean> rewritable = new HashMap<>();
 
     public Rewrites(List<Declaration> declarations, InfluenceGraph.Evaluated graph,
-            Function<DVar, Variance> variances, SafetyFacts facts, DeclarationFilter filter) {
+            Function<? super Var, Variance> variances, SafetyFacts facts, DeclarationFilter filter) {
         this.graph = graph;
         this.variances = variances;
         this.facts = facts;
@@ -164,6 +164,9 @@ public final class Rewrites {
                 Variance v = variances.apply(a.var());
                 if (v.join(a.written()) != a.written()) {
                     why.add(" " + a.var().type() + "'s " + a.var().parameter() + " is " + v.description());
+                } else if (a.inferred(variances) != a.written()) {
+                    why.add(" the method's body lets type argument " + (p.args().indexOf(a) + 1) + " be "
+                            + a.inferred(variances).description());
                 }
             }
         }

@@ -5,9 +5,10 @@
 # `cd varj && scripts/build.sh`) on the types listed in TYPES_FILE (one per
 # line), with the sources given, if any, and writes its output to OUT.
 # `wildj variance` prints the same format, so the two can be compared with
-# diff. VarJ's variance command analyzes signatures only, like wildj so far.
+# diff. Options after OUT go to VarJ too: with --bodies, VarJ also analyzes
+# method bodies, as `wildj variance --bodies` does.
 #
-# Usage: scripts/varj-variances.sh RT_JAR TYPES_FILE OUT [SOURCE...]
+# Usage: scripts/varj-variances.sh RT_JAR TYPES_FILE OUT [--bodies] [SOURCE...]
 #
 # To list every class in a jar's java.* packages (nested ones with dots,
 # without anonymous and local classes), as the JDK 7 oracle does:

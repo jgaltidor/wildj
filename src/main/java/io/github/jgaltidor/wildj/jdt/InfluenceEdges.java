@@ -99,13 +99,25 @@ final class InfluenceEdges {
     private final List<IMethodBinding> sourceMethods = new ArrayList<>();
     /** The type variables declared in the sources with more than one bound. */
     private final List<ITypeBinding> intersectionVariables = new ArrayList<>();
+    /** Give method parameters use-site variables ({@code --bodies}). */
+    private final boolean bodies;
+    /** Each node's declared type. */
+    private final Map<String, ITypeBinding> declaredTypes = new HashMap<>();
+    /** Each parameter node's method (its declaration) and position. */
+    private final Map<String, Parameter> parameterNodes = new HashMap<>();
+    /** {@link #hierarchy}, by method key. */
+    private final Map<String, List<IMethodBinding>> hierarchies = new HashMap<>();
     private org.eclipse.jdt.core.dom.AST ast;
     /** The unit being scanned, and its file. */
     private CompilationUnit unit;
     private Path file;
 
+    /** A method's parameter: the method's declaration, and the parameter's position. */
+    record Parameter(IMethodBinding method, int index) {
+    }
+
     InfluenceEdges(InfluenceGraph graph, Consumer<ITypeBinding> generics) {
-        this(graph, generics, call -> false);
+        this(graph, generics, call -> false, false);
     }
 
     /**
@@ -116,10 +128,31 @@ final class InfluenceEdges {
      *                   resolve some calls JDT and javac resolve.
      */
     InfluenceEdges(InfluenceGraph graph, Consumer<ITypeBinding> generics,
-            Predicate<JdtAnalyzer.CallSite> unresolved) {
+            Predicate<JdtAnalyzer.CallSite> unresolved, boolean bodies) {
         this.graph = graph;
         this.generics = generics;
         this.unresolved = unresolved;
+        this.bodies = bodies;
+    }
+
+    /** A node's declared type, or null for a node not added. */
+    ITypeBinding declaredType(String key) {
+        return declaredTypes.get(key);
+    }
+
+    /** A parameter node's method and position, or null if the key isn't a parameter's. */
+    Parameter parameter(String key) {
+        return parameterNodes.get(key);
+    }
+
+    /**
+     * Whether a method parameter gets use-site variables: with
+     * {@code --bodies}, a parameter of a method (not a constructor) whose
+     * declared type is parameterized (VarJ's {@code collectAnalysisRoots} and
+     * {@code isMethodParamType}: not an array of one).
+     */
+    static boolean hasUseSiteVariables(IMethodBinding m, ITypeBinding declared) {
+        return !m.isConstructor() && declared.isParameterizedType();
     }
 
     /**
@@ -216,6 +249,13 @@ final class InfluenceEdges {
     // ---- nodes ----
 
     private InfluenceGraph.Node node(String key, String id, Kind kind, boolean fromSource, ITypeBinding type) {
+        return node(key, id, kind, fromSource, type, false);
+    }
+
+    /** @param uvars whether the type arguments get use-site variables (a method parameter with {@code --bodies}) */
+    private InfluenceGraph.Node node(String key, String id, Kind kind, boolean fromSource, ITypeBinding type,
+            boolean uvars) {
+        declaredTypes.put(key, type);
         boolean array = type.isArray();
         ITypeBinding e = array ? type.getElementType() : type;
         boolean raw = e.isRawType() && e.getTypeDeclaration().isGenericType();
@@ -231,7 +271,8 @@ final class InfluenceEdges {
                     written = actuals[i].getBound() == null ? Variance.BIVARIANT
                             : actuals[i].isUpperbound() ? Variance.COVARIANT : Variance.CONTRAVARIANT;
                 }
-                args.add(new UseSite(SignatureBounds.dvar(generic, params[i]), written));
+                args.add(new UseSite(SignatureBounds.dvar(generic, params[i]), written,
+                        uvars ? new io.github.jgaltidor.wildj.variance.VExpr.UVar(key, i) : null));
             }
         }
         return new InfluenceGraph.Node(key, fromSource ? id : "binary:" + id, kind, fromSource, array,
@@ -252,8 +293,9 @@ final class InfluenceEdges {
         for (int i = 0; i < params.length; i++) {
             String p = parameterKey(m, i);
             if (!graph.hasNode(p)) {
+                parameterNodes.put(p, new Parameter(m, i));
                 graph.addNode(node(p, Declarations.memberId(m) + "#param" + i, Kind.PARAMETER, isFromSource(m),
-                        params[i]));
+                        params[i], bodies && hasUseSiteVariables(m, params[i])));
             }
         }
         if (!m.isConstructor()) {
@@ -521,25 +563,40 @@ final class InfluenceEdges {
      * passed as an argument has that parameter as its destination, as in VarJ.
      */
     private String destination(Expression e) {
+        return destination(e, false);
+    }
+
+    /**
+     * {@link #destination(Expression)}; with {@code asDeclared}, a call or
+     * field write through a raw type has the declared parameter or field as
+     * its destination (VarJ's {@code destinationNode().sourceDecl()}, which
+     * the body analysis uses).
+     */
+    String destination(Expression e, boolean asDeclared) {
         ASTNode child = e;
         for (ASTNode p = e.getParent(); p != null; child = p, p = p.getParent()) {
             if (p instanceof MethodInvocation mi && mi.arguments().contains(child)) {
-                return isUnresolved(mi) ? null : argument(mi.resolveMethodBinding(), mi.arguments().indexOf(child));
+                return isUnresolved(mi) ? null
+                        : argument(mi.resolveMethodBinding(), mi.arguments().indexOf(child), asDeclared);
             }
             if (p instanceof SuperMethodInvocation mi && mi.arguments().contains(child)) {
-                return isUnresolved(mi) ? null : argument(mi.resolveMethodBinding(), mi.arguments().indexOf(child));
+                return isUnresolved(mi) ? null
+                        : argument(mi.resolveMethodBinding(), mi.arguments().indexOf(child), asDeclared);
             }
             if (p instanceof ClassInstanceCreation c && c.arguments().contains(child)) {
-                return isUnresolved(c) ? null : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child));
+                return isUnresolved(c) ? null
+                        : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child), asDeclared);
             }
             if (p instanceof ConstructorInvocation c && c.arguments().contains(child)) {
-                return isUnresolved(c) ? null : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child));
+                return isUnresolved(c) ? null
+                        : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child), asDeclared);
             }
             if (p instanceof SuperConstructorInvocation c && c.arguments().contains(child)) {
-                return isUnresolved(c) ? null : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child));
+                return isUnresolved(c) ? null
+                        : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child), asDeclared);
             }
             if (p instanceof Assignment a && a.getRightHandSide() == child) {
-                return destDecl(a.getLeftHandSide());
+                return destDecl(a.getLeftHandSide(), asDeclared);
             }
             if (p instanceof VariableDeclarationFragment f && f.getInitializer() == child) {
                 IVariableBinding v = f.resolveBinding();
@@ -565,11 +622,15 @@ final class InfluenceEdges {
      * it's useful: a parameterized type erased to a raw one never is (a type
      * variable or an array still is). So such a call has no destination.
      */
-    private String argument(IMethodBinding m, int i) {
+    private String argument(IMethodBinding m, int i, boolean asDeclared) {
         if (m == null || i >= m.getParameterTypes().length) {
             return null;
         }
         IMethodBinding decl = m.getMethodDeclaration();
+        if (asDeclared) {
+            ensureMethod(m);
+            return parameterKey(m, i);
+        }
         // (JDT also calls the class of a static method called as C.m(...) raw; ExtendJ doesn't.)
         if (m.getDeclaringClass().isRawType() && isFromSource(decl) && !Modifier.isStatic(m.getModifiers())) {
             ITypeBinding declared = decl.getParameterTypes()[i];
@@ -605,11 +666,11 @@ final class InfluenceEdges {
      * for an array access the first name of the access chain ({@code Dot}'s
      * left side: {@code a.b[i] = x} assigns to {@code a}'s node).
      */
-    private String destDecl(Expression lhs) {
+    private String destDecl(Expression lhs, boolean asDeclared) {
         if (lhs instanceof ArrayAccess a) {
             return chainHead(a.getArray());
         }
-        if (writesErasedField(lhs)) {
+        if (!asDeclared && writesErasedField(lhs)) {
             return null;
         }
         return varDecl(lhs);
@@ -959,6 +1020,31 @@ final class InfluenceEdges {
                 }
             }
         }
+    }
+
+    /**
+     * A method's overridden and overriding methods, and the method itself
+     * (VarJ's {@code hierarchyMethods}), as declarations. Use it after
+     * {@link #finish}: the overriding methods are found among all the source
+     * types.
+     */
+    List<IMethodBinding> hierarchy(IMethodBinding m) {
+        IMethodBinding decl = m.getMethodDeclaration();
+        return hierarchies.computeIfAbsent(decl.getKey(), k -> {
+            List<IMethodBinding> out = new ArrayList<>();
+            out.add(decl);
+            for (IMethodBinding r : overridden(decl)) {
+                if (out.stream().noneMatch(x -> x.isEqualTo(r))) {
+                    out.add(r);
+                }
+            }
+            for (IMethodBinding r : overriding(decl)) {
+                if (out.stream().noneMatch(x -> x.isEqualTo(r))) {
+                    out.add(r);
+                }
+            }
+            return out;
+        });
     }
 
     /**

@@ -31,8 +31,13 @@ import io.github.jgaltidor.wildj.variance.VExpr.Transform;
  * type (covariant), a parameter's type (contravariant), or a generic method's
  * type parameter bound (contravariant). Static members and private members
  * used only through {@code this} are skipped. Constructors aren't analyzed.
+ *
+ * <p>{@link BodyBounds} extends these rules for {@code --bodies}, as VarJ's
+ * {@code MethodBodyAnalysis} extends {@code OnlySigAnalysis}: a method
+ * parameter's type then bounds the variances through its use-site variables
+ * ({@link #parameterExpr}).
  */
-public final class SignatureBounds {
+public class SignatureBounds {
 
     private final Predicate<IBinding> isPrivateThis;
 
@@ -92,16 +97,7 @@ public final class SignatureBounds {
         }
         for (IMethodBinding method : type.getDeclaredMethods()) {
             if (!method.isConstructor() && !method.isSynthetic() && analyzed(type, method)) {
-                bounds.addAll(methodBounds(method, tv, name + "." + method.getName()));
-                addGenerics(method.getReturnType(), tv, mentioned);
-                for (ITypeBinding t : method.getParameterTypes()) {
-                    addGenerics(t, tv, mentioned);
-                }
-                for (ITypeBinding typeParam : method.getTypeParameters()) {
-                    for (ITypeBinding t : typeParam.getTypeBounds()) {
-                        addGenerics(t, tv, mentioned);
-                    }
-                }
+                bounds.addAll(methodBounds(method, tv, name + "." + method.getName(), mentioned));
             }
         }
         for (ITypeBinding member : type.getDeclaredTypes()) {
@@ -150,8 +146,24 @@ public final class SignatureBounds {
         return List.of(new Origin(bound, origin), new Origin(new Transform(VExpr.CONTRAVARIANT, bound), origin));
     }
 
+    /**
+     * A method's bounds on {@code tv} (VarJ's {@code strategy.varBounds(meth,
+     * tv)}), for a use of the method in a body; adds the generic types they
+     * mention to {@code mentioned}.
+     */
+    List<VExpr> methodBounds(IMethodBinding method, ITypeBinding tv, Map<String, ITypeBinding> mentioned) {
+        return methodBounds(method, tv, "", mentioned).stream().map(Origin::bound).toList();
+    }
+
     /** VarJ's {@code MethodDecl/GenericMethodDecl.varBounds}. */
-    private static List<Origin> methodBounds(IMethodBinding method, ITypeBinding tv, String name) {
+    private List<Origin> methodBounds(IMethodBinding method, ITypeBinding tv, String name,
+            Map<String, ITypeBinding> mentioned) {
+        addGenerics(method.getReturnType(), tv, mentioned);
+        for (ITypeBinding typeParam : method.getTypeParameters()) {
+            for (ITypeBinding t : typeParam.getTypeBounds()) {
+                addGenerics(t, tv, mentioned);
+            }
+        }
         List<Origin> bounds = new ArrayList<>();
         ITypeBinding returnType = method.getReturnType();
         if (contains(returnType, tv)) {
@@ -160,7 +172,7 @@ public final class SignatureBounds {
         ITypeBinding[] paramTypes = method.getParameterTypes();
         for (int i = 0; i < paramTypes.length; i++) {
             if (contains(paramTypes[i], tv)) {
-                bounds.add(new Origin(new Transform(VExpr.CONTRAVARIANT, varExpr(paramTypes[i], tv)),
+                bounds.add(new Origin(new Transform(VExpr.CONTRAVARIANT, parameterExpr(method, i, tv, mentioned)),
                         "boundsFromArgTypes(" + name + " [arg " + i + "])"));
             }
         }
@@ -176,6 +188,18 @@ public final class SignatureBounds {
             }
         }
         return bounds;
+    }
+
+    /**
+     * The variance of {@code tv} in the type of a method's parameter i, which
+     * contains it: {@code varExpr}. Adds the generic types the result mentions
+     * to {@code mentioned}.
+     */
+    protected VExpr parameterExpr(IMethodBinding method, int i, ITypeBinding tv,
+            Map<String, ITypeBinding> mentioned) {
+        ITypeBinding t = method.getParameterTypes()[i];
+        addGenerics(t, tv, mentioned);
+        return varExpr(t, tv);
     }
 
     private static List<ITypeBinding> superTypes(ITypeBinding type) {
