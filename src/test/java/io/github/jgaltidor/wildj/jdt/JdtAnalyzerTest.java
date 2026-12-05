@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer;
+import io.github.jgaltidor.wildj.api.Variance;
 
 class JdtAnalyzerTest {
 
@@ -48,7 +49,8 @@ class JdtAnalyzerTest {
         Analyzer.VarianceResult result = new JdtAnalyzer().variances(request(Path.of(rt), "1.7"),
                 List.of("java.util.Iterator", "java.util.Map.Entry"));
         assertEquals("java.util.Iterator<E>", result.types().get("java.util.Iterator").type());
-        assertEquals("java.util.Map.Entry<K,V>", result.types().get("java.util.Map.Entry").type());
+        assertEquals("java.util.Map.Entry<K, V>", result.types().get("java.util.Map.Entry").type());
+        assertEquals(Variance.COVARIANT, result.types().get("java.util.Iterator").parameters().get(0).variance());
         assertTrue(result.problems().isEmpty(), result.problems().toString());
     }
 }

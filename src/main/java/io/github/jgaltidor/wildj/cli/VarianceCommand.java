@@ -66,30 +66,23 @@ final class VarianceCommand extends AnalysisCommand {
         }
         printProblems(result.problems(), err);
         int status = 0;
-        boolean notInferred = false;
         for (String name : typeNames) {
             TypeVariances type = result.types().get(name);
             if (type == null) {
-                err.println("wildj: type not found: " + name);
+                err.println("wildj: type not found: " + name + (name.contains(".") ? ""
+                        : " (give its fully qualified name, as in java.util.Iterator)"));
                 status = 1;
                 continue;
             }
-            out.println(type.type());
+            // VarJ's format, so the outputs can be compared line by line.
             if (type.parameters().isEmpty()) {
-                out.println("  (not generic)");
+                out.println(type.type() + " has no type parameters");
+                continue;
             }
+            out.println(type.type());
             for (TypeVariances.Parameter p : type.parameters()) {
-                if (p.variance() == null) {
-                    out.println("  " + p.name() + ": ?");
-                    notInferred = true;
-                } else {
-                    out.println("  " + p.name() + ": " + p.variance().symbol() + " (" + p.variance().description()
-                            + ")");
-                }
+                out.println("  " + p.name() + ": " + p.variance().symbol() + " (" + p.variance().description() + ")");
             }
-        }
-        if (notInferred) {
-            err.println("Note: this version of wildj doesn't infer variances yet (shown as ?).");
         }
         warnAboutProblems(result.problems(), err);
         return status;

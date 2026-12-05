@@ -32,13 +32,13 @@ Later phases add the bnd plugin for OSGi manifests (roadmap, "Decisions (Repo 2)
 | Path | Contents |
 |---|---|
 | `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest`, `Analyzer`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`. |
-| `.../wildj/variance/` | The variance-expression model, independent of JDT: `VExpr` (values, `DVar`, `Transform`, `Join`, `Meet`) and `Bound`. The solver goes here (Phase 3). |
-| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `PrivateThisUses`. `MethodSignatures` is temporary. |
-| `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand`, `VarianceCommand` and the temporary `SignaturesCommand`. |
+| `.../wildj/variance/` | Independent of JDT: the variance-expression model (`VExpr`: values, `DVar`, `Transform`, `Join`, `Meet`; `Bound`) and the worklist `Solver`. |
+| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`. |
+| `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand` and `VarianceCommand`. |
 | `src/test/java/` | JUnit tests, one package per main package. |
 | `src/test/resources/inputs/` | Test inputs: `demo/` (small examples), `spike/` (signature shapes for the cross-check). |
-| `src/test/resources/oracle/varj-bounds/` | VarJ's bounds, the oracle for `SignatureBoundsTest` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
-| `scripts/varj-bounds.py` | Regenerates those oracles from VarJ's log. |
+| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds) and `varj-variances/` (variances) (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
+| `scripts/` | `varj-bounds.py` and `varj-variances.sh` regenerate those oracles from VarJ. |
 | `varj/` | VarJ as a git submodule, pinned to `v1.0.0`: its results, inputs, harness and `analyzed_libs/`. |
 | `docs/` | The roadmap and the lessons learned. |
 
@@ -52,7 +52,7 @@ The pipeline, and where each stage stands:
 |---|---|---|
 | 1. Parse | Parse the sources with bindings against a classpath and a class library. | Done (`JdtAnalyzer`, `ClassLibrary`). |
 | 2. Constraint generation | Turn each occurrence of a type parameter into a bound on its variance. | Signature rules done (`SignatureBounds`, Phase 2); method bodies in Phase 5. |
-| 3. Solving | Compute the variances: the greatest solution of the bounds. | Phase 3. |
+| 3. Solving | Compute the variances: the greatest solution of the bounds. | Done (`ConstraintSystem`, `Solver`, Phase 3). |
 | 4. Influence analysis | Find the declarations whose types can change together, so rewritten code still compiles. | Phase 6. |
 | 5. Rewriting | Turn the solution into edits, and apply them. | Applying edits done (`cli/`); producing them in Phase 4. |
 
@@ -125,9 +125,30 @@ Iterator's E is covariant, so the second bound evaluates to `(+ ⊔ o) ⊗ + = +
 
 Each bound carries its origin in VarJ's log notation (`Bound.origin`), such as `boundsFromReturnType(test.RList.get [return])`. That's what makes the line-by-line cross-check possible, and it can later explain each inferred variance to users.
 
+### Building the constraint system
+
+A type's bounds mention the variables of other generic types: `RList`'s bounds mention `DVar(java.util.Iterator, E)`, so Iterator's bounds are needed too, and so on. `ConstraintSystem.addType` adds a type, then every generic type its bounds mention, transitively, with a worklist. `SignatureBounds` reports those types as it builds the bounds (`addGenerics`, which follows the same path as `varExpr`). Every type parameter of an added type gets an entry, even with no bounds.
+
+Building the system needs bindings, so it runs inside JDT's callbacks. Solving needs only the variance expressions, so it runs after parsing returns.
+
+### Solving
+
+`Solver.solve` computes the greatest assignment of variances that satisfies every bound, which is what VarJ's circular attribute `VVar.eval()` computes (`ConstraintSystem.jrag`). It's a worklist algorithm:
+1. Every variable starts at `*`, the top of the lattice.
+2. Take a variable from the worklist. Its new value is the meet of its bounds, evaluated with the current values. Once it reaches `o`, the remaining bounds can't lower it further.
+3. If the value changed, put back every variable whose bounds mention it.
+4. Stop when the worklist is empty.
+
+It terminates and finds the greatest solution:
+- **Values only go down:** all the operators are monotone (`⊗` in both arguments, as the operator tables show), and every value starts at the top.
+- **Each variable changes at most twice:** the lattice has three levels (`*`, then `+` or `-`, then `o`).
+- **Cycles are fine:** a type that mentions itself (`IList<X>` has a field of type `IList<X>`), or mutually recursive types, just take more rounds. The greatest solution is the one the definition wants: a self-reference doesn't make a type parameter invariant by itself.
+
+A variable with no bounds is `*`: its type parameter isn't used. A variable that a bound mentions but that isn't in the system (its type couldn't be analyzed) is taken as `o`. That's conservative: an occurrence without a wildcard then counts as both read and written, and only an explicit wildcard helps.
+
 ### The rule style
 
-Following `varj/docs/jastadd-lessons.md` ("What JastAdd made easy, and what it didn't"), each rule is a pure function of JDT bindings: `varExpr`, `contains` and the per-member bounds take bindings and return values, with no caching or state. Facts that need a scan of the code (`PrivateThisUses`) are computed once and passed in. Caching and evaluation order belong to the solver, outside the rules.
+Following `varj/docs/jastadd-lessons.md` ("What JastAdd made easy, and what it didn't"), each rule is a pure function of JDT bindings: `varExpr`, `contains` and the per-member bounds take bindings and return values, with no caching or state. Facts that need a scan of the code (`PrivateThisUses`) are computed once and passed in. Caching and evaluation order belong to `ConstraintSystem` and `Solver`, outside the rules.
 
 ### Parsing with JDT
 
@@ -160,15 +181,19 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `jdt.JdtAnalyzerTest` | Type lookup, source levels, and JDK 7's `rt.jar` (with `JDK7_RT`). |
 | `jdt.SignatureBoundsTest` | The signature bounds equal VarJ's, line for line, on three oracles: VarJ's `unittests/Lists.java`, `inputs/spike/` (wildcards, arrays, bounds, generic methods, inner classes), and JDK 7's collection interfaces (with `JDK7_RT`). |
 | `jdt.JdtTypeApiTest` | The JDT API facts the rules rely on: wildcard kinds, type variable identity, capture types. |
-| `jdt.MethodSignaturesTest` | The temporary `signatures` command's core. |
+| `api.VarianceTest` | The lattice operators, against VarJ's tables. |
+| `variance.SolverTest` | The solver: meets of bounds, dependencies between types, self-reference, mutual recursion, wildcards, missing variables. |
+| `cli.VarianceOracleTest` | `wildj variance` prints exactly what `varj variance` prints, on VarJ's `unittests/Lists.java`, `inputs/spike/`, and every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; with `JDK7_RT`). |
 
 Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Run one class with `./gradlew test --tests '*SignatureBoundsTest'`.
 
 ## Cross-checking with VarJ
 
-On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds. Phase 7 will cover whole runs through VarJ's experiment harness.
+On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds and the variances. Phase 7 will cover whole runs through VarJ's experiment harness.
 
-The oracles are VarJ's own log. `varj variance -v 3` logs every bound it computes, and `scripts/varj-bounds.py` keeps the lines for some types, sorted:
+**Variances.** `wildj variance` prints VarJ's format, so its output can be compared with `varj variance`'s using `diff`. `scripts/varj-variances.sh RT_JAR TYPES_FILE OUT [SOURCE...]` writes VarJ's output for the types listed in a file. Its header shows how to list every class in a jar's `java.*` packages, as the JDK 7 oracle does. On JDK 8's `rt.jar` too (3,102 classes, `--source 8`), the two outputs are identical; that check isn't in the tests, since CI has only JDK 7's jar.
+
+**Bounds.** The oracles are VarJ's own log. `varj variance -v 3` logs every bound it computes, and `scripts/varj-bounds.py` keeps the lines for some types, sorted:
 
 ```bash
 cd varj && scripts/build.sh && cd ..       # build VarJ once (needs JDK 8; the devcontainer has it)

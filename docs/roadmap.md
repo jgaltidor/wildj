@@ -1,6 +1,6 @@
 # VarJ Roadmap: ExtendJ Modernization → JDT Core → IDE Plugins
 
-Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Repo 2 Phases 1 (command-line interface, PR #2) and 2 (JDT spike, branch `jdt-spike`) are done; next is Phase 3, the solver.**
+Status: **Repo 1 (VarJ) is done (2026-12-02): released as `v1.0.0`; its public roadmap now covers only VarJ. Repo 2 setup is done (2026-12-04: Gradle + JDT, devcontainer, VarJ submodule). Repo 2 Phases 1 (command-line interface, PR #2), 2 (JDT spike, PR #4) and 3 (solver, branch `solver`) are done; next is Phase 4, signature-only rewriting.**
 
 ## Overview
 
@@ -188,7 +188,7 @@ The compile check itself had a blind spot until 2026-12-01: it read the sources 
 Phases 1–7 make a full working `wildj` for source written in Java 11 or older; newer Java comes after (decided 2026-12-04).
 1. Command-line interface: `wildj`'s commands and options, modeled on VarJ's but without ExtendJ's options, replacing the `signatures` test command. The analysis sits behind an interface that returns no results until the later phases fill it in. **Done 2026-12-04 (branch `cli`)**: see "CLI (decided 2026-12-04)" below.
 2. Spike: implement one signature rule on JDT bindings against `unittests/Lists.java`, to validate JDT's type API for wildcards and capture. **Done 2026-12-04 (branch `jdt-spike`): go.** `SignatureBounds` implements VarJ's signature-only bounds (`varExpr`, `structurallyContains`, `AnalyzeSig.jrag`'s `varBounds`) as pure functions of JDT bindings, and `variance/VExpr` the expression model (without the solver). Its bounds equal VarJ v1.0.0's line for line on `unittests/Lists.java`, a new input with every signature shape (`inputs/spike/`: all three wildcards, arrays, nesting, type parameter bounds, generic methods, final and private fields, inner classes) and JDK 7's collection interfaces from `rt.jar` (`SignatureBoundsTest`; oracles from VarJ's log by `scripts/varj-bounds.py`). JDT's API covered everything: wildcard kinds, type variable identity (`isEqualTo`), generic types from parameterized ones, binary types from a jar, and capture types (with `getWildcard()`) in expressions (`JdtTypeApiTest`). One constraint found: bindings must be used inside `createASTs`'s callbacks. Findings in `docs/jdt-lessons.md`; the rules in `DEVELOPMENT.md`, "How the analysis works".
-3. Port the solver and the variance-expression model.
+3. Port the solver and the variance-expression model. **Done 2026-12-04 (branch `solver`).** The lattice operators (`api/Variance`, checked against VarJ's `Val` tables), evaluation on `VExpr`, a worklist `Solver` (greatest solution: start at `*`, meet the bounds, re-evaluate dependents), and `jdt/ConstraintSystem`, which adds every generic type the bounds mention, transitively. `wildj variance` now prints real variances in VarJ's format, and drops the `?` placeholder and the temporary `signatures` command. Its output is identical to `varj variance`'s on `unittests/Lists.java`, `inputs/spike/`, every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; `VarianceOracleTest`) and every class in JDK 8's (3,102; checked by hand, `--source 8`). Each tool takes under a second for the whole JDK. SCC processing wasn't needed: the worklist handles cycles.
 4. Signature-only constraint generation, plus rewriting.
 5. Method-body analysis (`--bodies`).
 6. Influence analysis, so the rewritten code still compiles.
@@ -280,4 +280,5 @@ IntelliJ uses its own Java model (PSI), not JDT. Later options: run repo 2's CLI
 6. Repository files and v1.0.0 (2026-12-01, branch `repo-meta-files`): `CHANGELOG.md` (Keep a Changelog, SemVer; 1.0.0 is the modernized VarJ), `DEVELOPMENT.md`, `.editorconfig`, `.gitattributes`, `.dockerignore` (the devcontainer's build context went from the whole checkout to one file) and `.github/dependabot.yml`, modeled on sudoku-solver-modern. Tag `v1.0.0` after merging.
 7. Repo 2 (`wildj`), Phase 1: the command-line interface (done, PR #2).
 8. `wildj` CI (2026-12-04, PR #3): `.github/workflows/test.yml` runs `./gradlew build` with JDK 7's `rt.jar` (so the `jdk7ClassLibrary` tests run) and a smoke test of the launcher.
-9. Repo 2, Phase 2: the JDT spike (done, branch `jdt-spike`), with `DEVELOPMENT.md` and `docs/jdt-lessons.md`. Next: Phase 3, the solver.
+9. Repo 2, Phase 2: the JDT spike (done, PR #4), with `DEVELOPMENT.md` and `docs/jdt-lessons.md`.
+10. Repo 2, Phase 3: the solver (done, branch `solver`). Next: Phase 4, signature-only constraint generation for rewriting (use-site variables) and the rewrites.

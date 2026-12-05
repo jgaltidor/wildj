@@ -25,13 +25,15 @@ import io.github.jgaltidor.wildj.api.Analyzer;
 import io.github.jgaltidor.wildj.api.InvalidRequestException;
 import io.github.jgaltidor.wildj.api.Problem;
 import io.github.jgaltidor.wildj.api.TypeVariances;
+import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.variance.Bound;
+import io.github.jgaltidor.wildj.variance.Solver;
+import io.github.jgaltidor.wildj.variance.VExpr;
 
 /**
  * The analysis on JDT: parses the sources with bindings in standalone mode.
- * For now it only reports compile errors and looks up types; it finds no
- * rewrites and infers no variances until the solver and the constraint
- * generation are ported (roadmap, "Repo 2", phases 2-4).
+ * It infers variances from signatures (roadmap, "Repo 2", phase 3); it finds
+ * no rewrites yet (phase 4) and doesn't analyze method bodies (phase 5).
  */
 public final class JdtAnalyzer implements Analyzer {
 
@@ -72,15 +74,32 @@ public final class JdtAnalyzer implements Analyzer {
             keysByName.put(name, candidateKeys(name));
         }
         List<String> allKeys = keysByName.values().stream().flatMap(List::stream).distinct().toList();
-        Map<String, TypeVariances> byKey = new HashMap<>();
-        Parsed parsed = parse(request, allKeys, (key, binding) -> {
+        // Constraint generation needs bindings, so it runs inside JDT's callbacks; solving doesn't.
+        PrivateThisUses privateThis = new PrivateThisUses();
+        ConstraintSystem system = new ConstraintSystem(new SignatureBounds(privateThis));
+        Map<String, ITypeBinding> byKey = new HashMap<>();
+        Map<String, List<VExpr.DVar>> varsByKey = new HashMap<>();
+        Parsed parsed = parse(request, allKeys, privateThis, (key, binding) -> {
             if (binding instanceof ITypeBinding type && !type.isRecovered()) {
-                byKey.put(key, typeVariances(type));
+                byKey.put(key, type);
+                varsByKey.put(key, system.addType(type));
             }
         });
+        Map<VExpr.DVar, Variance> solution = Solver.solve(system.bounds());
         Map<String, TypeVariances> types = new HashMap<>();
-        keysByName.forEach((name, keys) -> keys.stream().map(byKey::get).filter(t -> t != null).findFirst()
-                .ifPresent(t -> types.put(name, t)));
+        keysByName.forEach((name, keys) -> keys.stream().filter(byKey::containsKey).findFirst().ifPresent(key -> {
+            ITypeBinding type = byKey.get(key);
+            List<TypeVariances.Parameter> params = new ArrayList<>();
+            for (VExpr.DVar var : varsByKey.get(key)) {
+                params.add(new TypeVariances.Parameter(var.parameter(), solution.get(var)));
+            }
+            String typeName = SignatureBounds.name(type);
+            if (!params.isEmpty()) {
+                typeName += params.stream().map(TypeVariances.Parameter::name)
+                        .collect(Collectors.joining(", ", "<", ">"));
+            }
+            types.put(name, new TypeVariances(typeName, params));
+        }));
         return new VarianceResult(types, parsed.problems());
     }
 
@@ -104,17 +123,6 @@ public final class JdtAnalyzer implements Analyzer {
             }
         });
         return boundsByType.values().stream().flatMap(List::stream).toList();
-    }
-
-    private static TypeVariances typeVariances(ITypeBinding type) {
-        ITypeBinding[] params = type.getTypeParameters();
-        String name = type.getErasure().getQualifiedName();
-        if (params.length > 0) {
-            name += Arrays.stream(params).map(ITypeBinding::getName).collect(Collectors.joining(",", "<", ">"));
-        }
-        // No variances until the solver is ported.
-        return new TypeVariances(name,
-                Arrays.stream(params).map(p -> new TypeVariances.Parameter(p.getName(), null)).toList());
     }
 
     /**

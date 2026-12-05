@@ -1,5 +1,8 @@
 package io.github.jgaltidor.wildj.variance;
 
+import java.util.Set;
+import java.util.function.Function;
+
 import io.github.jgaltidor.wildj.api.Variance;
 
 /**
@@ -18,8 +21,23 @@ public sealed interface VExpr {
     Value INVARIANT = new Value(Variance.INVARIANT);
     Value BIVARIANT = new Value(Variance.BIVARIANT);
 
+    /** The value of this expression when each variable has the value {@code values} gives it. */
+    Variance eval(Function<DVar, Variance> values);
+
+    /** Adds the variables this expression mentions to {@code vars}. */
+    void addVars(Set<DVar> vars);
+
     /** A variance: {@code +}, {@code -}, {@code o} or {@code *}. */
     record Value(Variance variance) implements VExpr {
+        @Override
+        public Variance eval(Function<DVar, Variance> values) {
+            return variance;
+        }
+
+        @Override
+        public void addVars(Set<DVar> vars) {
+        }
+
         @Override
         public String toString() {
             return variance.symbol();
@@ -36,6 +54,16 @@ public sealed interface VExpr {
      */
     record DVar(String type, String parameter) implements VExpr {
         @Override
+        public Variance eval(Function<DVar, Variance> values) {
+            return values.apply(this);
+        }
+
+        @Override
+        public void addVars(Set<DVar> vars) {
+            vars.add(this);
+        }
+
+        @Override
         public String toString() {
             return "DVar(" + type + ", " + parameter + ")";
         }
@@ -43,6 +71,17 @@ public sealed interface VExpr {
 
     /** {@code left ⊗ right}: the variance of a position inside a position. */
     record Transform(VExpr left, VExpr right) implements VExpr {
+        @Override
+        public Variance eval(Function<DVar, Variance> values) {
+            return left.eval(values).transform(right.eval(values));
+        }
+
+        @Override
+        public void addVars(Set<DVar> vars) {
+            left.addVars(vars);
+            right.addVars(vars);
+        }
+
         @Override
         public String toString() {
             return "Transform(" + left + ", " + right + ")";
@@ -52,6 +91,17 @@ public sealed interface VExpr {
     /** The least upper bound (VarJ's {@code Join}). */
     record Join(VExpr left, VExpr right) implements VExpr {
         @Override
+        public Variance eval(Function<DVar, Variance> values) {
+            return left.eval(values).join(right.eval(values));
+        }
+
+        @Override
+        public void addVars(Set<DVar> vars) {
+            left.addVars(vars);
+            right.addVars(vars);
+        }
+
+        @Override
         public String toString() {
             return "Join(" + left + ", " + right + ")";
         }
@@ -59,6 +109,17 @@ public sealed interface VExpr {
 
     /** The greatest lower bound (VarJ's {@code Meet}). */
     record Meet(VExpr left, VExpr right) implements VExpr {
+        @Override
+        public Variance eval(Function<DVar, Variance> values) {
+            return left.eval(values).meet(right.eval(values));
+        }
+
+        @Override
+        public void addVars(Set<DVar> vars) {
+            left.addVars(vars);
+            right.addVars(vars);
+        }
+
         @Override
         public String toString() {
             return "Meet(" + left + ", " + right + ")";

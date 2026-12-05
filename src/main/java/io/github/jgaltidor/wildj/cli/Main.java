@@ -49,7 +49,6 @@ public final class Main {
         Map<String, Command> commands = new LinkedHashMap<>();
         commands.put("rewrite", new RewriteCommand(analyzer));
         commands.put("variance", new VarianceCommand(analyzer));
-        commands.put("signatures", new SignaturesCommand());
 
         if (argv.length == 0 || Arrays.asList("-h", "--help").contains(argv[0])) {
             printCommands(argv.length == 0 ? err : out);
@@ -121,7 +120,6 @@ public final class Main {
         out.println("  variance TYPE...    Print the inferred variance of each type parameter of the given");
         out.println("                      types, as in wildj variance java.util.Iterator. For types in your");
         out.println("                      code, also give the sources: wildj variance com.example.Box src/");
-        out.println("  signatures PATH...  Print each declared method's signature (temporary).");
         out.println();
         out.println("Run 'wildj COMMAND --help' to see a command's options.");
     }

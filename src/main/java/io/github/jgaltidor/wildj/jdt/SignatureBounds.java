@@ -2,7 +2,9 @@ package io.github.jgaltidor.wildj.jdt;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 import org.eclipse.jdt.core.dom.IBinding;
@@ -46,11 +48,20 @@ public final class SignatureBounds {
 
     /** The bounds on each type parameter of a generic type, sorted by origin. */
     public List<Bound> bounds(ITypeBinding genericType) {
+        return bounds(genericType, new HashMap<>());
+    }
+
+    /**
+     * The bounds on each type parameter of a generic type, sorted by origin;
+     * adds the generic types whose variables the bounds mention to
+     * {@code mentioned}, by name, so their bounds can be computed too.
+     */
+    public List<Bound> bounds(ITypeBinding genericType, Map<String, ITypeBinding> mentioned) {
         ITypeBinding type = genericType.getTypeDeclaration();
         List<Bound> bounds = new ArrayList<>();
         for (ITypeBinding tv : type.getTypeParameters()) {
             DVar var = dvar(type, tv);
-            for (Origin o : varBounds(type, tv)) {
+            for (Origin o : varBounds(type, tv, mentioned)) {
                 bounds.add(new Bound(var, o.bound(), o.origin()));
             }
         }
@@ -63,29 +74,40 @@ public final class SignatureBounds {
     }
 
     /** VarJ's {@code ClassDecl/InterfaceDecl/GenericTypeDecl.varBounds}. */
-    private List<Origin> varBounds(ITypeBinding type, ITypeBinding tv) {
+    private List<Origin> varBounds(ITypeBinding type, ITypeBinding tv, Map<String, ITypeBinding> mentioned) {
         List<Origin> bounds = new ArrayList<>();
         String name = name(type);
         int n = 0;
         for (ITypeBinding superType : superTypes(type)) {
             if (contains(superType, tv)) {
+                addGenerics(superType, tv, mentioned);
                 bounds.add(new Origin(varExpr(superType, tv), "varBounds(" + name + " [super type " + n++ + "])"));
             }
         }
         for (IVariableBinding field : type.getDeclaredFields()) {
             if (analyzed(type, field)) {
                 bounds.addAll(fieldBounds(field, tv, name + "." + field.getName()));
+                addGenerics(field.getType(), tv, mentioned);
             }
         }
         for (IMethodBinding method : type.getDeclaredMethods()) {
             if (!method.isConstructor() && !method.isSynthetic() && analyzed(type, method)) {
                 bounds.addAll(methodBounds(method, tv, name + "." + method.getName()));
+                addGenerics(method.getReturnType(), tv, mentioned);
+                for (ITypeBinding t : method.getParameterTypes()) {
+                    addGenerics(t, tv, mentioned);
+                }
+                for (ITypeBinding typeParam : method.getTypeParameters()) {
+                    for (ITypeBinding t : typeParam.getTypeBounds()) {
+                        addGenerics(t, tv, mentioned);
+                    }
+                }
             }
         }
         for (ITypeBinding member : type.getDeclaredTypes()) {
             // An inner class's signature can use the enclosing type's parameters.
             if (!Modifier.isStatic(member.getModifiers()) && !type.isInterface()) {
-                bounds.addAll(varBounds(member, tv));
+                bounds.addAll(varBounds(member, tv, mentioned));
             }
         }
         // Upper bounds of the class's own type parameters: covariant positions.
@@ -94,6 +116,7 @@ public final class SignatureBounds {
             ITypeBinding[] typeBounds = params[j].getTypeBounds();
             for (int i = 0; i < typeBounds.length; i++) {
                 if (contains(typeBounds[i], tv)) {
+                    addGenerics(typeBounds[i], tv, mentioned);
                     bounds.add(new Origin(varExpr(typeBounds[i], tv),
                             "varBounds(" + name + " [type arg bound (" + j + ", " + i + ")])"));
                 }
@@ -200,6 +223,29 @@ public final class SignatureBounds {
             return result == null ? VExpr.BIVARIANT : result;
         }
         return VExpr.BIVARIANT;
+    }
+
+    /**
+     * Adds the generic types whose variables {@code varExpr(t, tv)} mentions:
+     * those of the parameterized types on the way to {@code tv}.
+     */
+    static void addGenerics(ITypeBinding t, ITypeBinding tv, Map<String, ITypeBinding> mentioned) {
+        if (t.isArray()) {
+            addGenerics(t.getComponentType(), tv, mentioned);
+        } else if (t.isWildcardType() && t.getBound() != null) {
+            addGenerics(t.getBound(), tv, mentioned);
+        } else if (t.isParameterizedType()) {
+            boolean any = false;
+            for (ITypeBinding arg : t.getTypeArguments()) {
+                if (contains(arg, tv)) {
+                    any = true;
+                    addGenerics(arg, tv, mentioned);
+                }
+            }
+            if (any) {
+                mentioned.putIfAbsent(name(t.getTypeDeclaration()), t.getTypeDeclaration());
+            }
+        }
     }
 
     /** Whether {@code tv} occurs in {@code t} (VarJ's {@code structurallyContains}). */
