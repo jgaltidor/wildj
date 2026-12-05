@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -62,6 +63,7 @@ class CompileCheckTest {
         assertEquals(List.of(), newErrors(root, request, List.of(), rt));
     }
 
+    @Tag("libraries") // slow: ./gradlew libraryTest
     @ParameterizedTest
     @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
     void librariesCompileAfterRewriting(String library) throws Exception {

@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -44,6 +45,7 @@ import io.github.jgaltidor.wildj.rewrite.Declaration;
  * Explained differences (oracle/flows-differences.tsv) are applied to the
  * oracle first. wildj's lines are written to build/influence/ for diffing.
  */
+@Tag("libraries") // slow: ./gradlew libraryTest
 class InfluenceOracleTest {
 
     private static final Path LIBS = Path.of("varj/analyzed_libs");

@@ -9,14 +9,15 @@ wildj reimplements VarJ's analysis, so VarJ's own documentation (in `varj/`) exp
 Use the devcontainer, or JDK 17+ for Gradle (it finds or downloads a JDK 21 for the toolchain), as in the README. Then the loop is:
 
 ```bash
-./gradlew build                      # compile and run the tests, under a minute
+./gradlew build                      # compile and run the fast tests, seconds (what CI runs)
+./gradlew libraryTest                # the tests on the paper's five libraries, about 3 minutes (local only)
 ./gradlew installDist                # the launcher: build/install/wildj/bin/wildj
 build/install/wildj/bin/wildj variance java.util.Iterator
 ```
 
 Set `JDK7_RT` to JDK 7's `rt.jar` to run the tests that need it (the devcontainer and CI set it; elsewhere `varj/tools/fetch-jdk7-rt.sh ~/.cache/jdk7/rt.jar` downloads it). The rewrite-then-compile check also needs a JDK 8, for its javac: `JDK8_HOME`, or `JAVA8_HOME`, which the devcontainer sets. Without them those tests are skipped, not failed.
 
-CI (`.github/workflows/test.yml`) runs `./gradlew build` with `JDK7_RT` and `JDK8_HOME` set and a smoke test of the launcher, so a change that passes `./gradlew build` with both set passes CI. Changes to Markdown files alone skip it.
+CI (`.github/workflows/test.yml`) runs `./gradlew build` with `JDK7_RT` and `JDK8_HOME` set and a smoke test of the launcher, so a change that passes `./gradlew build` with both set passes CI. The tests on the paper's libraries (tagged `libraries`) take minutes, so they run only locally: run `./gradlew libraryTest` before finishing a change to the analysis. Changes to Markdown files alone skip it.
 
 ## How the build works
 
@@ -266,7 +267,7 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 
 ## Tests
 
-`./gradlew build` runs:
+`./gradlew build` runs every test except those tagged `libraries` (marked *libraryTest* below), which `./gradlew libraryTest` runs:
 
 | Test | Checks |
 |---|---|
@@ -278,10 +279,10 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `jdt.JdtTypeApiTest` | The JDT API facts the rules rely on: wildcard kinds, type variable identity, capture types. |
 | `api.VarianceTest` | The lattice operators, against VarJ's tables. |
 | `variance.SolverTest` | The solver: meets of bounds, dependencies between types, self-reference, mutual recursion, wildcards, missing variables. |
-| `rewrite.CandidatesOracleTest` | Phase 4a on the paper's libraries, against VarJ's reference runs (`sig.details.txt`, with `JDK7_RT`): the variance of every type parameter declared in each library, the declarations with parameterized types (VarJ's IDs) and their declared types (10,293), and the new type of every declaration VarJ marks rewritable (7,118). Explained differences are in `oracle/candidates-differences.tsv`. |
-| `rewrite.RewriteOracleTest` | Phase 4c on the paper's libraries, against VarJ's reference runs (with `JDK7_RT`): which declarations are rewritable (the `rewritable` column of `sig.details.txt`) and the edits (`rewrite-sig/rewriteinfo.txt`: file, line, old and new text). Explained differences are in `oracle/rewrite-differences.tsv`; `build/rewrites/<library>/fixed-why.txt` says why each declaration isn't rewritable. It also writes the rewrites wildj makes on its own, where JDT resolves the calls ExtendJ can't (`edits-with-jdt-resolution.txt`, next to `edits-as-extendj.txt`): 2 more in Guava. |
-| `rewrite.CompileCheckTest` | Rewrite, then compile, as VarJ's harness does it: the rewritten sources must have no javac errors the originals don't. JDK 8's javac (`JDK8_HOME` or `JAVA8_HOME`), Java 6 source against JDK 7's `rt.jar` (`JDK7_RT`), type-checking after errors. On VarJ's reduced examples of unsafe rewrites (`varj/src/test/resources/knownissues/`) and the paper's five libraries. |
-| `influence.InfluenceOracleTest` | Phase 4b on the paper's libraries, against VarJ's influence graphs (`oracle/varj-flows/`, with `JDK7_RT`): for each declaration with a parameterized type, whether it's useful and how many nodes it reaches, and the edges of every node reachable from them (about 15,800 edges). Explained differences are in `oracle/flows-differences.tsv`. |
+| `rewrite.CandidatesOracleTest` (*libraryTest*) | Phase 4a on the paper's libraries, against VarJ's reference runs (`sig.details.txt`, with `JDK7_RT`): the variance of every type parameter declared in each library, the declarations with parameterized types (VarJ's IDs) and their declared types (10,293), and the new type of every declaration VarJ marks rewritable (7,118). Explained differences are in `oracle/candidates-differences.tsv`. |
+| `rewrite.RewriteOracleTest` (*libraryTest*) | Phase 4c on the paper's libraries, against VarJ's reference runs (with `JDK7_RT`): which declarations are rewritable (the `rewritable` column of `sig.details.txt`) and the edits (`rewrite-sig/rewriteinfo.txt`: file, line, old and new text). Explained differences are in `oracle/rewrite-differences.tsv`; `build/rewrites/<library>/fixed-why.txt` says why each declaration isn't rewritable. It also writes the rewrites wildj makes on its own, where JDT resolves the calls ExtendJ can't (`edits-with-jdt-resolution.txt`, next to `edits-as-extendj.txt`): 2 more in Guava. |
+| `rewrite.CompileCheckTest` | Rewrite, then compile, as VarJ's harness does it: the rewritten sources must have no javac errors the originals don't. JDK 8's javac (`JDK8_HOME` or `JAVA8_HOME`), Java 6 source against JDK 7's `rt.jar` (`JDK7_RT`), type-checking after errors. On VarJ's reduced examples of unsafe rewrites (`varj/src/test/resources/knownissues/`), and the paper's five libraries (*libraryTest*). |
+| `influence.InfluenceOracleTest` (*libraryTest*) | Phase 4b on the paper's libraries, against VarJ's influence graphs (`oracle/varj-flows/`, with `JDK7_RT`): for each declaration with a parameterized type, whether it's useful and how many nodes it reaches, and the edges of every node reachable from them (about 15,800 edges). Explained differences are in `oracle/flows-differences.tsv`. |
 | `cli.VarianceOracleTest` | `wildj variance` prints exactly what `varj variance` prints, on VarJ's `unittests/Lists.java`, `inputs/spike/`, and every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; with `JDK7_RT`). |
 
 Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Run one class with `./gradlew test --tests '*SignatureBoundsTest'`.

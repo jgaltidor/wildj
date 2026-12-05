@@ -39,8 +39,28 @@ tasks.withType(JavaCompile).configureEach {
   options.compilerArgs += ['-Xlint:all']
 }
 
+// The tests that analyze the paper's five libraries (tagged "libraries":
+// the oracle comparisons with VarJ and the libraries' compile check) take
+// minutes, so ./gradlew test and build (and CI) leave them out. Run them
+// locally with ./gradlew libraryTest, with JDK7_RT (and JDK8_HOME) set.
 test {
-  useJUnitPlatform()
+  useJUnitPlatform {
+    excludeTags 'libraries'
+  }
+  testLogging {
+    events 'failed'
+    exceptionFormat = 'full'
+  }
+}
+
+tasks.register('libraryTest', Test) {
+  description = 'Runs the tests that analyze the paper\'s libraries (slow; not part of build).'
+  group = 'verification'
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
+  useJUnitPlatform {
+    includeTags 'libraries'
+  }
   testLogging {
     events 'failed'
     exceptionFormat = 'full'
