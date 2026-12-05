@@ -5,7 +5,7 @@ Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how to work on wildj, and how the analysis works; [`docs/jdt-lessons.md`](docs/jdt-lessons.md): lessons learned.
 
-So far: the `wildj` command, with variance inference from signatures (the same results as VarJ), and the declarations a rewrite can change with their generalized types (the same as VarJ's on the paper's libraries, but not yet applied), and the influence graph between them (the same as VarJ's); the safety rules, the edits and method bodies are still to port.
+So far: the `wildj` command, which infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences. Next: stats and the cross-check with VarJ's experiment harness (`docs/roadmap.md`, "Repo 2", "Phases").
 
 ## Getting started
 
@@ -32,7 +32,7 @@ JDK 17 or later to run Gradle; Gradle finds or downloads a JDK 21 for compiling.
 
 ## The `wildj` command
 
-`variance` infers variances from signatures, the same as `varj variance`: on every class in JDK 7's and JDK 8's `java.*` packages, the two print identical output. `rewrite` rewrites as VarJ does in signature-only mode: on the paper's five libraries it makes VarJ's edits (with a few explained differences), and the rewritten sources compile with no new errors. Method bodies (`--bodies`) aren't analyzed yet (`docs/roadmap.md`, "Repo 2", "Phases").
+`variance` infers variances, the same as `varj variance`: from signatures, on every class in JDK 7's and JDK 8's `java.*` packages the two print identical output; with `--bodies`, also from how method bodies use their parameters. `rewrite` rewrites as VarJ does, with or without `--bodies`: on the paper's five libraries it makes VarJ's edits (with a few explained differences), and the rewritten sources compile with no new errors.
 
 ```
 wildj [rewrite] [options] PATH...           write rewritten copies of the sources (the default command)

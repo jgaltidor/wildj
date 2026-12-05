@@ -40,6 +40,8 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * ({@code JDK8_HOME}, or {@code JAVA8_HOME} as in the devcontainer) and
  * {@code JDK7_RT} are set.
  *
+ * <p>Each input is checked signature-only and with {@code --bodies}.
+ *
  * <p>Inputs: VarJ's reduced examples of unsafe rewrites
  * (varj/src/test/resources/knownissues/, docs/known-unsafe-rewrites.md in
  * VarJ) and the paper's libraries.
@@ -56,9 +58,20 @@ class CompileCheckTest {
     @ValueSource(strings = {"arraycapture", "bridge", "conditional", "nestedprivate", "overload", "overloadrule",
             "parens", "primitive", "scopes", "shareddecl", "varargs"})
     void knownIssuesCompileAfterRewriting(String input) throws Exception {
+        knownIssue(input, false);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"arraycapture", "bridge", "conditional", "nestedprivate", "overload", "overloadrule",
+            "parens", "primitive", "scopes", "shareddecl", "varargs"})
+    void knownIssuesCompileAfterRewritingWithBodies(String input) throws Exception {
+        knownIssue(input, true);
+    }
+
+    private void knownIssue(String input, boolean bodies) throws Exception {
         String rt = environment();
         Path root = KNOWN_ISSUES.resolve(input);
-        AnalysisRequest request = new AnalysisRequest(javaFiles(root), List.of(), Path.of(rt), "1.7", false,
+        AnalysisRequest request = new AnalysisRequest(javaFiles(root), List.of(), Path.of(rt), "1.7", bodies,
                 false, List.of(), List.of());
         assertEquals(List.of(), newErrors(root, request, List.of(), rt));
     }
@@ -67,10 +80,22 @@ class CompileCheckTest {
     @ParameterizedTest
     @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
     void librariesCompileAfterRewriting(String library) throws Exception {
+        library(library, false);
+    }
+
+    @Tag("libraries") // slow: ./gradlew libraryTest
+    @ParameterizedTest
+    @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
+    void librariesCompileAfterRewritingWithBodies(String library) throws Exception {
+        library(library, true);
+    }
+
+    private void library(String library, boolean bodies) throws Exception {
         String rt = environment();
-        List<String> added = newErrors(Libraries.sourceRoot(library), Libraries.request(library, rt),
+        List<String> added = newErrors(Libraries.sourceRoot(library), Libraries.request(library, rt, bodies),
                 Libraries.classpath(library), rt);
-        assertEquals(List.of(), added, "new javac errors in the rewritten " + library);
+        assertEquals(List.of(), added, "new javac errors in the rewritten " + library
+                + (bodies ? " (--bodies)" : ""));
     }
 
     private static String environment() {
