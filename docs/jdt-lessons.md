@@ -76,6 +76,23 @@ Two details:
 
 **Do:** check the oracles in as files, so the tests don't need a VarJ build, and regenerate them when an input or the VarJ pin changes.
 
+### Matching VarJ's IDs means matching ExtendJ's names (Phase 4a)
+
+VarJ's per-item IDs come from ExtendJ's `fullName`, which has quirks a port must copy to compare line by line:
+- **Primitives:** a primitive type is `@primitive.int`.
+- **Arrays:** an array type is its element's simple name plus `[]`, without the package: `Object[]`, `Entry[]`, even `Set[][]` for `Set<Integer>[][]`.
+- **Local and anonymous classes:** a local class is `pkg.Outer.Local`, and an anonymous class is `pkg.Outer.#Anonymous`, so IDs repeat. Compare sorted lists, not sets.
+- **Raw types count:** ExtendJ's raw types are parameterized types (`RawClassDecl` extends `ParClassDecl`), so VarJ lists raw-typed declarations (860 in the five libraries). But JDT also calls a non-generic inner class of a raw type raw, and ExtendJ doesn't.
+- **Varargs:** a varargs parameter's type access is its element type.
+
+**Do:** when a comparison shows a whole class of differences, look for a naming rule before suspecting the analysis. Every declaration difference in 4a was one of these, except the two explained ones.
+
+### Build constraints in `acceptBinding` when they depend on every unit (Phase 4a)
+
+JDT calls `acceptAST` once per compilation unit, in order. A type's bounds depend on the private-use scan of its unit, and a constraint system pulls in types from other units. Building constraints in `acceptAST` would read scans not done yet.
+
+**Do:** collect in `acceptAST` and build in `acceptBinding`, which JDT calls only after every unit. Request at least one binding (`JdtAnalyzer.candidates` asks for `java.lang.Object`) so that it's called at all.
+
 ### Run the libraries the way the harness does (Phase 1)
 
 Pointing wildj at a library's whole directory pulls in its test code, which needs JUnit, and gives thousands of compile errors (4,392 for Apache Collections). With the harness's sources and classpath (`varj/experiments/libraries.json`), four libraries have none and Apache has 6.
@@ -86,9 +103,10 @@ Pointing wildj at a library's whole directory pulls in its test code, which need
 
 | Difference | Why |
 |---|---|
-| Private members used only through `this`: VarJ looks for other uses only inside the member's declaring type; wildj looks at the whole compilation unit. | Java lets sibling nested types use each other's private members. Counting those uses is sound, and agrees with VarJ on code without them. |
+| Private members used only through `this`: VarJ looks for other uses only inside the member's declaring type; wildj looks at the whole compilation unit. | Java lets an enclosing class and sibling nested types use a nested class's private members. VarJ's narrower rule is unsound: on `src/test/resources/inputs/privatethis/`, VarJ v1.0.0 infers `Node`'s `K` covariant, ignoring `n.set("x")` from the enclosing class, and rewrites `fill(Node<String> n)` to `fill(Node<? extends String> n)`, which doesn't compile. In the paper's libraries it changes one result: Apache's `TreeBidiMap.Node#K`, `+` in VarJ and `o` in wildj, and the 9 declarations VarJ generalizes to `Node<? extends K, V>` (those happen to compile). |
+| Line numbers in local variable IDs after escaped Unicode line separators (`\u0085`, `\u2028`, `\u2029`). | ExtendJ's scanner counts them as line breaks; the JLS (3.4) counts only CR and LF, as JDT does. Guava's `CharMatcher.java` has six, so VarJ's two local IDs after them are 6 lines too high. |
 
-Add a row whenever wildj deliberately departs from VarJ.
+Add a row whenever wildj deliberately departs from VarJ. The ones that show up in the cross-checks are also in `src/test/resources/oracle/candidates-differences.tsv`, where the tests apply them.
 
 ## The command line (Phase 1)
 

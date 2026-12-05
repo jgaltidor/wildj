@@ -251,6 +251,13 @@ class MainTest {
         assertTrue(out().startsWith("demo.Pair<A, B>\n"), out());
     }
 
+    /** A sound departure from VarJ, which infers + here and makes a rewrite that doesn't compile. */
+    @Test
+    void privateMethodCalledFromTheEnclosingClassCounts() {
+        assertEquals(0, run("variance", "p.Outer.Node", "src/test/resources/inputs/privatethis"));
+        assertTrue(out().contains("K: o (invariant)"), out());
+    }
+
     @Test
     void varianceOfAMissingType() {
         assertEquals(1, run("variance", "no.Such", "java.util.List"));

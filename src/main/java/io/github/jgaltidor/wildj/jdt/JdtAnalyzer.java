@@ -26,6 +26,7 @@ import io.github.jgaltidor.wildj.api.InvalidRequestException;
 import io.github.jgaltidor.wildj.api.Problem;
 import io.github.jgaltidor.wildj.api.TypeVariances;
 import io.github.jgaltidor.wildj.api.Variance;
+import io.github.jgaltidor.wildj.rewrite.Declaration;
 import io.github.jgaltidor.wildj.variance.Bound;
 import io.github.jgaltidor.wildj.variance.Solver;
 import io.github.jgaltidor.wildj.variance.VExpr;
@@ -104,6 +105,59 @@ public final class JdtAnalyzer implements Analyzer {
     }
 
     /**
+     * The declarations with parameterized types and their generalized types
+     * (Phase 4a: candidates, before influence analysis and the safety rules),
+     * with the variances solved for the generic types they use and for every
+     * generic type declared in the sources.
+     *
+     * @param declarations   in source order per file, files in request order
+     * @param variances      the solution
+     * @param typeParameters the type parameters of the generic types declared
+     *                       in the sources, sorted by name
+     */
+    public record Candidates(List<Declaration> declarations, Map<VExpr.DVar, Variance> variances,
+            List<VExpr.DVar> typeParameters, List<Problem> problems) {
+    }
+
+    public Candidates candidates(AnalysisRequest request) {
+        PrivateThisUses privateThis = new PrivateThisUses();
+        ConstraintSystem system = new ConstraintSystem(new SignatureBounds(privateThis));
+        List<Declaration> declarations = new ArrayList<>();
+        List<ITypeBinding> generics = new ArrayList<>();
+        List<VExpr.DVar> typeParameters = new ArrayList<>();
+        // Collect while the units arrive; build the constraints once all have been
+        // scanned for private uses: JDT delivers requested bindings after every unit.
+        Parsed parsed = parse(request, List.of(BindingKey.createTypeBindingKey("java.lang.Object")), privateThis,
+                (unit, file) -> {
+                    Declarations.scan(unit, file, declarations, generics::add);
+                    unit.accept(new org.eclipse.jdt.core.dom.ASTVisitor() {
+                        @Override
+                        public boolean visit(org.eclipse.jdt.core.dom.TypeDeclaration node) {
+                            ITypeBinding type = node.resolveBinding();
+                            if (type != null && type.getTypeParameters().length > 0) {
+                                generics.add(type);
+                            }
+                            return true;
+                        }
+                    });
+                }, (key, binding) -> {
+                    for (ITypeBinding generic : generics) {
+                        List<VExpr.DVar> vars = system.addType(generic);
+                        if (generic.isFromSource() && !generic.isParameterizedType()) {
+                            for (VExpr.DVar var : vars) {
+                                if (!typeParameters.contains(var)) {
+                                    typeParameters.add(var);
+                                }
+                            }
+                        }
+                    }
+                });
+        Map<VExpr.DVar, Variance> solution = Solver.solve(system.bounds());
+        typeParameters.sort(java.util.Comparator.comparing(VExpr.DVar::toString));
+        return new Candidates(declarations, solution, typeParameters, parsed.problems());
+    }
+
+    /**
      * The signature-only bounds on the type parameters of the named generic
      * types (Phase 2's spike; the solver will use them). A name not found, or
      * not generic, adds nothing.
@@ -149,8 +203,18 @@ public final class JdtAnalyzer implements Analyzer {
         void accept(String key, IBinding binding);
     }
 
+    /** Called for each compilation unit, after the private-use scan of that unit. */
+    private interface UnitHandler {
+        void accept(CompilationUnit unit, Path file);
+    }
+
     private Parsed parse(AnalysisRequest request, List<String> bindingKeys, BindingHandler onBinding) {
         return parse(request, bindingKeys, null, onBinding);
+    }
+
+    private Parsed parse(AnalysisRequest request, List<String> bindingKeys, PrivateThisUses privateThis,
+            BindingHandler onBinding) {
+        return parse(request, bindingKeys, privateThis, (unit, file) -> { }, onBinding);
     }
 
     /**
@@ -160,7 +224,7 @@ public final class JdtAnalyzer implements Analyzer {
      * callbacks: once createASTs returns, JDT may not resolve more of them.
      */
     private Parsed parse(AnalysisRequest request, List<String> bindingKeys, PrivateThisUses privateThis,
-            BindingHandler onBinding) {
+            UnitHandler onUnit, BindingHandler onBinding) {
         check(request);
         String sourceLevel = jdtVersion(request.sourceLevel());
         ClassLibrary library = ClassLibrary.of(request.jdk(), sourceLevel);
@@ -197,6 +261,7 @@ public final class JdtAnalyzer implements Analyzer {
                 if (privateThis != null) {
                     privateThis.scan(unit);
                 }
+                onUnit.accept(unit, file);
             }
 
             @Override

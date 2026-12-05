@@ -1,0 +1,23 @@
+# Explained differences between wildj's candidates and VarJ's reference runs
+# (varj/experiments/baseline-extendj/*/sig.details.txt), for CandidatesOracleTest.
+# Each line: library <TAB> VarJ's text <TAB> wildj's text <TAB> why (\t in a text
+# stands for a tab). The test replaces VarJ's text with wildj's in the oracle's
+# lines before comparing.
+#
+# CharMatcher.java has six escaped Unicode line separators in literals
+# (\u0085,  ,  : three on line 50, two on 121, one on 195). ExtendJ's
+# scanner counts them as line breaks, so VarJ's line numbers after them are 6
+# too high; the JLS counts only CR and LF (3.4), as JDT does.
+Guava	CharMatcher.And#and(com.google.common.base.CharMatcher)#local:newComponents@614	CharMatcher.And#and(com.google.common.base.CharMatcher)#local:newComponents@608	ExtendJ counts \u0085,  ,   escapes as line breaks
+Guava	CharMatcher.Or#or(com.google.common.base.CharMatcher)#local:newComponents@644	CharMatcher.Or#or(com.google.common.base.CharMatcher)#local:newComponents@638	ExtendJ counts \u0085,  ,   escapes as line breaks
+#
+# TreeBidiMap.Node's private methods (setLeft(Node<K, V>, int) and others) are
+# called through other nodes from the enclosing TreeBidiMap 113 times. VarJ
+# looks for such uses only inside Node, so it skips those methods and infers K
+# covariant; wildj looks at the whole compilation unit and infers K invariant,
+# the sound answer. VarJ's rule can break code: see
+# src/test/resources/inputs/privatethis/ and docs/jdt-lessons.md.
+Apache	TreeBidiMap.Node#K\t+	TreeBidiMap.Node#K\to	VarJ ignores uses of Node's private methods from TreeBidiMap
+# The 9 declarations VarJ generalizes to Node<? extends K, V> because of it
+# (they keep Node<K, V> in wildj; all 9 are in TreeBidiMap.java).
+Apache	\tNode<? extends K, V>	\tNode<K, V>	follows from TreeBidiMap.Node#K being invariant

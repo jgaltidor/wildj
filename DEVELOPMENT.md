@@ -33,7 +33,8 @@ Later phases add the bnd plugin for OSGi manifests (roadmap, "Decisions (Repo 2)
 |---|---|
 | `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest`, `Analyzer`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`. |
 | `.../wildj/variance/` | Independent of JDT: the variance-expression model (`VExpr`: values, `DVar`, `Transform`, `Join`, `Meet`; `Bound`) and the worklist `Solver`. |
-| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`. |
+| `.../wildj/rewrite/` | Independent of JDT: `Declaration` (a declaration with a parameterized type, with VarJ's ID) and `TypeTemplate` (its type, and how to write it generalized). |
+| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations and builds their templates). |
 | `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand` and `VarianceCommand`. |
 | `src/test/java/` | JUnit tests, one package per main package. |
 | `src/test/resources/inputs/` | Test inputs: `demo/` (small examples), `spike/` (signature shapes for the cross-check). |
@@ -53,8 +54,8 @@ The pipeline, and where each stage stands:
 | 1. Parse | Parse the sources with bindings against a classpath and a class library. | Done (`JdtAnalyzer`, `ClassLibrary`). |
 | 2. Constraint generation | Turn each occurrence of a type parameter into a bound on its variance. | Signature rules done (`SignatureBounds`, Phase 2); method bodies in Phase 5. |
 | 3. Solving | Compute the variances: the greatest solution of the bounds. | Done (`ConstraintSystem`, `Solver`, Phase 3). |
-| 4. Influence analysis | Find the declarations whose types can change together, so rewritten code still compiles. | Phase 6. |
-| 5. Rewriting | Turn the solution into edits, and apply them. | Applying edits done (`cli/`); producing them in Phase 4. |
+| 4. Influence analysis | Find the declarations whose types can change together, so rewritten code still compiles. | Phase 4b, with the safety rules in 4c. |
+| 5. Rewriting | Turn the solution into edits, and apply them. | Applying edits done (`cli/`); the new types done (`Declarations`, `TypeTemplate`, Phase 4a); the edits in 4c. |
 
 ### Variances and their operators
 
@@ -146,6 +147,44 @@ It terminates and finds the greatest solution:
 
 A variable with no bounds is `*`: its type parameter isn't used. A variable that a bound mentions but that isn't in the system (its type couldn't be analyzed) is taken as `o`. That's conservative: an occurrence without a wildcard then counts as both read and written, and only an explicit wildcard helps.
 
+### Declarations and their new types (Phase 4a)
+
+The declarations a rewrite can change are VarJ's influence nodes whose type contains a parameterized type (`isPDecl`). `Declarations.scan` finds them in each compilation unit:
+- **Fields:** one per declarator.
+- **Method return types.**
+- **Parameters:** of methods and constructors.
+- **Local variables:** in statements, `for` initializers, enhanced `for` loops, `catch` clauses, and try-with-resources.
+
+"Contains a parameterized type" means parameterized or raw, through array dimensions, as in ExtendJ, whose raw types are parameterized types. A raw type counts only if the type itself is generic: JDT also calls a non-generic inner class of a raw type raw, and ExtendJ doesn't.
+
+Each declaration gets VarJ's ID (`Details.jrag`), so wildj's per-item results can be compared with VarJ's line by line:
+
+| Declaration | ID |
+|---|---|
+| field | `pkg.Type#name` |
+| method return | `pkg.Type#m(erased param types)#return` |
+| parameter | `pkg.Type#m(erased param types)#param<i>`, or `pkg.Type#<init>(...)#param<i>` for a constructor |
+| local variable | `<enclosing member>#local:name@line`, where the enclosing member is a method or constructor as above, `pkg.Type#<instance-init>`, `pkg.Type#<static-init>`, or a field `pkg.Type#name` |
+
+Type names follow ExtendJ's `fullName` (`SignatureBounds.name`): nested types are separated by dots, a local class is `pkg.Outer.Local`, an anonymous class is `pkg.Outer.#Anonymous` (so IDs can repeat), a primitive is `@primitive.int`, and an array is its element's simple name plus `[]` (`Object[]`, `Entry[]`).
+
+A declaration's type becomes a `TypeTemplate`. Built inside JDT's callbacks, it keeps what's needed to write the type generalized once the variances are solved:
+- the text as written, in VarJ's `prettyPrint` style (type arguments separated by `, `);
+- for each type argument of the outermost parameterized type, through array dimensions: the variable of the generic type's parameter at that position, the use-site variance written, and the text inside any wildcard.
+
+The new text (VarJ's `ParTypeAccess.wildString` and `inferredUseSite`) gives each type argument the use-site variance `DVar(C, i) ⊔ written`, where `written` is `o` for no wildcard, `+` for `? extends`, `-` for `? super`, and `*` for `?`:
+
+| `DVar(C, i) ⊔ written` | The argument becomes |
+|---|---|
+| `o` | `T`, unchanged |
+| `+` | `? extends T` |
+| `-` | `? super T` |
+| `*` | `?`, unless T mentions a generic method's type parameter: then it stays as written, since `?` would erase it |
+
+Only the outermost type arguments change: `List<List<T>>` can become `List<? extends List<T>>`, never `List<List<? extends T>>`. Raw types and types without type arguments stay as they are. A varargs parameter's written type is its element type, without the `...`.
+
+These are candidates. Which declarations may actually change needs the influence analysis (4b) and the safety rules (4c). `JdtAnalyzer.candidates` returns the declarations, the solution, and the type parameters declared in the sources. It builds the constraints in `acceptBinding` rather than `acceptAST`, because a type's bounds depend on the private-use scan of its compilation unit, and only `acceptBinding` comes after every unit. It requests `java.lang.Object` so that callback always runs.
+
 ### The rule style
 
 Following `varj/docs/jastadd-lessons.md` ("What JastAdd made easy, and what it didn't"), each rule is a pure function of JDT bindings: `varExpr`, `contains` and the per-member bounds take bindings and return values, with no caching or state. Facts that need a scan of the code (`PrivateThisUses`) are computed once and passed in. Caching and evaluation order belong to `ConstraintSystem` and `Solver`, outside the rules.
@@ -183,15 +222,18 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `jdt.JdtTypeApiTest` | The JDT API facts the rules rely on: wildcard kinds, type variable identity, capture types. |
 | `api.VarianceTest` | The lattice operators, against VarJ's tables. |
 | `variance.SolverTest` | The solver: meets of bounds, dependencies between types, self-reference, mutual recursion, wildcards, missing variables. |
+| `rewrite.CandidatesOracleTest` | Phase 4a on the paper's libraries, against VarJ's reference runs (`sig.details.txt`, with `JDK7_RT`): the variance of every type parameter declared in each library, the declarations with parameterized types (VarJ's IDs) and their declared types (10,293), and the new type of every declaration VarJ marks rewritable (7,059). Explained differences are in `oracle/candidates-differences.tsv`. |
 | `cli.VarianceOracleTest` | `wildj variance` prints exactly what `varj variance` prints, on VarJ's `unittests/Lists.java`, `inputs/spike/`, and every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; with `JDK7_RT`). |
 
 Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Run one class with `./gradlew test --tests '*SignatureBoundsTest'`.
 
 ## Cross-checking with VarJ
 
-On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds and the variances. Phase 7 will cover whole runs through VarJ's experiment harness.
+On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, and the declarations with their new types. Phase 6 will cover whole runs through VarJ's experiment harness.
 
 **Variances.** `wildj variance` prints VarJ's format, so its output can be compared with `varj variance`'s using `diff`. `scripts/varj-variances.sh RT_JAR TYPES_FILE OUT [SOURCE...]` writes VarJ's output for the types listed in a file. Its header shows how to list every class in a jar's `java.*` packages, as the JDK 7 oracle does. On JDK 8's `rt.jar` too (3,102 classes, `--source 8`), the two outputs are identical; that check isn't in the tests, since CI has only JDK 7's jar.
+
+**Declarations and new types.** VarJ's reference runs (`varj/experiments/baseline-extendj/<library>/sig.details.txt`) list, for each library, every type parameter's variance and every declaration with a parameterized type: its ID, whether it's rewritable, its declared type and its new type. `CandidatesOracleTest` compares wildj with them, using the sources and classpaths from `varj/experiments/libraries.json`; the reference runs are in the submodule, so this needs no VarJ build. wildj's lines go to `build/candidates/<library>/`, next to VarJ's, so `diff build/candidates/Apache/varj-decls.txt build/candidates/Apache/decls.txt` shows any difference. When a difference is explained, add it to `src/test/resources/oracle/candidates-differences.tsv` with the reason, as VarJ does in `baseline-differences.json`.
 
 **Bounds.** The oracles are VarJ's own log. `varj variance -v 3` logs every bound it computes, and `scripts/varj-bounds.py` keeps the lines for some types, sorted:
 
