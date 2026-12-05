@@ -138,6 +138,31 @@ class MainTest {
         assertFalse(Files.exists(tmp.resolve("out")));
     }
 
+    /** Phase 5b: the same edits as {@code varj rewrite -n --bodies} on this input (VarJ v1.0.0). */
+    @Test
+    void rewriteWithBodies() {
+        String uses = "src/test/resources/inputs/bodies/bodies/Uses.java";
+        assertEquals(0, run("-n", uses));
+        assertEquals(List.of(uses + ":91: Iterator<T> -> Iterator<? extends T>"), editLines());
+        out.reset();
+        assertEquals(0, run("-n", "--bodies", uses));
+        assertEquals(List.of(
+                uses + ":17: List<T> -> List<? extends T>",
+                uses + ":46: Box<T> -> Box<? super T>",
+                uses + ":51: Box<T> -> Box<? extends T>",
+                uses + ":56: Box<T> -> Box<? super T>",
+                uses + ":66: Box<T> -> Box<?>",
+                uses + ":74: Map<K, String> -> Map<K, ?>",
+                uses + ":85: List<T> -> List<? extends T>",
+                uses + ":90: List<T> -> List<? extends T>",
+                uses + ":91: Iterator<T> -> Iterator<? extends T>"), editLines());
+    }
+
+    /** The edit lines of a dry run's output. */
+    private List<String> editLines() {
+        return out().lines().filter(l -> l.contains(".java:")).toList();
+    }
+
     @Test
     void selectionReachesTheAnalyzer() {
         List<AnalysisRequest> requests = new ArrayList<>();

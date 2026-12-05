@@ -22,13 +22,14 @@ import io.github.jgaltidor.wildj.api.DeclarationFilter;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
 /**
- * Phase 4c: which declarations are rewritable, and the edits, match VarJ's
- * reference runs (signature-only, JDK 7's rt.jar): the {@code rewritable}
- * column of {@code sig.details.txt}, and {@code rewrite-sig/rewriteinfo.txt}
- * (file, line, old and new text). The calls ExtendJ can't resolve are treated
+ * Phases 4c and 5b: which declarations are rewritable, and the edits, match
+ * VarJ's reference runs (JDK 7's rt.jar): the {@code rewritable} column of
+ * {@code sig.details.txt} and {@code rewrite-sig/rewriteinfo.txt} (file, line,
+ * old and new text), and with {@code --bodies} {@code bodies.details.txt} and
+ * {@code rewrite-bodies/rewriteinfo.txt}. The calls ExtendJ can't resolve are treated
  * as unresolved, as in InfluenceOracleTest; explained differences are in
  * oracle/rewrite-differences.tsv. wildj's lines are written to
- * build/rewrites/ for diffing.
+ * build/rewrites/ (build/rewrites-bodies/) for diffing.
  */
 @Tag("libraries") // slow: ./gradlew libraryTest
 class RewriteOracleTest {
@@ -36,9 +37,20 @@ class RewriteOracleTest {
     @ParameterizedTest
     @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
     void matchesVarjReference(String library) throws IOException {
+        check(library, false);
+    }
+
+    /** Phase 5b: with --bodies, against bodies.details.txt and rewrite-bodies/. */
+    @ParameterizedTest
+    @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
+    void matchesVarjReferenceWithBodies(String library) throws IOException {
+        check(library, true);
+    }
+
+    private static void check(String library, boolean bodies) throws IOException {
         String rt = System.getenv("JDK7_RT");
         assumeTrue(rt != null, "JDK7_RT isn't set");
-        JdtAnalyzer.Candidates c = new JdtAnalyzer().candidates(Libraries.request(library, rt),
+        JdtAnalyzer.Candidates c = new JdtAnalyzer().candidates(Libraries.request(library, rt, bodies),
                 Libraries.extendjUnresolved(library));
         Rewrites rewrites = c.rewrites(DeclarationFilter.ALL);
 
@@ -69,35 +81,40 @@ class RewriteOracleTest {
 
         Path base = Libraries.BASELINE.resolve(library);
         List<String> oracleStatus = new ArrayList<>();
-        for (String l : CandidatesOracleTest.applyExplainedDifferences(library,
-                Files.readAllLines(base.resolve("sig.details.txt")))) {
+        for (String l : CandidatesOracleTest.applyExplainedDifferences(library, bodies,
+                Files.readAllLines(base.resolve(bodies ? "bodies.details.txt" : "sig.details.txt")))) {
             String[] f = l.split("\t");
             if (f[0].equals("decl")) {
                 oracleStatus.add(f[1] + "\t" + f[3] + "\t" + f[2]);
             }
         }
-        oracleStatus = explained(library, oracleStatus);
+        oracleStatus = explained(library, bodies, oracleStatus);
         String prefix = Libraries.sourceRoot(library).toString().replace("varj/", "") + "/";
         List<String> oracleEdits = new ArrayList<>();
         // VarJ lists a type shared by variables declared together once per variable
         // (the same line, columns included); it's one edit.
-        for (String l : new java.util.LinkedHashSet<>(Files.readAllLines(base.resolve("rewrite-sig/rewriteinfo.txt")))) {
+        for (String l : new java.util.LinkedHashSet<>(Files.readAllLines(base.resolve(bodies ? "rewrite-bodies/rewriteinfo.txt" : "rewrite-sig/rewriteinfo.txt")))) {
             String[] f = l.split("\\|", -1);
             if (!f[1].equals("-1")) {
                 oracleEdits.add(f[0].substring(prefix.length()) + "|" + f[1] + "|" + f[5] + "|" + f[6]);
             }
         }
         for (String d : Files.readAllLines(Path.of("src/test/resources/oracle/rewrite-differences.tsv"))) {
-            String[] f = d.split("\t");
-            if (!d.startsWith("#") && f.length > 2 && f[0].equals(library) && f[1].equals("edit")) {
-                org.junit.jupiter.api.Assertions.assertTrue(oracleEdits.remove(f[2]),
-                        "explained difference no longer applies: " + d);
+            String[] f = d.split("\t", -1);
+            if (!d.startsWith("#") && f.length > 3 && applies(f[0], library, bodies) && f[1].equals("edit")) {
+                if (!f[2].isEmpty()) {
+                    org.junit.jupiter.api.Assertions.assertTrue(oracleEdits.remove(f[2]),
+                            "explained difference no longer applies: " + d);
+                }
+                if (!f[3].isEmpty()) {
+                    oracleEdits.add(f[3]);
+                }
             }
         }
         for (List<String> list : List.of(status, oracleStatus, edits, oracleEdits)) {
             Collections.sort(list);
         }
-        Path out = Path.of("build/rewrites", library);
+        Path out = Path.of(bodies ? "build/rewrites-bodies" : "build/rewrites", library);
         Files.createDirectories(out);
         Collections.sort(why);
         Files.write(out.resolve("fixed-why.txt"), why);
@@ -106,7 +123,7 @@ class RewriteOracleTest {
         Files.write(out.resolve("edits.txt"), edits);
         // What wildj does on its own: JDT resolves the calls ExtendJ can't, which
         // can allow more rewrites (CompileCheckTest compiles these).
-        JdtAnalyzer.Candidates own = new JdtAnalyzer().candidates(Libraries.request(library, rt));
+        JdtAnalyzer.Candidates own = new JdtAnalyzer().candidates(Libraries.request(library, rt, bodies));
         List<String> ownEdits = new ArrayList<>();
         for (Rewrites.Rewrite r : own.rewrites(DeclarationFilter.ALL).rewrites(own.declarations())) {
             ownEdits.add(r.declaration().id() + "|" + r.declaration().type().oldText() + "|" + r.newText());
@@ -117,16 +134,21 @@ class RewriteOracleTest {
                 .map(r -> r.declaration().id() + "|" + r.declaration().type().oldText() + "|" + r.newText())
                 .sorted().toList());
         Files.write(out.resolve("varj-edits.txt"), oracleEdits);
-        assertEquals(oracleStatus, status, "rewritable; diff build/rewrites/" + library + "/*status.txt");
-        assertEquals(oracleEdits, edits, "edits; diff build/rewrites/" + library + "/*edits.txt");
+        assertEquals(oracleStatus, status, "rewritable; diff " + out + "/*status.txt");
+        assertEquals(oracleEdits, edits, "edits; diff " + out + "/*edits.txt");
+    }
+
+    /** Whether an explained difference's first column applies: the library, or with --bodies library:bodies. */
+    private static boolean applies(String column, String library, boolean bodies) {
+        return column.equals(library) || bodies && column.equals(library + ":bodies");
     }
 
     /** VarJ's status lines with the explained differences (oracle/rewrite-differences.tsv) applied. */
-    private static List<String> explained(String library, List<String> lines) throws IOException {
+    private static List<String> explained(String library, boolean bodies, List<String> lines) throws IOException {
         List<String> out = new ArrayList<>(lines);
         for (String d : Files.readAllLines(Path.of("src/test/resources/oracle/rewrite-differences.tsv"))) {
             String[] f = d.split("\t");
-            if (d.startsWith("#") || d.isBlank() || !f[0].equals(library) || f[1].equals("edit")) {
+            if (d.startsWith("#") || d.isBlank() || !applies(f[0], library, bodies) || f[1].equals("edit")) {
                 continue;
             }
             boolean applied = false;

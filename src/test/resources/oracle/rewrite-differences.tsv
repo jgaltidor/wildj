@@ -1,12 +1,16 @@
 # Explained differences between wildj's rewrites and VarJ's reference runs, for
 # RewriteOracleTest.
 #
-# Status (the rewritable column of sig.details.txt): library <TAB> declaration
-# ID <TAB> VarJ's status <TAB> wildj's status <TAB> why. The test replaces
-# VarJ's status with wildj's. None of these changes an edit: the declarations'
-# types are the same either way.
+# A line for "library" applies in both modes; one for "library:bodies" only
+# with --bodies (bodies.details.txt and rewrite-bodies/).
+#
+# Status (the rewritable column of sig.details.txt or bodies.details.txt):
+# library <TAB> declaration ID <TAB> VarJ's status <TAB> wildj's status <TAB>
+# why. The test replaces VarJ's status with wildj's. None of these changes an
+# edit: the declarations' types are the same either way.
 JScience	org.jscience.mathematics.function.Function#compose(org.jscience.mathematics.function.Function)#return	fixed	rewritable	Line 278 has two calls named compose; ExtendJ resolves only super.compose(that), but the oracle names unresolved calls by line and name, so the test treats both as unresolved and super.compose(that)'s return isn't put in the conditional's branch set. Without the oracle's unresolved calls, wildj also keeps it fixed.
 JScience	org.jscience.mathematics.function.Polynomial#compose(org.jscience.mathematics.function.Function)#return	fixed	rewritable	Line 278 has two calls named compose; ExtendJ resolves only super.compose(that), but the oracle names unresolved calls by line and name, so the test treats both as unresolved and super.compose(that)'s return isn't put in the conditional's branch set. Without the oracle's unresolved calls, wildj also keeps it fixed.
 #
-# Edits: library <TAB> edit <TAB> VarJ's edit (file|line|old|new) <TAB> <TAB> why. The test drops
-# VarJ's edit before comparing.
+# Edits: library <TAB> edit <TAB> VarJ's edit (file|line|old|new) <TAB> wildj's
+# edit <TAB> why. The test drops VarJ's edit and adds wildj's before comparing;
+# either may be empty.

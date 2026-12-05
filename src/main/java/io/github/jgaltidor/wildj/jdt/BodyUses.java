@@ -155,10 +155,9 @@ final class BodyUses {
                 out.add(new Inner(t.getTypeDeclaration()));
             }
         } else if (parent instanceof EnhancedForStatement f && f.getExpression() == e) {
-            // Only the iterator() call. VarJ also counts the loop variable as p's
-            // destination and compares its type with p's, which keeps p's type arguments
-            // as written unless the loop variable has p's generic type. The loop variable
-            // receives an element, not p: an element of Iterable<? extends E> is an E.
+            // Only the iterator() call, as in VarJ since its PR #33: the loop variable
+            // isn't p's destination. It receives an element, not p: an element of
+            // Iterable<? extends E> is an E.
             out.add(new Call(null, null));
         } else {
             // Not a qualifier: the value itself is used (VarJ's !isQualifier() && hasDestinationNode()).
