@@ -15,10 +15,11 @@ import java.nio.file.Path;
  * </pre>
  *
  * @param id     VarJ's ID; IDs can repeat (members of anonymous classes)
+ * @param node   its node in the influence graph (a key, unique)
  * @param type   the declared type
  * @param file   the source file, as given in the request
  * @param offset where the type's text starts in the file
  * @param length the length of the type's text
  */
-public record Declaration(String id, TypeTemplate type, Path file, int offset, int length) {
+public record Declaration(String id, String node, TypeTemplate type, Path file, int offset, int length) {
 }

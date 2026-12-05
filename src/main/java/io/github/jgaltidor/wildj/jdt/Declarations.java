@@ -62,8 +62,8 @@ final class Declarations {
                     VariableDeclarationFragment f = (VariableDeclarationFragment) o;
                     IVariableBinding b = f.resolveBinding();
                     if (b != null) {
-                        add(name(b.getDeclaringClass()) + "#" + b.getName(), node.getType(),
-                                f.getExtraDimensions(), b.getType());
+                        add(name(b.getDeclaringClass()) + "#" + b.getName(), InfluenceEdges.fieldKey(b),
+                                node.getType(), f.getExtraDimensions(), b.getType());
                     }
                 }
                 return true;
@@ -77,14 +77,15 @@ final class Declarations {
                 }
                 String member = memberId(m);
                 if (!node.isConstructor() && node.getReturnType2() != null) {
-                    add(member + "#return", node.getReturnType2(), node.getExtraDimensions(), m.getReturnType());
+                    add(member + "#return", InfluenceEdges.returnKey(m), node.getReturnType2(),
+                            node.getExtraDimensions(), m.getReturnType());
                 }
                 List<?> params = node.parameters();
                 for (int i = 0; i < params.size(); i++) {
                     SingleVariableDeclaration p = (SingleVariableDeclaration) params.get(i);
                     IVariableBinding b = p.resolveBinding();
                     if (b != null) {
-                        addParameter(member + "#param" + i, p, b);
+                        addParameter(member + "#param" + i, InfluenceEdges.parameterKey(m, i), p, b);
                     }
                 }
                 return true;
@@ -119,7 +120,8 @@ final class Declarations {
                     VariableDeclarationFragment f = (VariableDeclarationFragment) o;
                     IVariableBinding b = f.resolveBinding();
                     if (b != null) {
-                        add(localId(f, f.getName().getIdentifier()), type, f.getExtraDimensions(), b.getType());
+                        add(localId(f, f.getName().getIdentifier()), InfluenceEdges.localKey(b), type,
+                                f.getExtraDimensions(), b.getType());
                     }
                 }
             }
@@ -127,14 +129,14 @@ final class Declarations {
             private void addLocal(SingleVariableDeclaration d) {
                 IVariableBinding b = d.resolveBinding();
                 if (b != null) {
-                    addParameter(localId(d, d.getName().getIdentifier()), d, b);
+                    addParameter(localId(d, d.getName().getIdentifier()), InfluenceEdges.localKey(b), d, b);
                 }
             }
 
-            private void addParameter(String id, SingleVariableDeclaration d, IVariableBinding b) {
+            private void addParameter(String id, String key, SingleVariableDeclaration d, IVariableBinding b) {
                 // A varargs parameter's type is an array, but its written type (VarJ's type
                 // access, and the text an edit replaces) is the element type, without the "...".
-                add(id, d.getType(), d.getExtraDimensions(), d.isVarargs() ? b.getType().getComponentType()
+                add(id, key, d.getType(), d.getExtraDimensions(), d.isVarargs() ? b.getType().getComponentType()
                         : b.getType());
             }
 
@@ -142,12 +144,12 @@ final class Declarations {
                 return enclosingMemberId(decl) + "#local:" + name + "@" + unit.getLineNumber(decl.getStartPosition());
             }
 
-            private void add(String id, Type typeNode, int extraDims, ITypeBinding type) {
+            private void add(String id, String key, Type typeNode, int extraDims, ITypeBinding type) {
                 if (type == null || !containsParameterizedType(type)) {
                     return;
                 }
                 TypeTemplate template = template(typeNode, extraDims, type, generics);
-                out.add(new Declaration(id, template, file, typeNode.getStartPosition(), typeNode.getLength()));
+                out.add(new Declaration(id, key, template, file, typeNode.getStartPosition(), typeNode.getLength()));
             }
         });
     }

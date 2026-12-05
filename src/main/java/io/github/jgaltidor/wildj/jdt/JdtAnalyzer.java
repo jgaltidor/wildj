@@ -26,6 +26,7 @@ import io.github.jgaltidor.wildj.api.InvalidRequestException;
 import io.github.jgaltidor.wildj.api.Problem;
 import io.github.jgaltidor.wildj.api.TypeVariances;
 import io.github.jgaltidor.wildj.api.Variance;
+import io.github.jgaltidor.wildj.influence.InfluenceGraph;
 import io.github.jgaltidor.wildj.rewrite.Declaration;
 import io.github.jgaltidor.wildj.variance.Bound;
 import io.github.jgaltidor.wildj.variance.Solver;
@@ -116,20 +117,35 @@ public final class JdtAnalyzer implements Analyzer {
      *                       in the sources, sorted by name
      */
     public record Candidates(List<Declaration> declarations, Map<VExpr.DVar, Variance> variances,
-            List<VExpr.DVar> typeParameters, List<Problem> problems) {
+            List<VExpr.DVar> typeParameters, InfluenceGraph graph, List<Problem> problems) {
+    }
+
+    /** A call in a source file: the line of its name, and its method's name ({@code new} for a constructor). */
+    public record CallSite(Path file, int line, String name) {
     }
 
     public Candidates candidates(AnalysisRequest request) {
+        return candidates(request, call -> false);
+    }
+
+    /**
+     * {@link #candidates(AnalysisRequest)}, treating some calls as unresolved,
+     * as ExtendJ leaves calls it can't resolve: for comparing with VarJ only.
+     */
+    public Candidates candidates(AnalysisRequest request, java.util.function.Predicate<CallSite> unresolved) {
         PrivateThisUses privateThis = new PrivateThisUses();
         ConstraintSystem system = new ConstraintSystem(new SignatureBounds(privateThis));
         List<Declaration> declarations = new ArrayList<>();
         List<ITypeBinding> generics = new ArrayList<>();
         List<VExpr.DVar> typeParameters = new ArrayList<>();
+        InfluenceGraph graph = new InfluenceGraph();
+        InfluenceEdges influence = new InfluenceEdges(graph, generics::add, unresolved);
         // Collect while the units arrive; build the constraints once all have been
         // scanned for private uses: JDT delivers requested bindings after every unit.
         Parsed parsed = parse(request, List.of(BindingKey.createTypeBindingKey("java.lang.Object")), privateThis,
                 (unit, file) -> {
                     Declarations.scan(unit, file, declarations, generics::add);
+                    influence.scan(unit, file);
                     unit.accept(new org.eclipse.jdt.core.dom.ASTVisitor() {
                         @Override
                         public boolean visit(org.eclipse.jdt.core.dom.TypeDeclaration node) {
@@ -141,7 +157,8 @@ public final class JdtAnalyzer implements Analyzer {
                         }
                     });
                 }, (key, binding) -> {
-                    for (ITypeBinding generic : generics) {
+                    influence.finish();
+                    for (ITypeBinding generic : List.copyOf(generics)) {
                         List<VExpr.DVar> vars = system.addType(generic);
                         if (generic.isFromSource() && !generic.isParameterizedType()) {
                             for (VExpr.DVar var : vars) {
@@ -154,7 +171,7 @@ public final class JdtAnalyzer implements Analyzer {
                 });
         Map<VExpr.DVar, Variance> solution = Solver.solve(system.bounds());
         typeParameters.sort(java.util.Comparator.comparing(VExpr.DVar::toString));
-        return new Candidates(declarations, solution, typeParameters, parsed.problems());
+        return new Candidates(declarations, solution, typeParameters, graph, parsed.problems());
     }
 
     /**

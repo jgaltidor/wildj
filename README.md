@@ -5,7 +5,7 @@ Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how to work on wildj, and how the analysis works; [`docs/jdt-lessons.md`](docs/jdt-lessons.md): lessons learned.
 
-So far: the `wildj` command, with variance inference from signatures (the same results as VarJ), and the declarations a rewrite can change with their generalized types (the same as VarJ's on the paper's libraries, but not yet applied); influence analysis, the safety rules and method bodies are still to port.
+So far: the `wildj` command, with variance inference from signatures (the same results as VarJ), and the declarations a rewrite can change with their generalized types (the same as VarJ's on the paper's libraries, but not yet applied), and the influence graph between them (the same as VarJ's); the safety rules, the edits and method bodies are still to port.
 
 ## Getting started
 

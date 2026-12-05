@@ -1,0 +1,897 @@
+package io.github.jgaltidor.wildj.jdt;
+
+import java.util.ArrayDeque;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.ASTVisitor;
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
+import org.eclipse.jdt.core.dom.ArrayAccess;
+import org.eclipse.jdt.core.dom.Assignment;
+import org.eclipse.jdt.core.dom.CatchClause;
+import org.eclipse.jdt.core.dom.BodyDeclaration;
+import org.eclipse.jdt.core.dom.ClassInstanceCreation;
+import org.eclipse.jdt.core.dom.CompilationUnit;
+import org.eclipse.jdt.core.dom.ConstructorInvocation;
+import org.eclipse.jdt.core.dom.EnhancedForStatement;
+import org.eclipse.jdt.core.dom.Expression;
+import org.eclipse.jdt.core.dom.FieldAccess;
+import org.eclipse.jdt.core.dom.FieldDeclaration;
+import org.eclipse.jdt.core.dom.IBinding;
+import org.eclipse.jdt.core.dom.IMethodBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.IVariableBinding;
+import org.eclipse.jdt.core.dom.Initializer;
+import org.eclipse.jdt.core.dom.LambdaExpression;
+import org.eclipse.jdt.core.dom.MethodDeclaration;
+import org.eclipse.jdt.core.dom.MethodInvocation;
+import org.eclipse.jdt.core.dom.Modifier;
+import org.eclipse.jdt.core.dom.Name;
+import org.eclipse.jdt.core.dom.ParenthesizedExpression;
+import org.eclipse.jdt.core.dom.QualifiedName;
+import org.eclipse.jdt.core.dom.ReturnStatement;
+import org.eclipse.jdt.core.dom.SimpleName;
+import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
+import org.eclipse.jdt.core.dom.SuperConstructorInvocation;
+import org.eclipse.jdt.core.dom.SuperFieldAccess;
+import org.eclipse.jdt.core.dom.SuperMethodInvocation;
+import org.eclipse.jdt.core.dom.ThisExpression;
+import org.eclipse.jdt.core.dom.TypeDeclaration;
+import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
+import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
+import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
+
+import io.github.jgaltidor.wildj.api.Variance;
+import io.github.jgaltidor.wildj.influence.InfluenceGraph;
+import io.github.jgaltidor.wildj.influence.InfluenceGraph.Condition;
+import io.github.jgaltidor.wildj.influence.InfluenceGraph.Kind;
+import io.github.jgaltidor.wildj.influence.InfluenceGraph.UseSite;
+
+/**
+ * Builds the influence graph from JDT's AST and bindings, as VarJ's
+ * {@code InfluenceAnalysis.jrag} does on ExtendJ's. Use it inside
+ * {@code createASTs}' callbacks: {@link #scan} each compilation unit, then
+ * {@link #finish} once all have arrived, to add the override edges (which
+ * need every source type).
+ *
+ * <p>ExtendJ's expression trees differ from JDT's, and VarJ's rules follow
+ * ExtendJ's: a qualified access {@code a.b.m(x)} is a chain of {@code Dot}
+ * nodes whose "nodes affecting the type" are every variable and method
+ * accessed anywhere under it, while an unqualified call {@code m(x)} is just
+ * {@code m} (and its arguments, for a generic method whose return type
+ * depends on them). The comments below say which ExtendJ shape each JDT case
+ * stands for.
+ */
+final class InfluenceEdges {
+
+    private final InfluenceGraph graph;
+    private final Consumer<ITypeBinding> generics;
+    /** Source parameters: variable key -> node key (VarJ's ParameterDeclaration). */
+    private final Map<String, String> parameters = new HashMap<>();
+    /** Catch parameters: not influence nodes in VarJ. */
+    private final Set<String> catchParameters = new HashSet<>();
+    /** Every source class and interface, including local and anonymous ones. */
+    private final List<ITypeBinding> sourceTypes = new ArrayList<>();
+    /** Methods whose overrides still need edges, by node key of their return. */
+    private final Map<String, IMethodBinding> methods = new LinkedHashMap<>();
+    private final Set<String> methodsDone = new HashSet<>();
+    /** Calls to treat as unresolved, as ExtendJ leaves them (cross-checks with VarJ only). */
+    private final Predicate<JdtAnalyzer.CallSite> unresolved;
+    /** The unit being scanned, and its file. */
+    private CompilationUnit unit;
+    private Path file;
+
+    InfluenceEdges(InfluenceGraph graph, Consumer<ITypeBinding> generics) {
+        this(graph, generics, call -> false);
+    }
+
+    /**
+     * @param unresolved calls to treat as ExtendJ treats a call it can't
+     *                   resolve: no destination for its arguments, no edges
+     *                   from its qualifier, and its method affects no type.
+     *                   Only to compare with VarJ, where ExtendJ fails to
+     *                   resolve some calls JDT and javac resolve.
+     */
+    InfluenceEdges(InfluenceGraph graph, Consumer<ITypeBinding> generics,
+            Predicate<JdtAnalyzer.CallSite> unresolved) {
+        this.graph = graph;
+        this.generics = generics;
+        this.unresolved = unresolved;
+    }
+
+    /**
+     * Whether a call is one to treat as unresolved. VarJ's oracle gives the
+     * line of the call's name, or of an enclosing node when ExtendJ gave the
+     * call no position, so each of those lines is tried.
+     */
+    private boolean isUnresolved(ASTNode call, ASTNode name, String methodName) {
+        Set<Integer> lines = new LinkedHashSet<>();
+        lines.add(unit.getLineNumber(name.getStartPosition()));
+        for (ASTNode p = call; p != null; p = p.getParent()) {
+            lines.add(unit.getLineNumber(p.getStartPosition()));
+            if (p instanceof org.eclipse.jdt.core.dom.Statement || p instanceof BodyDeclaration) {
+                break;
+            }
+        }
+        for (int line : lines) {
+            if (unresolved.test(new JdtAnalyzer.CallSite(file, line, methodName))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isUnresolved(ASTNode call) {
+        if (call instanceof MethodInvocation mi) {
+            return isUnresolved(mi, mi.getName(), mi.getName().getIdentifier());
+        }
+        if (call instanceof SuperMethodInvocation mi) {
+            return isUnresolved(mi, mi.getName(), mi.getName().getIdentifier());
+        }
+        return isUnresolved(call, call, "new");
+    }
+
+    // ---- node keys ----
+
+    static String returnKey(IMethodBinding m) {
+        return "M:" + m.getMethodDeclaration().getKey();
+    }
+
+    static String parameterKey(IMethodBinding m, int i) {
+        return "P:" + m.getMethodDeclaration().getKey() + "#" + i;
+    }
+
+    static String fieldKey(IVariableBinding f) {
+        return "F:" + f.getVariableDeclaration().getKey();
+    }
+
+    static String localKey(IVariableBinding v) {
+        return "L:" + v.getVariableDeclaration().getKey();
+    }
+
+    /** The node of a variable (VarJ's {@code asInfluenceNode}), or null: enum constants, catch parameters. */
+    String variableKey(IVariableBinding v) {
+        v = v.getVariableDeclaration();
+        if (v.isEnumConstant()) {
+            return null;
+        }
+        if (v.isField()) {
+            if (v.getDeclaringClass() == null) {
+                return null; // an array's length
+            }
+            ensureField(v);
+            return fieldKey(v);
+        }
+        String p = parameters.get(v.getKey());
+        if (p != null) {
+            return p;
+        }
+        if (catchParameters.contains(v.getKey()) || v.isParameter()) {
+            return null; // catch parameters; lambda parameters (Java 8+, not handled yet)
+        }
+        return localKey(v);
+    }
+
+    // ---- nodes ----
+
+    private InfluenceGraph.Node node(String key, String id, Kind kind, boolean fromSource, ITypeBinding type) {
+        boolean array = type.isArray();
+        ITypeBinding e = array ? type.getElementType() : type;
+        boolean raw = e.isRawType() && e.getTypeDeclaration().isGenericType();
+        List<UseSite> args = new ArrayList<>();
+        if (e.isParameterizedType() || raw) {
+            ITypeBinding generic = e.getTypeDeclaration();
+            generics.accept(generic);
+            ITypeBinding[] params = generic.getTypeParameters();
+            ITypeBinding[] actuals = e.isParameterizedType() ? e.getTypeArguments() : new ITypeBinding[0];
+            for (int i = 0; i < params.length; i++) {
+                Variance written = Variance.INVARIANT;
+                if (i < actuals.length && actuals[i].isWildcardType()) {
+                    written = actuals[i].getBound() == null ? Variance.BIVARIANT
+                            : actuals[i].isUpperbound() ? Variance.COVARIANT : Variance.CONTRAVARIANT;
+                }
+                args.add(new UseSite(SignatureBounds.dvar(generic, params[i]), written));
+            }
+        }
+        return new InfluenceGraph.Node(key, fromSource ? id : "binary:" + id, kind, fromSource, array,
+                e.isTypeVariable(), e.isParameterizedType(), raw, args);
+    }
+
+    /** A method's return and parameter nodes, from its binding; its overrides get edges in {@link #finish}. */
+    private void ensureMethod(IMethodBinding m) {
+        m = m.getMethodDeclaration();
+        String key = returnKey(m);
+        if (m.isConstructor()) {
+            key = "C:" + m.getKey(); // constructors have no return node
+        } else if (!graph.hasNode(key)) {
+            graph.addNode(node(key, Declarations.memberId(m) + "#return", Kind.RETURN, isFromSource(m),
+                    m.getReturnType()));
+        }
+        ITypeBinding[] params = m.getParameterTypes();
+        for (int i = 0; i < params.length; i++) {
+            String p = parameterKey(m, i);
+            if (!graph.hasNode(p)) {
+                graph.addNode(node(p, Declarations.memberId(m) + "#param" + i, Kind.PARAMETER, isFromSource(m),
+                        params[i]));
+            }
+        }
+        if (!m.isConstructor()) {
+            methods.putIfAbsent(key, m);
+        }
+    }
+
+    private void ensureField(IVariableBinding f) {
+        String key = fieldKey(f);
+        if (!graph.hasNode(key)) {
+            graph.addNode(node(key, SignatureBounds.name(f.getDeclaringClass()) + "#" + f.getName(), Kind.FIELD,
+                    f.getDeclaringClass().isFromSource(), f.getType()));
+        }
+    }
+
+    private static boolean isFromSource(IMethodBinding m) {
+        return m.getDeclaringClass().isFromSource();
+    }
+
+    // ---- scanning a unit ----
+
+    /** Adds the unit's nodes, and the edges from its expressions. */
+    void scan(CompilationUnit unit, Path file) {
+        this.unit = unit;
+        this.file = file;
+        unit.accept(new ASTVisitor() {
+            @Override
+            public boolean visit(MethodDeclaration node) {
+                IMethodBinding m = node.resolveBinding();
+                if (m != null) {
+                    ensureMethod(m);
+                    List<?> params = node.parameters();
+                    for (int i = 0; i < params.size(); i++) {
+                        IVariableBinding v = ((SingleVariableDeclaration) params.get(i)).resolveBinding();
+                        if (v != null) {
+                            parameters.put(v.getKey(), parameterKey(m, i));
+                        }
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public boolean visit(CatchClause node) {
+                IVariableBinding v = node.getException().resolveBinding();
+                if (v != null) {
+                    catchParameters.add(v.getKey());
+                }
+                return true;
+            }
+
+            @Override
+            public boolean visit(VariableDeclarationStatement node) {
+                locals(node.fragments());
+                return true;
+            }
+
+            @Override
+            public boolean visit(VariableDeclarationExpression node) {
+                locals(node.fragments());
+                return true;
+            }
+
+            @Override
+            public boolean visit(EnhancedForStatement node) {
+                local(node.getParameter(), node.getParameter().resolveBinding());
+                return true;
+            }
+
+            @Override
+            public boolean visit(TypeDeclaration node) {
+                addType(node.resolveBinding());
+                return true;
+            }
+
+            @Override
+            public boolean visit(org.eclipse.jdt.core.dom.EnumDeclaration node) {
+                addType(node.resolveBinding());
+                return true;
+            }
+
+            @Override
+            public boolean visit(AnonymousClassDeclaration node) {
+                addType(node.resolveBinding()); // also an enum constant's body
+                return true;
+            }
+
+            @Override
+            public boolean visit(FieldDeclaration node) {
+                for (Object o : node.fragments()) {
+                    IVariableBinding f = ((VariableDeclarationFragment) o).resolveBinding();
+                    if (f != null) {
+                        ensureField(f);
+                    }
+                }
+                return true;
+            }
+
+            private void addType(ITypeBinding t) {
+                if (t != null) {
+                    sourceTypes.add(t);
+                }
+            }
+
+            private void locals(List<?> fragments) {
+                for (Object o : fragments) {
+                    VariableDeclarationFragment f = (VariableDeclarationFragment) o;
+                    local(f, f.resolveBinding());
+                }
+            }
+
+            private void local(ASTNode decl, IVariableBinding v) {
+                if (v != null && !graph.hasNode(localKey(v))) {
+                    String name = v.getName();
+                    String id = Declarations.enclosingMemberId(decl) + "#local:" + name + "@"
+                            + unit.getLineNumber(decl.getStartPosition());
+                    graph.addNode(node(localKey(v), id, Kind.LOCAL, true, v.getType()));
+                }
+            }
+        });
+        Map<ASTNode, Set<String>> accessedMemo = new IdentityHashMap<>();
+        unit.accept(new ASTVisitor() {
+            @Override
+            public void preVisit(ASTNode node) {
+                if (node instanceof Expression e && !inAnnotation(e)) {
+                    String dest = destination(e);
+                    if (dest != null) {
+                        for (String x : nodesAffectingType(e, accessedMemo)) {
+                            graph.addEdge(x, dest, Condition.BOTH_USEFUL);
+                        }
+                    }
+                }
+                if (node instanceof MethodInvocation mi) {
+                    qualifiedCall(mi);
+                }
+                if (node instanceof Assignment a) {
+                    qualifiedFieldWrite(a.getLeftHandSide());
+                }
+            }
+        });
+    }
+
+    private static boolean inAnnotation(ASTNode n) {
+        for (ASTNode p = n; p != null; p = p.getParent()) {
+            if (p instanceof org.eclipse.jdt.core.dom.Annotation) {
+                return true;
+            }
+            if (p instanceof org.eclipse.jdt.core.dom.Statement || p instanceof AbstractTypeDeclaration) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    // ---- destinations: VarJ's inherited destinationNode() ----
+
+    /**
+     * Where the value of an expression flows: the nearest enclosing call
+     * argument, assignment's right side, variable initializer, return or
+     * enhanced {@code for} expression. Every other node passes it through,
+     * including class bodies: an expression statement in an anonymous class
+     * passed as an argument has that parameter as its destination, as in VarJ.
+     */
+    private String destination(Expression e) {
+        ASTNode child = e;
+        for (ASTNode p = e.getParent(); p != null; child = p, p = p.getParent()) {
+            if (p instanceof MethodInvocation mi && mi.arguments().contains(child)) {
+                return isUnresolved(mi) ? null : argument(mi.resolveMethodBinding(), mi.arguments().indexOf(child));
+            }
+            if (p instanceof SuperMethodInvocation mi && mi.arguments().contains(child)) {
+                return isUnresolved(mi) ? null : argument(mi.resolveMethodBinding(), mi.arguments().indexOf(child));
+            }
+            if (p instanceof ClassInstanceCreation c && c.arguments().contains(child)) {
+                return isUnresolved(c) ? null : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child));
+            }
+            if (p instanceof ConstructorInvocation c && c.arguments().contains(child)) {
+                return isUnresolved(c) ? null : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child));
+            }
+            if (p instanceof SuperConstructorInvocation c && c.arguments().contains(child)) {
+                return isUnresolved(c) ? null : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child));
+            }
+            if (p instanceof Assignment a && a.getRightHandSide() == child) {
+                return destDecl(a.getLeftHandSide());
+            }
+            if (p instanceof VariableDeclarationFragment f && f.getInitializer() == child) {
+                IVariableBinding v = f.resolveBinding();
+                return v == null ? null : variableKey(v);
+            }
+            if (p instanceof ReturnStatement r && r.getExpression() == child) {
+                return returnDestination(r);
+            }
+            if (p instanceof EnhancedForStatement f && f.getExpression() == child) {
+                IVariableBinding v = f.getParameter().resolveBinding();
+                return v == null ? null : variableKey(v);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The parameter an argument is passed to: VarJ maps argument i to
+     * parameter i, if there is one.
+     *
+     * <p>A call through a raw type of a source class passes the argument to
+     * ExtendJ's erased copy of the parameter, and VarJ asks the copy whether
+     * it's useful: a parameterized type erased to a raw one never is (a type
+     * variable or an array still is). So such a call has no destination.
+     */
+    private String argument(IMethodBinding m, int i) {
+        if (m == null || i >= m.getParameterTypes().length) {
+            return null;
+        }
+        IMethodBinding decl = m.getMethodDeclaration();
+        // (JDT also calls the class of a static method called as C.m(...) raw; ExtendJ doesn't.)
+        if (m.getDeclaringClass().isRawType() && isFromSource(decl) && !Modifier.isStatic(m.getModifiers())) {
+            ITypeBinding declared = decl.getParameterTypes()[i];
+            if (declared.isParameterizedType()) {
+                return null;
+            }
+        }
+        ensureMethod(m);
+        return parameterKey(m, i);
+    }
+
+    /** A method's return node, if the return statement's nearest body is a method (not a constructor or initializer). */
+    private String returnDestination(ReturnStatement r) {
+        for (ASTNode p = r.getParent(); p != null; p = p.getParent()) {
+            if (p instanceof MethodDeclaration md) {
+                IMethodBinding m = md.resolveBinding();
+                if (m == null || md.isConstructor()) {
+                    return null;
+                }
+                ensureMethod(m);
+                return returnKey(m);
+            }
+            if (p instanceof Initializer || p instanceof LambdaExpression || p instanceof AbstractTypeDeclaration
+                    || p instanceof AnonymousClassDeclaration) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * VarJ's {@code destDecl} of an assignment's left side: the variable, or
+     * for an array access the first name of the access chain ({@code Dot}'s
+     * left side: {@code a.b[i] = x} assigns to {@code a}'s node).
+     */
+    private String destDecl(Expression lhs) {
+        if (lhs instanceof ArrayAccess a) {
+            return chainHead(a.getArray());
+        }
+        if (writesErasedField(lhs)) {
+            return null;
+        }
+        return varDecl(lhs);
+    }
+
+    /**
+     * Whether an assignment writes a source field through a raw type
+     * ({@code Amount result; result._unit = unit;}). As for a call through a
+     * raw type ({@link #argument}), ExtendJ's field is then the raw type's
+     * erased copy, and a parameterized type erased to a raw one is never
+     * useful: the assignment has no destination.
+     */
+    private boolean writesErasedField(Expression lhs) {
+        IBinding b;
+        if (lhs instanceof QualifiedName q) {
+            b = q.getName().resolveBinding();
+        } else if (lhs instanceof FieldAccess f) {
+            b = f.getName().resolveBinding();
+        } else {
+            return false;
+        }
+        if (!(b instanceof IVariableBinding f) || !f.isField() || f.getDeclaringClass() == null) {
+            return false;
+        }
+        IVariableBinding decl = f.getVariableDeclaration();
+        return f.getDeclaringClass().isRawType() && decl.getDeclaringClass().isFromSource()
+                && !Modifier.isStatic(f.getModifiers()) && decl.getType().isParameterizedType();
+    }
+
+    /** The first element of an access chain, as a variable node (ExtendJ's leftmost {@code Dot} operand). */
+    private String chainHead(Expression e) {
+        if (e instanceof ArrayAccess a) {
+            return chainHead(a.getArray());
+        }
+        if (e instanceof QualifiedName q) {
+            return chainHead(q.getQualifier());
+        }
+        if (e instanceof SimpleName n) {
+            return n.resolveBinding() instanceof IVariableBinding v ? variableKey(v) : null;
+        }
+        if (e instanceof FieldAccess f) {
+            return chainHead(f.getExpression());
+        }
+        if (e instanceof MethodInvocation mi) {
+            return mi.getExpression() == null ? null : chainHead(mi.getExpression());
+        }
+        if (e instanceof ParenthesizedExpression p) {
+            return varDecl(p.getExpression());
+        }
+        return null;
+    }
+
+    /** ExtendJ's {@code varDecl()}: the variable a name, field access or parenthesized one of them ends in. */
+    private String varDecl(Expression e) {
+        IBinding b = null;
+        if (e instanceof Name n) {
+            b = n.resolveBinding();
+        } else if (e instanceof FieldAccess f) {
+            b = f.getName().resolveBinding();
+        } else if (e instanceof SuperFieldAccess f) {
+            b = f.getName().resolveBinding();
+        } else if (e instanceof ParenthesizedExpression p) {
+            return varDecl(p.getExpression());
+        }
+        return b instanceof IVariableBinding v ? variableKey(v) : null;
+    }
+
+    // ---- what affects an expression's type: VarJ's nodesAffectingType() ----
+
+    private Set<String> nodesAffectingType(Expression e, Map<ASTNode, Set<String>> memo) {
+        if (e instanceof MethodInvocation mi && mi.getExpression() == null) {
+            // An unqualified call (ExtendJ's MethodAccess): the method, and the
+            // arguments' types if a generic method's return type depends on them.
+            IMethodBinding m = mi.resolveMethodBinding();
+            if (m == null || isUnresolved(mi)) {
+                return Set.of();
+            }
+            ensureMethod(m);
+            Set<String> nodes = new LinkedHashSet<>();
+            nodes.add(returnKey(m));
+            if (returnTypeDependsOnParam(m.getMethodDeclaration())) {
+                for (Object a : mi.arguments()) {
+                    nodes.addAll(nodesAffectingType((Expression) a, memo));
+                }
+            }
+            return nodes;
+        }
+        if (e instanceof ClassInstanceCreation c && c.getExpression() == null) {
+            return Set.of(); // ExtendJ's ClassInstanceExpr
+        }
+        if (e instanceof SimpleName n) {
+            if (n.isDeclaration() || !(n.resolveBinding() instanceof IVariableBinding v)) {
+                return Set.of();
+            }
+            String k = variableKey(v);
+            return k == null ? Set.of() : Set.of(k);
+        }
+        // Qualified accesses (ExtendJ's Dot chains) and every other expression:
+        // all the variables and methods accessed under it.
+        return accessed(e, memo);
+    }
+
+    /** VarJ's {@code accessedINodes}: every variable read and method called in the subtree. */
+    private Set<String> accessed(ASTNode root, Map<ASTNode, Set<String>> memo) {
+        Set<String> cached = memo.get(root);
+        if (cached != null) {
+            return cached;
+        }
+        Set<String> nodes = new LinkedHashSet<>();
+        root.accept(new ASTVisitor() {
+            @Override
+            public boolean visit(SimpleName n) {
+                if (!n.isDeclaration() && n.resolveBinding() instanceof IVariableBinding v) {
+                    String k = variableKey(v);
+                    if (k != null) {
+                        nodes.add(k);
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public boolean visit(MethodInvocation mi) {
+                if (!isUnresolved(mi)) {
+                    method(mi.resolveMethodBinding());
+                }
+                return true;
+            }
+
+            @Override
+            public boolean visit(SuperMethodInvocation mi) {
+                if (!isUnresolved(mi)) {
+                    method(mi.resolveMethodBinding());
+                }
+                return true;
+            }
+
+            private void method(IMethodBinding m) {
+                if (m != null) {
+                    ensureMethod(m);
+                    nodes.add(returnKey(m));
+                }
+            }
+        });
+        memo.put(root, nodes);
+        return nodes;
+    }
+
+    /**
+     * VarJ's {@code returnTypeDependsOnParam}: a generic method one of whose
+     * type parameters occurs in a parameter type and in the return type.
+     */
+    static boolean returnTypeDependsOnParam(IMethodBinding m) {
+        if (m.getParameterTypes().length == 0) {
+            return false;
+        }
+        for (ITypeBinding t : m.getTypeParameters()) {
+            boolean inParam = false;
+            for (ITypeBinding p : m.getParameterTypes()) {
+                if (mentions(p, t)) {
+                    inParam = true;
+                    break;
+                }
+            }
+            if (inParam && mentions(m.getReturnType(), t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** VarJ's {@code structurallyContains}: the type mentions the type variable anywhere. */
+    static boolean mentions(ITypeBinding type, ITypeBinding var) {
+        if (type == null) {
+            return false;
+        }
+        if (type.isTypeVariable() || type.isCapture()) {
+            return type.isEqualTo(var);
+        }
+        if (type.isArray()) {
+            return mentions(type.getElementType(), var);
+        }
+        if (type.isWildcardType()) {
+            return mentions(type.getBound(), var);
+        }
+        if (type.isParameterizedType()) {
+            for (ITypeBinding a : type.getTypeArguments()) {
+                if (mentions(a, var)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // ---- calls and field writes through a qualifier ----
+
+    /**
+     * A call {@code q.m(...)} to an instance method, where {@code q} is the
+     * access just before {@code m} in its chain: an edge from {@code q}'s node
+     * to each of {@code m}'s parameters. As in ExtendJ, only the last access of
+     * a chain has a qualifier ({@code a.m().n()}: {@code n}'s is {@code m}).
+     */
+    private void qualifiedCall(MethodInvocation mi) {
+        if (mi.getExpression() == null || !lastInChain(mi)) {
+            return;
+        }
+        IMethodBinding m = mi.resolveMethodBinding();
+        if (m == null || Modifier.isStatic(m.getModifiers()) || isUnresolved(mi)) {
+            return;
+        }
+        String q = referred(mi.getExpression());
+        if (q == null) {
+            return;
+        }
+        ensureMethod(m);
+        for (int i = 0; i < m.getParameterTypes().length; i++) {
+            graph.addEdge(q, parameterKey(m, i), Condition.FROM_USEFUL_TO_PROMOTABLE);
+        }
+    }
+
+    /** A write {@code q.f = ...} to an instance field: an edge from {@code q}'s node to {@code f}'s. */
+    private void qualifiedFieldWrite(Expression lhs) {
+        Expression qualifier;
+        IBinding b;
+        if (lhs instanceof QualifiedName q) {
+            qualifier = q.getQualifier();
+            b = q.getName().resolveBinding();
+        } else if (lhs instanceof FieldAccess f) {
+            qualifier = f.getExpression();
+            b = f.getName().resolveBinding();
+        } else {
+            return;
+        }
+        if (!(b instanceof IVariableBinding f) || !f.isField() || Modifier.isStatic(f.getModifiers())) {
+            return;
+        }
+        String q = referred(qualifier);
+        String target = variableKey(f);
+        if (q != null && target != null) {
+            graph.addEdge(q, target, Condition.FROM_USEFUL_TO_PROMOTABLE);
+        }
+    }
+
+    /** Whether a call ends its access chain (no {@code .x}, {@code .m()} or {@code [i]} follows it). */
+    private static boolean lastInChain(Expression e) {
+        ASTNode p = e.getParent();
+        return !(p instanceof MethodInvocation mi && mi.getExpression() == e)
+                && !(p instanceof FieldAccess f && f.getExpression() == e)
+                && !(p instanceof ArrayAccess a && a.getArray() == e)
+                && !(p instanceof ClassInstanceCreation c && c.getExpression() == e);
+    }
+
+    /** ExtendJ's {@code referredDecl()} of a qualifier: its last access's variable or method. */
+    private String referred(Expression q) {
+        if (q instanceof MethodInvocation mi) {
+            IMethodBinding m = mi.resolveMethodBinding();
+            if (m == null) {
+                return null;
+            }
+            ensureMethod(m);
+            return returnKey(m);
+        }
+        if (q instanceof SuperMethodInvocation mi) {
+            IMethodBinding m = mi.resolveMethodBinding();
+            if (m == null) {
+                return null;
+            }
+            ensureMethod(m);
+            return returnKey(m);
+        }
+        if (q instanceof ThisExpression) {
+            return null;
+        }
+        return varDecl(q);
+    }
+
+    // ---- overrides ----
+
+    /**
+     * The edges between related methods, once every source type is known
+     * (VarJ's {@code VirtualMethods.jrag}): each method's overridden methods
+     * (in its supertypes) and overriding methods (in the source types that are
+     * its subtypes, including local and anonymous classes).
+     * <ul>
+     * <li>a method's return to each overridden method's return, always;</li>
+     * <li>a parameter to the same parameter of each related method, always;</li>
+     * <li>from each related method (return and parameters) to the method, if
+     * both are useful and the method is in the sources (in VarJ, only source
+     * methods contribute these edges).</li>
+     * </ul>
+     * Methods found along the way (overridden methods in the class library)
+     * are added and get their own edges.
+     */
+    void finish() {
+        Deque<IMethodBinding> work = new ArrayDeque<>(methods.values());
+        while (!work.isEmpty()) {
+            IMethodBinding m = work.pop();
+            String key = returnKey(m);
+            if (!methodsDone.add(key)) {
+                continue;
+            }
+            List<IMethodBinding> overridden = overridden(m);
+            List<IMethodBinding> overriding = overriding(m);
+            Set<IMethodBinding> related = new LinkedHashSet<>(overridden);
+            related.addAll(overriding);
+            int n = m.getParameterTypes().length;
+            for (IMethodBinding o : overridden) {
+                graph.addEdge(key, returnKey(o), Condition.ALWAYS);
+            }
+            for (IMethodBinding r : related) {
+                if (returnKey(r).equals(key)) {
+                    continue;
+                }
+                ensureMethod(r);
+                if (!methodsDone.contains(returnKey(r))) {
+                    work.push(r.getMethodDeclaration());
+                }
+                boolean contributes = isFromSource(m);
+                if (contributes) {
+                    graph.addEdge(returnKey(r), key, Condition.BOTH_USEFUL);
+                }
+                for (int i = 0; i < n && i < r.getParameterTypes().length; i++) {
+                    graph.addEdge(parameterKey(m, i), parameterKey(r, i), Condition.ALWAYS);
+                    if (contributes) {
+                        graph.addEdge(parameterKey(r, i), parameterKey(m, i), Condition.BOTH_USEFUL);
+                    }
+                }
+            }
+            for (IMethodBinding added : new ArrayList<>(methods.values())) {
+                if (!methodsDone.contains(returnKey(added))) {
+                    work.push(added);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether a overrides b, or hides it: VarJ finds related methods by
+     * signature, so a static method is related to the static methods it hides.
+     */
+    private static boolean overridesOrHides(IMethodBinding a, IMethodBinding b) {
+        if (Modifier.isStatic(a.getModifiers()) || Modifier.isStatic(b.getModifiers())) {
+            return Modifier.isStatic(a.getModifiers()) && Modifier.isStatic(b.getModifiers())
+                    && !Modifier.isPrivate(b.getModifiers()) && a.isSubsignature(b);
+        }
+        return a.overrides(b);
+    }
+
+    /** The methods m overrides or hides, in all its supertypes (VarJ's {@code overriddenMethods}). */
+    private static List<IMethodBinding> overridden(IMethodBinding m) {
+        List<IMethodBinding> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        Deque<ITypeBinding> types = new ArrayDeque<>();
+        supertypes(m.getDeclaringClass(), types);
+        while (!types.isEmpty()) {
+            ITypeBinding t = types.pop();
+            if (!seen.add(t.getKey())) {
+                continue;
+            }
+            for (IMethodBinding om : t.getDeclaredMethods()) {
+                if (overridesOrHides(m, om)) {
+                    IMethodBinding d = om.getMethodDeclaration();
+                    if (out.stream().noneMatch(x -> x.isEqualTo(d))) {
+                        out.add(d);
+                    }
+                }
+            }
+            supertypes(t, types);
+        }
+        return out;
+    }
+
+    private static void supertypes(ITypeBinding t, Deque<ITypeBinding> out) {
+        if (t.getSuperclass() != null) {
+            out.add(t.getSuperclass());
+        }
+        for (ITypeBinding i : t.getInterfaces()) {
+            out.add(i);
+        }
+    }
+
+    /** The methods in source subtypes of m's class that override m (VarJ's {@code overridingMethods}). */
+    private List<IMethodBinding> overriding(IMethodBinding m) {
+        List<IMethodBinding> out = new ArrayList<>();
+        ITypeBinding host = m.getDeclaringClass().getErasure();
+        for (ITypeBinding t : sourceTypes) {
+            if (t.isEqualTo(host) || !isSubtype(t, host)) {
+                continue;
+            }
+            for (IMethodBinding lm : t.getDeclaredMethods()) {
+                if (overridesOrHides(lm, m)) {
+                    out.add(lm.getMethodDeclaration());
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean isSubtype(ITypeBinding t, ITypeBinding superType) {
+        Deque<ITypeBinding> types = new ArrayDeque<>();
+        types.add(t);
+        Set<String> seen = new HashSet<>();
+        while (!types.isEmpty()) {
+            ITypeBinding x = types.pop().getErasure();
+            if (!seen.add(x.getKey())) {
+                continue;
+            }
+            if (x.isEqualTo(superType)) {
+                return true;
+            }
+            supertypes(x, types);
+        }
+        return false;
+    }
+}
