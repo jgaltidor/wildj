@@ -11,27 +11,6 @@
 JScience	org.jscience.mathematics.function.Function#compose(org.jscience.mathematics.function.Function)#return	fixed	rewritable	Line 278 has two calls named compose; ExtendJ resolves only super.compose(that), but the oracle names unresolved calls by line and name, so the test treats both as unresolved and super.compose(that)'s return isn't put in the conditional's branch set. Without the oracle's unresolved calls, wildj also keeps it fixed.
 JScience	org.jscience.mathematics.function.Polynomial#compose(org.jscience.mathematics.function.Function)#return	fixed	rewritable	Line 278 has two calls named compose; ExtendJ resolves only super.compose(that), but the oracle names unresolved calls by line and name, so the test treats both as unresolved and super.compose(that)'s return isn't put in the conditional's branch set. Without the oracle's unresolved calls, wildj also keeps it fixed.
 #
-# With --bodies, wildj gives edgeColl2Relation's parameter arcs a use-site wildcard
-# (the enhanced for difference in candidates-differences.tsv), so arcs is useful and
-# its value flows to the loop variable arc (both ends useful), which flows to
-# Relation.add's type-variable parameter and can't change. In VarJ arcs is useless,
-# so the edge isn't in its graph. VarJ's new type for arcs is its old one, so no
-# edit is lost.
-JPaul:bodies	jpaul.Graphs.ArcBasedDiGraph#edgeColl2Relation(java.util.Collection)#param0	rewritable	fixed	arcs flows to the loop variable arc, which can't change; VarJ's arcs is useless (enhanced for difference)
-#
 # Edits: library <TAB> edit <TAB> VarJ's edit (file|line|old|new) <TAB> wildj's
 # edit <TAB> why. The test drops VarJ's edit and adds wildj's before comparing;
 # either may be empty.
-#
-# With --bodies, the enhanced for difference in candidates-differences.tsv gives
-# eight parameters of ConstraintSystem a more general type than VarJ's (which is
-# the declared type, so VarJ makes no edit). The rewritten JPaul compiles with no
-# errors (CompileCheckTest).
-JPaul:bodies	edit		jpaul/Constraints/ConstraintSystem.java|126|Collection<Constraint<V, Info>>|Collection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
-JPaul:bodies	edit		jpaul/Constraints/ConstraintSystem.java|176|Collection<Constraint<V, Info>>|Collection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
-JPaul:bodies	edit		jpaul/Constraints/ConstraintSystem.java|229|Collection<Constraint<V, Info>>|Collection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
-JPaul:bodies	edit		jpaul/Constraints/ConstraintSystem.java|292|Collection<Constraint<V, Info>>|Collection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
-JPaul:bodies	edit		jpaul/Constraints/ConstraintSystem.java|324|Collection<Constraint<V, Info>>|Collection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
-JPaul:bodies	edit		jpaul/Constraints/ConstraintSystem.java|335|Collection<Constraint<V, Info>>|Collection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
-JPaul:bodies	edit		jpaul/Constraints/ConstraintSystem.java|416|Collection<Constraint<V, Info>>|Collection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
-JPaul:bodies	edit		jpaul/Constraints/ConstraintSystem.java|494|Collection<Constraint<V, Info>>|Collection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection

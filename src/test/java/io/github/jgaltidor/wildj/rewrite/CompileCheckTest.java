@@ -55,15 +55,15 @@ class CompileCheckTest {
     Path tmp;
 
     @ParameterizedTest
-    @ValueSource(strings = {"arraycapture", "bridge", "conditional", "nestedprivate", "overload", "overloadrule",
-            "parens", "primitive", "scopes", "shareddecl", "varargs"})
+    @ValueSource(strings = {"arraycapture", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
+            "overloadrule", "parens", "primitive", "scopes", "shareddecl", "varargs"})
     void knownIssuesCompileAfterRewriting(String input) throws Exception {
         knownIssue(input, false);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"arraycapture", "bridge", "conditional", "nestedprivate", "overload", "overloadrule",
-            "parens", "primitive", "scopes", "shareddecl", "varargs"})
+    @ValueSource(strings = {"arraycapture", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
+            "overloadrule", "parens", "primitive", "scopes", "shareddecl", "varargs"})
     void knownIssuesCompileAfterRewritingWithBodies(String input) throws Exception {
         knownIssue(input, true);
     }
