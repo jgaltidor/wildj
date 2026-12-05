@@ -101,6 +101,37 @@ The fix went into VarJ (unsafe rewrite 6 in `varj/docs/known-unsafe-rewrites.md`
 
 **Do:** when wildj and VarJ differ, don't assume VarJ is right. Reduce the difference to the smallest program, compile both tools' rewrites of it with javac, and fix whichever tool is wrong. Fix VarJ in its own terms (CLAUDE.md, "Private: keep it out of VarJ"), then move the pin as its own commit.
 
+### An oracle must be deterministic: check it by running it twice (Phase 4b)
+
+VarJ's influence graph for JScience changed between runs. A call on a type variable whose bound inherits one abstract method from two interfaces (`Field<F>` gets `times` from `Ring` and `GroupMultiplicative`) resolves to whichever ExtendJ's `TypeVariable.memberMethods` lists first, and that's a `HashSet` of `MethodDecl`s, ordered by identity hash codes. So the edges from 31 calls depended on the run. It looked stable for a while because identity hash codes repeat when a program does exactly the same work; changing the generator changed them.
+
+The first fix did nothing: VarJ's `AnalysisSettings.compile()` already runs the whole analysis (`evaluateInPhases`), so setting the calls' `decl()` afterwards came too late. `VarjFlows` now repeats `compile()` without its last step, fixes the calls, and then runs the analysis.
+
+**Do:** generate an oracle twice and `diff` the results before trusting it, and after any change to the generator. When you patch a reference tool's state, check that the patch changes its output.
+
+### Emulate the reference's failures in the test, don't port them (Phase 4b)
+
+ExtendJ fails to resolve 63 calls in the five libraries that JDT and javac resolve, mostly between generic overloads. VarJ's graph has no edges through them, and 4c's unresolved-calls rule keeps what flows into them from changing. Porting that failure into wildj would be wrong. The oracle lists the calls, and the test passes them to `JdtAnalyzer.candidates`, which then treats them as ExtendJ does. That way the rest of the graph can still be compared exactly.
+
+**Do:** when the reference fails on input that the new tool handles, make the failure an input to the comparison (a list in the oracle), not a rule.
+
+### ExtendJ's raw types are erased copies (Phase 4b)
+
+In ExtendJ, a member reached through a raw type is the raw type's erased copy, and VarJ asks the copy, not the source member, whether it's useful. A parameterized type erased to a raw one never is. So:
+- an argument passed through a raw receiver (`Amount that; that.to(u)`) has no destination if the parameter's declared type is parameterized;
+- the same holds for a field written through a raw receiver;
+- a source node whose type is raw never "may promote a wildcard".
+
+A type variable or an array still counts. JDT also calls the class of a static call `C.m(...)` raw when C is generic; ExtendJ doesn't, so the rule applies only to instance members.
+
+**Do:** when a whole class of edges differs, look at how the reference represents the types involved before looking at the rules.
+
+### Override edges: what counts as a source type (Phase 4b)
+
+VarJ relates methods by signature among all source types: enums and enum constant bodies included, and static methods to the static methods they hide. Only source methods contribute the edges back from overridden methods, not class-library methods. Each of these was a separate group of differences (Guava's enums alone gave 60 missing edges).
+
+**Do:** start from the smallest library that differs (JPaul here, then Trove) and fix one class of differences at a time. Most fixes made the larger libraries match too.
+
 ### Run the libraries the way the harness does (Phase 1)
 
 Pointing wildj at a library's whole directory pulls in its test code, which needs JUnit, and gives thousands of compile errors (4,392 for Apache Collections). With the harness's sources and classpath (`varj/experiments/libraries.json`), four libraries have none and Apache has 6.
@@ -113,7 +144,10 @@ Pointing wildj at a library's whole directory pulls in its test code, which need
 |---|---|
 | Line numbers in local variable IDs after escaped Unicode line separators (`\u0085`, `\u2028`, `\u2029`). | ExtendJ's scanner counts them as line breaks; the JLS (3.4) counts only CR and LF, as JDT does. Guava's `CharMatcher.java` has six, so VarJ's two local IDs after them are 6 lines too high. |
 
-Add a row whenever wildj deliberately departs from VarJ. The ones that show up in the cross-checks are also in `src/test/resources/oracle/candidates-differences.tsv`, where the tests apply them.
+| Which inherited abstract method a call resolves to, when an abstract class inherits the same method from a superclass and an interface. | ExtendJ takes the first it finds; JDT may take another. Guava's `forward.next()` on an `UnmodifiableListIterator` is `Iterator.next` in VarJ and `ListIterator.next` in wildj. Both are correct. |
+| Calls ExtendJ can't resolve. | JDT and javac resolve them. The influence cross-check emulates ExtendJ's failures (see above); 4c will decide what wildj does with them. |
+
+Add a row whenever wildj deliberately departs from VarJ. The ones that show up in the cross-checks are also in `src/test/resources/oracle/candidates-differences.tsv` and `flows-differences.tsv`, where the tests apply them. `flows-differences.tsv` also records one difference not yet explained: an edge in JScience from `Amount.to`'s return to its own parameter. No source expression or qualified call produces it in VarJ, and it changes no reach count.
 
 ## The command line (Phase 1)
 

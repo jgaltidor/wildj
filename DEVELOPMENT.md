@@ -33,13 +33,14 @@ Later phases add the bnd plugin for OSGi manifests (roadmap, "Decisions (Repo 2)
 |---|---|
 | `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest`, `Analyzer`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`. |
 | `.../wildj/variance/` | Independent of JDT: the variance-expression model (`VExpr`: values, `DVar`, `Transform`, `Join`, `Meet`; `Bound`) and the worklist `Solver`. |
-| `.../wildj/rewrite/` | Independent of JDT: `Declaration` (a declaration with a parameterized type, with VarJ's ID) and `TypeTemplate` (its type, and how to write it generalized). |
-| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations and builds their templates). |
+| `.../wildj/rewrite/` | Independent of JDT: `Declaration` (a declaration with a parameterized type, with VarJ's ID and its influence node) and `TypeTemplate` (its type, and how to write it generalized). |
+| `.../wildj/influence/` | Independent of JDT: `InfluenceGraph` (the nodes, the edges with the condition under which each holds, usefulness, and reachability once the variances are solved). |
+| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations and builds their templates), `InfluenceEdges` (builds the influence graph). |
 | `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand` and `VarianceCommand`. |
 | `src/test/java/` | JUnit tests, one package per main package. |
 | `src/test/resources/inputs/` | Test inputs: `demo/` (small examples), `spike/` (signature shapes for the cross-check). |
-| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds) and `varj-variances/` (variances) (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
-| `scripts/` | `varj-bounds.py` and `varj-variances.sh` regenerate those oracles from VarJ. |
+| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds), `varj-variances/` (variances) and `varj-flows/` (influence graphs), and the explained differences, `candidates-differences.tsv` and `flows-differences.tsv` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
+| `scripts/` | `varj-bounds.py`, `varj-variances.sh` and `varj-flows.sh` (with `varj-flows/VarjFlows.java`) regenerate those oracles from VarJ. |
 | `varj/` | VarJ as a git submodule, pinned to `v1.0.0`: its results, inputs, harness and `analyzed_libs/`. |
 | `docs/` | The roadmap and the lessons learned. |
 
@@ -54,7 +55,7 @@ The pipeline, and where each stage stands:
 | 1. Parse | Parse the sources with bindings against a classpath and a class library. | Done (`JdtAnalyzer`, `ClassLibrary`). |
 | 2. Constraint generation | Turn each occurrence of a type parameter into a bound on its variance. | Signature rules done (`SignatureBounds`, Phase 2); method bodies in Phase 5. |
 | 3. Solving | Compute the variances: the greatest solution of the bounds. | Done (`ConstraintSystem`, `Solver`, Phase 3). |
-| 4. Influence analysis | Find the declarations whose types can change together, so rewritten code still compiles. | Phase 4b, with the safety rules in 4c. |
+| 4. Influence analysis | Find the declarations whose types can change together, so rewritten code still compiles. | The graph and reachability done (`InfluenceEdges`, `InfluenceGraph`, Phase 4b); the safety rules in 4c. |
 | 5. Rewriting | Turn the solution into edits, and apply them. | Applying edits done (`cli/`); the new types done (`Declarations`, `TypeTemplate`, Phase 4a); the edits in 4c. |
 
 ### Variances and their operators
@@ -185,6 +186,35 @@ Only the outermost type arguments change: `List<List<T>>` can become `List<? ext
 
 These are candidates. Which declarations may actually change needs the influence analysis (4b) and the safety rules (4c). `JdtAnalyzer.candidates` returns the declarations, the solution, and the type parameters declared in the sources. It builds the constraints in `acceptBinding` rather than `acceptAST`, because a type's bounds depend on the private-use scan of its compilation unit, and only `acceptBinding` comes after every unit. It requests `java.lang.Object` so that callback always runs.
 
+### The influence graph (Phase 4b)
+
+Changing one declaration's type can force others to change: if `List<String> a` becomes `List<? extends String> a`, then `List<String> b = a` no longer compiles. VarJ's influence analysis (`InfluenceAnalysis.jrag`, `Reachability.jrag`, `VirtualMethods.jrag`) links the declarations whose types depend on each other; 4c will allow a rewrite only if every declaration it reaches can change too. wildj builds the same graph: `InfluenceEdges` reads JDT's AST inside the callbacks, and `InfluenceGraph`, without JDT, evaluates it once the variances are solved.
+
+**Nodes** are VarJ's influence nodes: method returns, parameters, fields and local variables (including enhanced `for` variables), from the sources and from the class library. Catch parameters and enum constants aren't nodes. Each node keeps what usefulness needs: whether it's from source, whether its type is an array, a type variable, parameterized or raw, and its type arguments as (`DVar`, written variance) pairs.
+
+**Usefulness** (`InfluenceGraph.isUseful`, VarJ's `isUseful` and `mayPromoteWildcard`): a node is useful if a rewrite could flow through it.
+- A source node *may promote a wildcard* if some type argument, other than `?`, has an inferred use-site variance (`DVar ⊔ written`) strictly above the one written. A raw type never may.
+- A class-library node may if some parameter of its generic type isn't invariant (never for an array).
+- Fields and locals are useful if they may promote a wildcard. Returns and parameters whose type involves a generic type are useful unless the type is parameterized (not raw, not an array) and may not promote.
+
+**Edges** X → Y mean "if X changes, Y must be checked". Each edge carries the condition under which it counts (`Condition`):
+
+| Source of the edge | Edges | Condition |
+|---|---|---|
+| An expression e whose value flows to a destination D | X → D for each node X affecting e's type | both useful |
+| A method that overrides another, or a parameter of one | to the overridden method or parameter | always |
+| A source method or parameter | from each method or parameter it overrides, or that overrides it in a source subtype | both useful |
+| `q.m(...)` on an instance method, m last in its chain | Q → each parameter of m | Q useful, the parameter may promote |
+| `q.f = ...` on an instance field | Q → F | Q useful, F may promote |
+
+The destination of an expression is the nearest enclosing call argument (argument i goes to parameter i), assignment right side (to the variable, or to the head of the chain for an array element), variable initializer, `return` or enhanced `for` expression. The nodes affecting an expression's type are, for an unqualified call, the method (and the arguments' nodes if a generic method's return type depends on them), none for `new`, and otherwise every variable and method accessed anywhere under the expression, as in ExtendJ's `Dot` chains. Methods are related by overriding, and static methods by hiding, as VarJ finds them by signature (`InfluenceEdges.finish`, after every unit).
+
+Some cases follow from ExtendJ's model of raw types: a call or field write through a raw type of a source class goes to the erased member, so an argument or assigned value whose declared target type is parameterized has no destination.
+
+`InfluenceGraph.evaluate` keeps the edges whose conditions hold and computes, for each node, the nodes it reaches (Tarjan's algorithm, iterative; one closure per strongly connected component, as VarJ's `Reachability.jrag`). `Declaration.node` links each 4a declaration to its node.
+
+`JdtAnalyzer.candidates` can also take calls to treat as unresolved: ExtendJ fails to resolve some calls JDT resolves, and VarJ's graph has no edges through them. Only the cross-check uses this.
+
 ### The rule style
 
 Following `varj/docs/jastadd-lessons.md` ("What JastAdd made easy, and what it didn't"), each rule is a pure function of JDT bindings: `varExpr`, `contains` and the per-member bounds take bindings and return values, with no caching or state. Facts that need a scan of the code (`PrivateThisUses`) are computed once and passed in. Caching and evaluation order belong to `ConstraintSystem` and `Solver`, outside the rules.
@@ -223,17 +253,28 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `api.VarianceTest` | The lattice operators, against VarJ's tables. |
 | `variance.SolverTest` | The solver: meets of bounds, dependencies between types, self-reference, mutual recursion, wildcards, missing variables. |
 | `rewrite.CandidatesOracleTest` | Phase 4a on the paper's libraries, against VarJ's reference runs (`sig.details.txt`, with `JDK7_RT`): the variance of every type parameter declared in each library, the declarations with parameterized types (VarJ's IDs) and their declared types (10,293), and the new type of every declaration VarJ marks rewritable (7,118). Explained differences are in `oracle/candidates-differences.tsv`. |
+| `influence.InfluenceOracleTest` | Phase 4b on the paper's libraries, against VarJ's influence graphs (`oracle/varj-flows/`, with `JDK7_RT`): for each declaration with a parameterized type, whether it's useful and how many nodes it reaches, and the edges of every node reachable from them (about 15,800 edges). Explained differences are in `oracle/flows-differences.tsv`. |
 | `cli.VarianceOracleTest` | `wildj variance` prints exactly what `varj variance` prints, on VarJ's `unittests/Lists.java`, `inputs/spike/`, and every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; with `JDK7_RT`). |
 
 Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Run one class with `./gradlew test --tests '*SignatureBoundsTest'`.
 
 ## Cross-checking with VarJ
 
-On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, and the declarations with their new types. Phase 6 will cover whole runs through VarJ's experiment harness.
+On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, the declarations with their new types, and the influence graph. Phase 6 will cover whole runs through VarJ's experiment harness.
 
 **Variances.** `wildj variance` prints VarJ's format, so its output can be compared with `varj variance`'s using `diff`. `scripts/varj-variances.sh RT_JAR TYPES_FILE OUT [SOURCE...]` writes VarJ's output for the types listed in a file. Its header shows how to list every class in a jar's `java.*` packages, as the JDK 7 oracle does. On JDK 8's `rt.jar` too (3,102 classes, `--source 8`), the two outputs are identical; that check isn't in the tests, since CI has only JDK 7's jar.
 
 **Declarations and new types.** VarJ's reference runs (`varj/experiments/baseline-extendj/<library>/sig.details.txt`) list, for each library, every type parameter's variance and every declaration with a parameterized type: its ID, whether it's rewritable, its declared type and its new type. `CandidatesOracleTest` compares wildj with them, using the sources and classpaths from `varj/experiments/libraries.json`; the reference runs are in the submodule, so this needs no VarJ build. wildj's lines go to `build/candidates/<library>/`, next to VarJ's, so `diff build/candidates/Apache/varj-decls.txt build/candidates/Apache/decls.txt` shows any difference. When a difference is explained, add it to `src/test/resources/oracle/candidates-differences.tsv` with the reason, as VarJ does in `baseline-differences.json`.
+
+**The influence graph.** VarJ doesn't print its graph, so `scripts/varj-flows.sh RT_JAR LIBRARY OUT` runs a small program against VarJ's jars (`scripts/varj-flows/VarjFlows.java`, in ExtendJ's package because `InfluenceNode` is package-private; build VarJ first) with the library's sources and classpath from `libraries.json`. It writes a `node` line per declaration with a parameterized type (useful or not, and the number of nodes it reaches), an `edge` line per edge of each node reachable from them (class-library nodes marked `binary:`), and two kinds of call:
+- `unresolved`: calls ExtendJ can't resolve. JDT resolves them, so the test tells wildj to treat them as unresolved too (`JdtAnalyzer.candidates`'s second argument).
+- `ambiguous`: calls on a type variable whose bound inherits the same abstract method from two interfaces (JScience's `Field<F>` gets `times` from `Ring` and `GroupMultiplicative`). ExtendJ picks one through a `HashSet` ordered by identity hash codes, so VarJ's graph changed from run to run. VarjFlows fixes each such call to the first candidate in the bounds' declaration order (the one JDT picks) before running the analysis.
+
+`InfluenceOracleTest` writes wildj's lines to `build/influence/<library>/`, next to VarJ's; diff edge lists with `uniq -c`, since an edge can be listed once per contribution.
+
+```bash
+for l in JScience Apache Guava Trove JPaul; do scripts/varj-flows.sh "$JDK7_RT" $l src/test/resources/oracle/varj-flows/$l.txt; done
+```
 
 **Bounds.** The oracles are VarJ's own log. `varj variance -v 3` logs every bound it computes, and `scripts/varj-bounds.py` keeps the lines for some types, sorted:
 

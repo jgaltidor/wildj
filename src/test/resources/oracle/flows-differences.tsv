@@ -1,0 +1,9 @@
+# Explained differences between wildj's influence graph and VarJ's
+# (oracle/varj-flows/), for InfluenceOracleTest. Each line: library <TAB>
+# VarJ's text <TAB> wildj's text <TAB> why (\t in a text stands for a tab). The
+# test replaces VarJ's text with wildj's in the oracle's lines before
+# comparing; a line left empty is dropped.
+Guava	#local:newComponents@614	#local:newComponents@608	ExtendJ counts escaped Unicode line separators in CharMatcher.java as line breaks; JDT, like the JLS, doesn't (also in candidates-differences.tsv).
+Guava	#local:newComponents@644	#local:newComponents@638	The same.
+Guava	edge\tbinary:java.util.Iterator#next()#return\tcom.google.common.collect.ImmutableList.ReverseImmutableList.#Anonymous#previous()#return	edge\tbinary:java.util.ListIterator#next()#return\tcom.google.common.collect.ImmutableList.ReverseImmutableList.#Anonymous#previous()#return	forward.next() on an UnmodifiableListIterator, an abstract class that inherits the abstract next() from both Iterator (through UnmodifiableIterator) and ListIterator: ExtendJ takes the first it finds, Iterator's; JDT takes ListIterator's. Both are correct.
+JScience	edge\torg.jscience.physics.amount.Amount#to(javax.measure.unit.Unit)#return\torg.jscience.physics.amount.Amount#to(javax.measure.unit.Unit)#param0		Not explained yet: no source expression or qualified call gives this edge in VarJ (checked with probes in VarjFlows). It changes no reach count.
