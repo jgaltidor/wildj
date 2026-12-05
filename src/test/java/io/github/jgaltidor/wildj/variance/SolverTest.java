@@ -45,7 +45,7 @@ class SolverTest {
         Map<DVar, List<VExpr>> bounds = new LinkedHashMap<>();
         bounds.put(RLIST, List.of(COVARIANT, in(ITER, INVARIANT, COVARIANT)));
         bounds.put(ITER, List.of(COVARIANT));
-        Map<DVar, Variance> solution = Solver.solve(bounds);
+        Map<VExpr.Var, Variance> solution = Solver.solve(bounds);
         assertEquals(Variance.COVARIANT, solution.get(RLIST));
         assertEquals(Variance.COVARIANT, solution.get(ITER));
     }
@@ -74,7 +74,7 @@ class SolverTest {
         Map<DVar, List<VExpr>> bounds = new LinkedHashMap<>();
         bounds.put(A, List.of(in(B, INVARIANT, COVARIANT)));
         bounds.put(B, List.of(COVARIANT, new Transform(CONTRAVARIANT, in(A, INVARIANT, COVARIANT))));
-        Map<DVar, Variance> solution = Solver.solve(bounds);
+        Map<VExpr.Var, Variance> solution = Solver.solve(bounds);
         assertEquals(Variance.INVARIANT, solution.get(B));
         assertEquals(Variance.INVARIANT, solution.get(A));
     }
@@ -86,7 +86,7 @@ class SolverTest {
         Map<DVar, List<VExpr>> bounds = new LinkedHashMap<>();
         bounds.put(A, List.of(new Transform(CONTRAVARIANT, in(sink, CONTRAVARIANT, COVARIANT))));
         bounds.put(sink, List.of(COVARIANT, new Transform(CONTRAVARIANT, COVARIANT)));
-        Map<DVar, Variance> solution = Solver.solve(bounds);
+        Map<VExpr.Var, Variance> solution = Solver.solve(bounds);
         assertEquals(Variance.INVARIANT, solution.get(sink));
         assertEquals(Variance.COVARIANT, solution.get(A));
     }

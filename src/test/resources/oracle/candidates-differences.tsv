@@ -1,8 +1,9 @@
 # Explained differences between wildj's candidates and VarJ's reference runs
-# (varj/experiments/baseline-extendj/*/sig.details.txt), for CandidatesOracleTest.
-# Each line: library <TAB> VarJ's text <TAB> wildj's text <TAB> why (\t in a text
-# stands for a tab). The test replaces VarJ's text with wildj's in the oracle's
-# lines before comparing.
+# (varj/experiments/baseline-extendj/*/sig.details.txt and bodies.details.txt),
+# for CandidatesOracleTest. Each line: library <TAB> VarJ's text <TAB> wildj's
+# text <TAB> why (\t in a text stands for a tab). A line for "library:bodies"
+# applies only with --bodies. The test replaces VarJ's text with wildj's in the
+# oracle's lines before comparing.
 #
 # CharMatcher.java has six escaped Unicode line separators in literals
 # (\u0085,  ,  : three on line 50, two on 121, one on 195). ExtendJ's
@@ -10,3 +11,20 @@
 # too high; the JLS counts only CR and LF (3.4), as JDT does.
 Guava	CharMatcher.And#and(com.google.common.base.CharMatcher)#local:newComponents@614	CharMatcher.And#and(com.google.common.base.CharMatcher)#local:newComponents@608	ExtendJ counts \u0085,  ,   escapes as line breaks
 Guava	CharMatcher.Or#or(com.google.common.base.CharMatcher)#local:newComponents@644	CharMatcher.Or#or(com.google.common.base.CharMatcher)#local:newComponents@638	ExtendJ counts \u0085,  ,   escapes as line breaks
+#
+# With --bodies, an enhanced for over a parameter (for (Constraint<V, Info> c : cs))
+# bounds the parameter's use-site variables only by the iterator() call. VarJ also
+# counts the loop variable as the parameter's destination and compares its type
+# with the parameter's (Constraint with Collection), which keeps the parameter's
+# type arguments as written. The loop variable receives an element, not the
+# collection: an element of Collection<? extends E> is an E. The rewritten JPaul
+# compiles with no errors.
+JPaul:bodies	jpaul.Constraints.ConstraintSystem#buildSolverStructs(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<Constraint<V, Info>>	jpaul.Constraints.ConstraintSystem#buildSolverStructs(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
+JPaul:bodies	jpaul.Constraints.ConstraintSystem#dependencies(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<Constraint<V, Info>>	jpaul.Constraints.ConstraintSystem#dependencies(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
+JPaul:bodies	jpaul.Constraints.ConstraintSystem#eliminateEmpty(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<Constraint<V, Info>>	jpaul.Constraints.ConstraintSystem#eliminateEmpty(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
+JPaul:bodies	jpaul.Constraints.ConstraintSystem#fillInSD(java.util.Collection,jpaul.DataStructs.Relation,jpaul.DataStructs.Relation,jpaul.DataStructs.NonIterableSet)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<Constraint<V, Info>>	jpaul.Constraints.ConstraintSystem#fillInSD(java.util.Collection,jpaul.DataStructs.Relation,jpaul.DataStructs.Relation,jpaul.DataStructs.NonIterableSet)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
+JPaul:bodies	jpaul.Constraints.ConstraintSystem#findAllVars(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<Constraint<V, Info>>	jpaul.Constraints.ConstraintSystem#findAllVars(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
+JPaul:bodies	jpaul.Constraints.ConstraintSystem#unifyMutuallySmaller(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<Constraint<V, Info>>	jpaul.Constraints.ConstraintSystem#unifyMutuallySmaller(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
+JPaul:bodies	jpaul.Constraints.ConstraintSystem#unifySingleLt(java.util.Collection,@primitive.boolean)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<Constraint<V, Info>>	jpaul.Constraints.ConstraintSystem#unifySingleLt(java.util.Collection,@primitive.boolean)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
+JPaul:bodies	jpaul.Constraints.ConstraintSystem#updateConstraints(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<Constraint<V, Info>>	jpaul.Constraints.ConstraintSystem#updateConstraints(java.util.Collection)#param0\trewritable\tCollection<Constraint<V, Info>>\tCollection<? extends Constraint<V, Info>>	the loop variable of an enhanced for isn't a destination of the collection
+JPaul:bodies	jpaul.Graphs.ArcBasedDiGraph#edgeColl2Relation(java.util.Collection)#param0\trewritable\tCollection<Pair<Vertex, Vertex>>\tCollection<Pair<Vertex, Vertex>>	jpaul.Graphs.ArcBasedDiGraph#edgeColl2Relation(java.util.Collection)#param0\trewritable\tCollection<Pair<Vertex, Vertex>>\tCollection<? extends Pair<Vertex, Vertex>>	the loop variable of an enhanced for isn't a destination of the collection

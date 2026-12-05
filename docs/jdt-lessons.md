@@ -132,6 +132,14 @@ VarJ relates methods by signature among all source types: enums and enum constan
 
 **Do:** start from the smallest library that differs (JPaul here, then Trove) and fix one class of differences at a time. Most fixes made the larger libraries match too.
 
+### The body analysis matched on the first run; JPaul found the one gap (Phase 5a)
+
+Porting `AnalyzeMethodBody.jrag` reused what Phase 4 built: destinations come from `InfluenceEdges.destination` (with raw receivers resolved to the declared member, as VarJ's `sourceDecl()` does), and related methods from its override search. Four libraries matched VarJ's `--bodies` reference on the first run. JPaul's 9 differences were one rule: VarJ treats the collection in an enhanced `for` as flowing to the loop variable, as well as calling `iterator()`.
+
+**Do:** when a rule has several parts in the reference (VarJ's `VarAccess` and `EnhancedForStmt` both contribute uses for the same name), check whether they add up rather than replace each other. And keep the smallest library for last when four match: it's the one with the odd cases.
+
+There's no JDT binding for the `iterator()` an enhanced `for` calls: look it up in the expression's type and its supertypes.
+
 ### Run the libraries the way the harness does (Phase 1)
 
 Pointing wildj at a library's whole directory pulls in its test code, which needs JUnit, and gives thousands of compile errors (4,392 for Apache Collections). With the harness's sources and classpath (`varj/experiments/libraries.json`), four libraries have none and Apache has 6.
@@ -145,6 +153,8 @@ Pointing wildj at a library's whole directory pulls in its test code, which need
 | Line numbers in local variable IDs after escaped Unicode line separators (`\u0085`, `\u2028`, `\u2029`). | ExtendJ's scanner counts them as line breaks; the JLS (3.4) counts only CR and LF, as JDT does. Guava's `CharMatcher.java` has six, so VarJ's two local IDs after them are 6 lines too high. |
 
 | Which inherited abstract method a call resolves to, when an abstract class inherits the same method from a superclass and an interface. | ExtendJ takes the first it finds; JDT may take another. Guava's `forward.next()` on an `UnmodifiableListIterator` is `Iterator.next` in VarJ and `ListIterator.next` in wildj. Both are correct. |
+| An enhanced `for` over a parameter (`--bodies`). | wildj bounds the parameter's use-site variables only by the `iterator()` call; VarJ also compares the loop variable's type with the parameter's, keeping 9 JPaul parameters from getting a wildcard. The rewritten code compiles. |
+| A parenthesized parameter used as a qualifier, `(p).m()` (`--bodies`). | wildj counts it as `p.m()`; VarJ misses the use, so nothing bounds the parameter's use-site variable by m (VarJ's unsafe rewrite 9, fixed in VarJ PR #32). No library has one. |
 | Calls ExtendJ can't resolve. | JDT and javac resolve them. The influence cross-check emulates ExtendJ's failures (see above); wildj keeps what flows into a call it can't resolve from changing, as VarJ does; JDT resolves those 63, so wildj may rewrite around them. |
 
 Add a row whenever wildj deliberately departs from VarJ. The ones that show up in the cross-checks are also in `src/test/resources/oracle/candidates-differences.tsv` and `flows-differences.tsv`, where the tests apply them. `flows-differences.tsv` also records one difference not yet explained: an edge in JScience from `Amount.to`'s return to its own parameter. No source expression or qualified call produces it in VarJ, and it changes no reach count.

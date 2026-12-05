@@ -15,6 +15,8 @@ import java.util.function.Function;
 
 import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.variance.VExpr.DVar;
+import io.github.jgaltidor.wildj.variance.VExpr.UVar;
+import io.github.jgaltidor.wildj.variance.VExpr.Var;
 
 /**
  * The type-influence graph (VarJ's {@code InfluenceAnalysis.jrag} and
@@ -53,8 +55,22 @@ public final class InfluenceGraph {
         DECLARED_TOGETHER
     }
 
-    /** A top-level type argument: the generic type's parameter, and the use-site variance written. */
-    public record UseSite(DVar var, Variance written) {
+    /**
+     * A top-level type argument: the generic type's parameter, the use-site
+     * variance written, and for a method parameter's type argument with
+     * {@code --bodies}, its use-site variable (else null).
+     */
+    public record UseSite(DVar var, Variance written, UVar uvar) {
+
+        public UseSite(DVar var, Variance written) {
+            this(var, written, null);
+        }
+
+        /** VarJ's {@code inferredUseSite} (see {@code TypeTemplate.Argument.inferred}). */
+        public Variance inferred(Function<? super Var, Variance> variances) {
+            Variance v = variances.apply(var).join(written);
+            return uvar == null ? v : v.join(variances.apply(uvar));
+        }
     }
 
     /**
@@ -118,7 +134,7 @@ public final class InfluenceGraph {
      * node, whether its generic type is variant ({@code isVariantType}; never
      * for arrays).
      */
-    public static boolean mayPromoteWildcard(Node n, Function<DVar, Variance> variances) {
+    public static boolean mayPromoteWildcard(Node n, Function<? super Var, Variance> variances) {
         if (!n.parameterized() && !n.raw()) {
             return false;
         }
@@ -132,7 +148,7 @@ public final class InfluenceGraph {
             if (a.written() == Variance.BIVARIANT) {
                 continue;
             }
-            Variance inferred = variances.apply(a.var()).join(a.written());
+            Variance inferred = a.inferred(variances);
             if (inferred != a.written() && a.written().isAtMost(inferred)) {
                 return true;
             }
@@ -147,7 +163,7 @@ public final class InfluenceGraph {
      * not an array) and can't take a wildcard; a field or local is useful if
      * its type can take a wildcard.
      */
-    public static boolean isUseful(Node n, Function<DVar, Variance> variances) {
+    public static boolean isUseful(Node n, Function<? super Var, Variance> variances) {
         return switch (n.kind()) {
             case RETURN, PARAMETER -> {
                 boolean involvesGeneric = n.parameterized() || n.raw() || n.typeVariable();
@@ -161,7 +177,7 @@ public final class InfluenceGraph {
     }
 
     /** The graph for a solution: useful nodes, the edges, and what each node reaches. */
-    public Evaluated evaluate(Function<DVar, Variance> variances) {
+    public Evaluated evaluate(Function<? super Var, Variance> variances) {
         Map<String, Boolean> useful = new HashMap<>();
         Map<String, Boolean> promotable = new HashMap<>();
         for (Node n : nodes.values()) {

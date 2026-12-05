@@ -45,11 +45,16 @@ public final class Libraries {
 
     /** The request for a library, with the class library {@code rt}, signature-only. */
     public static AnalysisRequest request(String library, String rt) throws IOException {
+        return request(library, rt, false);
+    }
+
+    /** The request for a library, with the class library {@code rt}; with {@code bodies}, VarJ's {@code --bodies}. */
+    public static AnalysisRequest request(String library, String rt, boolean bodies) throws IOException {
         List<Path> files;
         try (Stream<Path> walk = Files.walk(sourceRoot(library))) {
             files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
         }
-        return new AnalysisRequest(files, classpath(library), Path.of(rt), "1.7", false, false, List.of(),
+        return new AnalysisRequest(files, classpath(library), Path.of(rt), "1.7", bodies, false, List.of(),
                 List.of());
     }
 
