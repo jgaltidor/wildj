@@ -99,6 +99,11 @@ public final class InfluenceGraph {
         return Collections.unmodifiableMap(nodes);
     }
 
+    /** The candidate edges, whether or not their conditions hold. */
+    public Set<Edge> edges() {
+        return Collections.unmodifiableSet(edges);
+    }
+
     /**
      * VarJ's {@code mayPromoteWildcard}: whether some type argument could get
      * a more general use-site variance. For a source node, from its declared

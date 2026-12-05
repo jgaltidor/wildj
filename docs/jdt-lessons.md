@@ -111,7 +111,7 @@ The first fix did nothing: VarJ's `AnalysisSettings.compile()` already runs the 
 
 ### Emulate the reference's failures in the test, don't port them (Phase 4b)
 
-ExtendJ fails to resolve 63 calls in the five libraries that JDT and javac resolve, mostly between generic overloads. VarJ's graph has no edges through them, and 4c's unresolved-calls rule keeps what flows into them from changing. Porting that failure into wildj would be wrong. The oracle lists the calls, and the test passes them to `JdtAnalyzer.candidates`, which then treats them as ExtendJ does. That way the rest of the graph can still be compared exactly.
+ExtendJ fails to resolve 63 calls in the five libraries that JDT and javac resolve, mostly between generic overloads. VarJ's graph has no edges through them, and 4c's unresolved-calls rule keeps what flows into them from changing. Porting that failure into wildj would be wrong. The oracle lists the calls, and the test passes them to `JdtAnalyzer.candidates`, which then treats them as ExtendJ does. That way the rest of the graph can still be compared exactly. A second test runs without the list and checks that the difference is confined to those calls, so the handicap hides nothing else.
 
 **Do:** when the reference fails on input that the new tool handles, make the failure an input to the comparison (a list in the oracle), not a rule.
 

@@ -12,9 +12,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -59,27 +61,10 @@ class InfluenceOracleTest {
     @ParameterizedTest
     @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
     void matchesVarj(String library) throws IOException {
-        String rt = System.getenv("JDK7_RT");
-        assumeTrue(rt != null, "JDK7_RT isn't set");
-        List<Path> files;
-        try (Stream<Path> walk = Files.walk(LIBS.resolve(SOURCES.get(library)))) {
-            files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
-        }
-        List<Path> classpath = library.equals("Apache") ? List.of() : SHARED_CLASSPATH;
-        AnalysisRequest request = new AnalysisRequest(files, classpath, Path.of(rt), "1.7", false, false, List.of(),
-                List.of());
+        AnalysisRequest request = request(library);
         List<String> oracle = Files.readAllLines(ORACLE.resolve(library + ".txt"));
-        Path root = LIBS.resolve(SOURCES.get(library)).toAbsolutePath().normalize();
-        Set<JdtAnalyzer.CallSite> unresolved = new HashSet<>();
-        for (String l : oracle) {
-            String[] f = l.split("\t");
-            if (f[0].equals("unresolved")) {
-                unresolved.add(new JdtAnalyzer.CallSite(root.resolve(f[1]), Integer.parseInt(f[2]), f[3]));
-            }
-        }
-        JdtAnalyzer.Candidates c = new JdtAnalyzer().candidates(request,
-                call -> unresolved.contains(new JdtAnalyzer.CallSite(call.file().toAbsolutePath().normalize(),
-                        call.line(), call.name())));
+        Set<JdtAnalyzer.CallSite> unresolved = unresolved(library, oracle);
+        JdtAnalyzer.Candidates c = new JdtAnalyzer().candidates(request, unresolved(unresolved));
         InfluenceGraph.Evaluated g = c.graph().evaluate(v -> c.variances().getOrDefault(v, Variance.INVARIANT));
 
         List<String> nodes = new ArrayList<>();
@@ -117,6 +102,80 @@ class InfluenceOracleTest {
         assertEquals(oracleNodes, nodes, "nodes; diff build/influence/" + library + "/*nodes.txt");
     }
 
+    /**
+     * The calls ExtendJ can't resolve are resolved in wildj: the edges
+     * {@link #matchesVarj} leaves out are only edges at those calls. Resolving
+     * them only adds edges, and each added edge either has an end at a
+     * method or constructor named at one of those calls, or ends at a return
+     * (a call's arguments affect the type of a generic method's result, as in
+     * {@code return copyOf(contents)}). wildj's added edges are written to
+     * build/influence/LIBRARY/resolved-edges.txt.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"JScience", "Apache", "Guava", "Trove", "JPaul"})
+    void resolvesWhatExtendjCannot(String library) throws IOException {
+        AnalysisRequest request = request(library);
+        Set<JdtAnalyzer.CallSite> unresolved = unresolved(library,
+                Files.readAllLines(ORACLE.resolve(library + ".txt")));
+        InfluenceGraph asVarj = new JdtAnalyzer().candidates(request, unresolved(unresolved)).graph();
+        InfluenceGraph wildj = new JdtAnalyzer().candidates(request).graph();
+
+        Set<InfluenceGraph.Edge> missing = new LinkedHashSet<>(asVarj.edges());
+        missing.removeAll(wildj.edges());
+        assertEquals(Set.of(), missing, "edges lost by resolving more calls");
+
+        Set<String> names = new HashSet<>();
+        for (JdtAnalyzer.CallSite call : unresolved) {
+            names.add("#" + (call.name().equals("new") ? "<init>" : call.name()) + "(");
+        }
+        List<String> added = new ArrayList<>();
+        List<String> unexplained = new ArrayList<>();
+        for (InfluenceGraph.Edge e : wildj.edges()) {
+            if (!asVarj.edges().contains(e)) {
+                String from = id(wildj.nodes(), e.from());
+                String to = id(wildj.nodes(), e.to());
+                if (names.stream().noneMatch(n -> from.contains(n) || to.contains(n)) && !to.endsWith("#return")) {
+                    unexplained.add(from + " -> " + to);
+                }
+                added.add("edge\t" + id(wildj.nodes(), e.from()) + "\t" + id(wildj.nodes(), e.to()) + "\t" + e.condition());
+            }
+        }
+        Collections.sort(added);
+        Path out = Path.of("build/influence", library);
+        Files.createDirectories(out);
+        Files.write(out.resolve("resolved-edges.txt"), added);
+        assertEquals(List.of(), unexplained, "added edges not at the unresolved calls");
+    }
+
+    private static AnalysisRequest request(String library) throws IOException {
+        String rt = System.getenv("JDK7_RT");
+        assumeTrue(rt != null, "JDK7_RT isn't set");
+        List<Path> files;
+        try (Stream<Path> walk = Files.walk(LIBS.resolve(SOURCES.get(library)))) {
+            files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
+        }
+        List<Path> classpath = library.equals("Apache") ? List.of() : SHARED_CLASSPATH;
+        return new AnalysisRequest(files, classpath, Path.of(rt), "1.7", false, false, List.of(), List.of());
+    }
+
+    /** The oracle's {@code unresolved} lines: the calls ExtendJ can't resolve. */
+    private static Set<JdtAnalyzer.CallSite> unresolved(String library, List<String> oracle) {
+        Path root = LIBS.resolve(SOURCES.get(library)).toAbsolutePath().normalize();
+        Set<JdtAnalyzer.CallSite> unresolved = new HashSet<>();
+        for (String l : oracle) {
+            String[] f = l.split("\t");
+            if (f[0].equals("unresolved")) {
+                unresolved.add(new JdtAnalyzer.CallSite(root.resolve(f[1]), Integer.parseInt(f[2]), f[3]));
+            }
+        }
+        return unresolved;
+    }
+
+    private static Predicate<JdtAnalyzer.CallSite> unresolved(Set<JdtAnalyzer.CallSite> calls) {
+        return call -> calls.contains(new JdtAnalyzer.CallSite(call.file().toAbsolutePath().normalize(),
+                call.line(), call.name()));
+    }
+
     /** The oracle's lines with the explained differences (oracle/flows-differences.tsv) applied. */
     private static List<String> explained(String library, List<String> lines) throws IOException {
         List<String> out = new ArrayList<>(lines);
@@ -145,6 +204,11 @@ class InfluenceOracleTest {
 
     private static String id(InfluenceGraph.Evaluated g, String key) {
         InfluenceGraph.Node n = g.node(key);
+        return n == null ? "?" + key : n.id();
+    }
+
+    private static String id(Map<String, InfluenceGraph.Node> nodes, String key) {
+        InfluenceGraph.Node n = nodes.get(key);
         return n == null ? "?" + key : n.id();
     }
 }
