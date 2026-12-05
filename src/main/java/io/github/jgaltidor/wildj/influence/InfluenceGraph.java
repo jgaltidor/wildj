@@ -160,18 +160,6 @@ public final class InfluenceGraph {
         };
     }
 
-    /** A copy without the candidate edges of one kind (to compare with a VarJ that lacks them). */
-    public InfluenceGraph without(Condition condition) {
-        InfluenceGraph copy = new InfluenceGraph();
-        copy.nodes.putAll(nodes);
-        for (Edge e : edges) {
-            if (e.condition() != condition) {
-                copy.edges.add(e);
-            }
-        }
-        return copy;
-    }
-
     /** The graph for a solution: useful nodes, the edges, and what each node reaches. */
     public Evaluated evaluate(Function<DVar, Variance> variances) {
         Map<String, Boolean> useful = new HashMap<>();
