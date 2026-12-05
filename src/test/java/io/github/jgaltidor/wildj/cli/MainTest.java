@@ -239,15 +239,16 @@ class MainTest {
     @Test
     void varianceOfLibraryTypes() {
         assertEquals(0, run("variance", "java.util.Iterator", "java.util.Map.Entry", "java.lang.String"));
-        assertEquals("java.util.Iterator<E>\n  E: ?\njava.util.Map.Entry<K,V>\n  K: ?\n  V: ?\n"
-                + "java.lang.String\n  (not generic)\n", out().replace(System.lineSeparator(), "\n"));
-        assertTrue(err().contains("doesn't infer variances yet"), err());
+        assertEquals("java.util.Iterator<E>\n  E: + (covariant)\njava.util.Map.Entry<K, V>\n  K: + (covariant)\n"
+                + "  V: o (invariant)\njava.lang.String has no type parameters\n",
+                out().replace(System.lineSeparator(), "\n"));
+        assertEquals("", err());
     }
 
     @Test
     void varianceOfATypeInTheSources() {
         assertEquals(0, run("variance", "--source", "21", "demo.Pair", DEMO));
-        assertTrue(out().startsWith("demo.Pair<A,B>"), out());
+        assertTrue(out().startsWith("demo.Pair<A, B>\n"), out());
     }
 
     @Test
@@ -261,16 +262,6 @@ class MainTest {
     void varianceNeedsATypeName() {
         assertEquals(2, run("variance", DEMO));
         assertTrue(err().contains("no type names given"), err());
-    }
-
-    // signatures (temporary)
-
-    @Test
-    void signaturesOfADirectory() {
-        assertEquals(0, run("signatures", "--source", "21", DEMO));
-        assertTrue(out().contains("demo.Lists: public static <T> void addAll(java.util.Iterator<? extends T>, "
-                + "java.util.Collection<? super T>)"), out());
-        assertEquals("", err());
     }
 
     /** Returns the given edits and no problems. */

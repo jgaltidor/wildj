@@ -56,6 +56,16 @@ On Apache Collections (`varj/analyzed_libs/collections-generic-4.01/src/java`, J
 
 ## Cross-checking with VarJ
 
+### Compare whole class libraries: it's cheap (Phase 3)
+
+`varj variance` and `wildj variance` each take under a second on all 2,434 classes in JDK 7's `java.*` packages, and the same on JDK 8's 3,102. So the strongest available check of the solver and of reading binary types costs nothing: run both on every class and `diff` the outputs. Identical output there says much more than a few hand-picked types.
+
+**Do:** whenever a phase changes what wildj infers, compare on a whole library, not only on small inputs.
+
+### Generate constraints inside JDT's callbacks, solve outside (Phase 3)
+
+Constraint generation needs bindings, so it must run inside `createASTs`'s callbacks (see above). Solving needs only the variance expressions, which are plain values. So `JdtAnalyzer.variances` builds the whole constraint system in the callbacks, and solves once after parsing returns. The split also keeps the solver free of JDT, as decided.
+
 ### VarJ's log is an exact oracle (Phase 2)
 
 `varj variance -v 3` logs every bound it computes, in a stable notation. Making wildj's `VExpr.toString()` and `Bound.origin` write the same notation turned the spike into a line-by-line comparison (`scripts/varj-bounds.py`, `SignatureBoundsTest`), rather than a comparison of final variances, which can agree by accident.

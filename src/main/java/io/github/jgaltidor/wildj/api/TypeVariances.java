@@ -15,10 +15,7 @@ public record TypeVariances(String type, List<Parameter> parameters) {
         parameters = List.copyOf(parameters);
     }
 
-    /**
-     * A type parameter and its variance; {@code variance} is null while wildj
-     * can't infer variances yet (before the solver is ported).
-     */
+    /** A type parameter and its inferred variance. */
     public record Parameter(String name, Variance variance) {
     }
 }

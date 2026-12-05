@@ -1,0 +1,8 @@
+test.RList<E>
+  E: + (covariant)
+test.WList<E>
+  E: - (contravariant)
+test.IList<X>
+  X: o (invariant)
+test.SpecialIList<E>
+  E: o (invariant)

@@ -1,0 +1,12 @@
+spike.Source<T>
+  T: o (invariant)
+spike.Bounded<E, F>
+  E: o (invariant)
+  F: o (invariant)
+spike.Sub<A>
+  A: o (invariant)
+spike.Sub.Inner has no type parameters
+spike.Sub.Nested<B>
+  B: o (invariant)
+spike.Sink<C>
+  C: - (contravariant)

@@ -5,7 +5,7 @@ Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how to work on wildj, and how the analysis works; [`docs/jdt-lessons.md`](docs/jdt-lessons.md): lessons learned.
 
-So far: a Gradle build with JDT, a devcontainer, and the `wildj` command's interface, with the analysis still to port.
+So far: the `wildj` command, with variance inference from signatures (the same results as VarJ); rewriting, method bodies and influence analysis are still to port.
 
 ## Getting started
 
@@ -32,7 +32,7 @@ JDK 17 or later to run Gradle; Gradle finds or downloads a JDK 21 for compiling.
 
 ## The `wildj` command
 
-The commands and options are in place, but the analysis isn't ported yet: `rewrite` finds no rewrites and `variance` prints `?` for each type parameter (`docs/roadmap.md`, "Repo 2", "Phases"). Parsing, compile errors, type lookup and the output files already work.
+`variance` infers variances from signatures, the same as `varj variance`: on every class in JDK 7's and JDK 8's `java.*` packages, the two print identical output. `rewrite` finds no rewrites yet, and method bodies (`--bodies`) aren't analyzed yet (`docs/roadmap.md`, "Repo 2", "Phases").
 
 ```
 wildj [rewrite] [options] PATH...           write rewritten copies of the sources (the default command)
@@ -46,7 +46,7 @@ wildj COMMAND --help                        a command's options
 $ build/install/wildj/bin/wildj src/
 $ build/install/wildj/bin/wildj variance java.util.Iterator
 java.util.Iterator<E>
-  E: ?
+  E: + (covariant)
 ```
 
 Options for both commands:
@@ -63,8 +63,6 @@ Options for `rewrite`:
 - `--only NAME`, `--exclude NAME` (repeatable): rewrite only, or never, this package, type or member and what it declares, as in `--only com.example.Box --exclude com.example.Box.get`.
 
 Exit status: 0 on success (compile errors in the sources are reported as warnings), 1 if the analysis failed, a type wasn't found or a file couldn't be written, 2 for a command-line mistake.
-
-`wildj signatures` (temporary) prints each declared method's signature from JDT bindings; it goes once `variance` infers variances.
 
 ## VarJ in `varj/`
 
