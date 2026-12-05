@@ -273,8 +273,33 @@ public final class SignatureBounds {
         return new DVar(name(generic), tv.getName());
     }
 
-    /** The qualified name, nested types separated by dots, as VarJ's {@code fullName}. */
+    /**
+     * VarJ's {@code fullName}: the qualified name, nested types separated by
+     * dots; a local class is named inside its enclosing type
+     * ({@code pkg.Outer.Local}), and an anonymous class is
+     * {@code pkg.Outer.#Anonymous}. As in ExtendJ, primitive types are
+     * {@code @primitive.int}, and an array type is its element type's simple
+     * name with {@code []} per dimension ({@code Object[]}, {@code Entry[]},
+     * {@code double[]}).
+     */
     static String name(ITypeBinding type) {
-        return type.getErasure().getQualifiedName();
+        if (type.isArray()) {
+            // ExtendJ names an array type by its element's simple name: Object[], Entry[], double[].
+            return type.getElementType().getErasure().getName() + "[]".repeat(type.getDimensions());
+        }
+        ITypeBinding t = type.getErasure();
+        if (t.isPrimitive()) {
+            return "@primitive." + t.getName(); // ExtendJ's fullName for primitive types
+        }
+        if (t.isTypeVariable()) {
+            return t.getName();
+        }
+        if (t.isAnonymous()) {
+            return name(t.getDeclaringClass()) + ".#Anonymous";
+        }
+        if (t.isLocal() || t.isMember()) {
+            return name(t.getDeclaringClass()) + "." + t.getName();
+        }
+        return t.getQualifiedName();
     }
 }

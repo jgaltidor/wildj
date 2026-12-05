@@ -24,9 +24,12 @@ import org.eclipse.jdt.core.dom.ThisExpression;
  * be reached from a value whose type has wildcards, so its signature doesn't
  * bound the variance.
  *
- * <p>VarJ looks only inside the member's declaring type; this looks at whole
- * compilation units, which also counts uses from sibling nested types (Java
- * allows them): sound, and the same on code without such uses.
+ * <p>Uses are looked for in the whole compilation unit, which covers every
+ * class Java lets use a private member: the top-level class around it,
+ * including enclosing classes at any depth and their other nested classes
+ * (JLS 6.6.1). VarJ does the same since v1.0.0 (its top-level type); before
+ * that it looked only inside the member's own class, which was unsound
+ * (inputs/privatethis/).
  */
 public final class PrivateThisUses implements Predicate<IBinding> {
 

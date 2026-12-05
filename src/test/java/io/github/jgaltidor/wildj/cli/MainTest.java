@@ -251,6 +251,13 @@ class MainTest {
         assertTrue(out().startsWith("demo.Pair<A, B>\n"), out());
     }
 
+    /** Uses of a private member from the enclosing class count; ignoring them would make K covariant, unsoundly. */
+    @Test
+    void privateMethodCalledFromTheEnclosingClassCounts() {
+        assertEquals(0, run("variance", "p.Outer.Node", "src/test/resources/inputs/privatethis"));
+        assertTrue(out().contains("K: o (invariant)"), out());
+    }
+
     @Test
     void varianceOfAMissingType() {
         assertEquals(1, run("variance", "no.Such", "java.util.List"));
