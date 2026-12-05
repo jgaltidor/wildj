@@ -9,11 +9,13 @@ import java.util.stream.Collectors;
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.AnnotationTypeDeclaration;
 import org.eclipse.jdt.core.dom.AnonymousClassDeclaration;
 import org.eclipse.jdt.core.dom.ArrayType;
 import org.eclipse.jdt.core.dom.CatchClause;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.EnhancedForStatement;
+import org.eclipse.jdt.core.dom.EnumDeclaration;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
@@ -28,6 +30,7 @@ import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.SimpleType;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
 import org.eclipse.jdt.core.dom.Type;
+import org.eclipse.jdt.core.dom.TypeDeclaration;
 import org.eclipse.jdt.core.dom.UnionType;
 import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
@@ -37,6 +40,9 @@ import org.eclipse.jdt.core.dom.WildcardType;
 import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.rewrite.Declaration;
 import io.github.jgaltidor.wildj.rewrite.TypeTemplate;
+import io.github.jgaltidor.wildj.stats.StatsFacts;
+import io.github.jgaltidor.wildj.stats.TypeShape;
+import io.github.jgaltidor.wildj.variance.VExpr;
 
 /**
  * Finds the declarations whose types contain a parameterized type (VarJ's
@@ -55,7 +61,47 @@ final class Declarations {
      * type their types use to {@code generics}, so its variances get solved.
      */
     static void scan(CompilationUnit unit, Path file, List<Declaration> out, Consumer<ITypeBinding> generics) {
+        scan(unit, file, out, generics, new StatsFacts());
+    }
+
+    /**
+     * {@link #scan(CompilationUnit, Path, List, Consumer)}, also adding to
+     * {@code stats} the facts the stats need: the types counted, each
+     * declaration's counted type and type structure, and the bounds of
+     * generic methods' type parameters.
+     */
+    static void scan(CompilationUnit unit, Path file, List<Declaration> out, Consumer<ITypeBinding> generics,
+            StatsFacts stats) {
         unit.accept(new ASTVisitor() {
+            @Override
+            public boolean visit(TypeDeclaration node) {
+                addCountedType(node);
+                return true;
+            }
+
+            @Override
+            public boolean visit(EnumDeclaration node) {
+                addCountedType(node);
+                return true;
+            }
+
+            @Override
+            public boolean visit(AnnotationTypeDeclaration node) {
+                addCountedType(node);
+                return true;
+            }
+
+            private void addCountedType(AbstractTypeDeclaration node) {
+                ITypeBinding t = node.resolveBinding();
+                if (t != null && isCounted(t)) {
+                    List<VExpr.DVar> params = new ArrayList<>();
+                    for (ITypeBinding tv : t.getTypeParameters()) {
+                        params.add(SignatureBounds.dvar(t, tv));
+                    }
+                    stats.addType(new StatsFacts.CountedType(name(t), t.isInterface(), params));
+                }
+            }
+
             @Override
             public boolean visit(FieldDeclaration node) {
                 for (Object o : node.fragments()) {
@@ -76,6 +122,11 @@ final class Declarations {
                     return true;
                 }
                 String member = memberId(m);
+                for (ITypeBinding tv : node.isConstructor() ? new ITypeBinding[0] : m.getTypeParameters()) {
+                    for (ITypeBinding bound : tv.getTypeBounds()) {
+                        stats.addMethodTypeParameterBound(countedType(node), shape(bound, generics));
+                    }
+                }
                 if (!node.isConstructor() && node.getReturnType2() != null) {
                     add(member + "#return", InfluenceEdges.returnKey(m), node.getReturnType2(),
                             node.getExtraDimensions(), m.getReturnType());
@@ -85,7 +136,8 @@ final class Declarations {
                     SingleVariableDeclaration p = (SingleVariableDeclaration) params.get(i);
                     IVariableBinding b = p.resolveBinding();
                     if (b != null) {
-                        addParameter(member + "#param" + i, InfluenceEdges.parameterKey(m, i), p, b);
+                        addParameter(member + "#param" + i, InfluenceEdges.parameterKey(m, i), p, b,
+                                !node.isConstructor());
                     }
                 }
                 return true;
@@ -129,15 +181,17 @@ final class Declarations {
             private void addLocal(SingleVariableDeclaration d) {
                 IVariableBinding b = d.resolveBinding();
                 if (b != null) {
-                    addParameter(localId(d, d.getName().getIdentifier()), InfluenceEdges.localKey(b), d, b);
+                    addParameter(localId(d, d.getName().getIdentifier()), InfluenceEdges.localKey(b), d, b, false);
                 }
             }
 
-            private void addParameter(String id, String key, SingleVariableDeclaration d, IVariableBinding b) {
+            private void addParameter(String id, String key, SingleVariableDeclaration d, IVariableBinding b,
+                    boolean methodParameter) {
                 // A varargs parameter's type is an array, but its written type (VarJ's type
                 // access, and the text an edit replaces) is the element type, without the "...".
+                // Its stats count its type, the array: VarJ's type() (never a variant type).
                 add(id, key, d.getType(), d.getExtraDimensions(), d.isVarargs() ? b.getType().getComponentType()
-                        : b.getType());
+                        : b.getType(), b.getType(), methodParameter);
             }
 
             private String localId(ASTNode decl, String name) {
@@ -145,11 +199,18 @@ final class Declarations {
             }
 
             private void add(String id, String key, Type typeNode, int extraDims, ITypeBinding type) {
+                add(id, key, typeNode, extraDims, type, type, false);
+            }
+
+            private void add(String id, String key, Type typeNode, int extraDims, ITypeBinding type,
+                    ITypeBinding declaredType, boolean methodParameter) {
                 if (type == null || !containsParameterizedType(type)) {
                     return;
                 }
                 TypeTemplate template = template(typeNode, extraDims, type, generics);
                 out.add(new Declaration(id, key, template, file, typeNode.getStartPosition(), typeNode.getLength()));
+                stats.addDecl(key, new StatsFacts.Decl(countedType(typeNode), shape(declaredType, generics),
+                        methodParameter));
             }
         });
     }
@@ -165,6 +226,71 @@ final class Declarations {
             return containsParameterizedType(t.getElementType());
         }
         return t.isParameterizedType() || (t.isRawType() && t.getTypeDeclaration().isGenericType());
+    }
+
+    /**
+     * Whether the stats count a type: top-level, or a member of a counted
+     * type (VarJ's {@code ProgramQuery.getTypes}); not local or anonymous.
+     */
+    static boolean isCounted(ITypeBinding t) {
+        return t.isTopLevel() || t.isMember() && t.getDeclaringClass() != null && isCounted(t.getDeclaringClass());
+    }
+
+    /**
+     * The counted type a declaration is counted in: the innermost type
+     * around it, or for one in a local or anonymous class, the counted type
+     * that encloses the class.
+     */
+    static String countedType(ASTNode node) {
+        ITypeBinding t = hostType(node);
+        while (t != null && !isCounted(t)) {
+            t = t.getDeclaringClass();
+        }
+        if (t == null) {
+            throw new IllegalStateException("no counted type around " + node);
+        }
+        return name(t);
+    }
+
+    /**
+     * A type's structure for the stats: its parameterized types at every
+     * depth. Reports each generic type in it to {@code generics}, so its
+     * variances get solved.
+     */
+    static TypeShape shape(ITypeBinding t, Consumer<ITypeBinding> generics) {
+        if (t.isArray()) {
+            return new TypeShape.Array(shape(t.getElementType(), generics));
+        }
+        if (t.isParameterizedType()) {
+            ITypeBinding generic = t.getTypeDeclaration();
+            generics.accept(generic);
+            ITypeBinding[] params = generic.getTypeParameters();
+            ITypeBinding[] args = t.getTypeArguments();
+            List<TypeShape.Argument> shapes = new ArrayList<>();
+            for (int i = 0; i < args.length && i < params.length; i++) {
+                VExpr.DVar var = SignatureBounds.dvar(generic, params[i]);
+                ITypeBinding a = args[i];
+                if (a.isWildcardType()) {
+                    ITypeBinding bound = a.getBound();
+                    shapes.add(bound == null ? new TypeShape.Argument(var, Variance.BIVARIANT, TypeShape.OTHER)
+                            : new TypeShape.Argument(var, a.isUpperbound() ? Variance.COVARIANT
+                                    : Variance.CONTRAVARIANT, shape(bound, generics)));
+                } else {
+                    shapes.add(new TypeShape.Argument(var, Variance.INVARIANT, shape(a, generics)));
+                }
+            }
+            return new TypeShape.Parameterized(shapes);
+        }
+        if (t.isRawType() && t.getTypeDeclaration().isGenericType()) {
+            ITypeBinding generic = t.getTypeDeclaration();
+            generics.accept(generic);
+            List<VExpr.DVar> params = new ArrayList<>();
+            for (ITypeBinding tv : generic.getTypeParameters()) {
+                params.add(SignatureBounds.dvar(generic, tv));
+            }
+            return new TypeShape.Raw(params);
+        }
+        return TypeShape.OTHER;
     }
 
     /** pkg.Type#m(erased param types), or pkg.Type#&lt;init&gt;(...) for a constructor. */

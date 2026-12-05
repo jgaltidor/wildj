@@ -1,0 +1,90 @@
+decl	paperexample.MapEntryWList#add(java.util.Map.Entry)#param0	fixed	Map.Entry<K, V>	Map.Entry<K, V>
+decl	paperexample.PaperExample#main(String[])#local:wlist@46	rewritable	WList<String>	WList<String>
+decl	paperexample.WList#addAll(java.util.List)#param0	rewritable	List<E>	List<? extends E>
+decl	paperexample.WList#addAndLog(java.util.Iterator,java.util.List)#param0	rewritable	Iterator<T>	Iterator<? extends T>
+decl	paperexample.WList#addAndLog(java.util.Iterator,java.util.List)#param1	rewritable	List<T>	List<? super T>
+decl	paperexample.WList#client(paperexample.WList)#param0	rewritable	WList<String>	WList<? super String>
+decl	paperexample.WList#elems	rewritable	List<E>	List<E>
+decl	test.BodyTestBivar#printSize(java.util.List)#param0	rewritable	List<E>	List<?>
+decl	test.BodyTestContravar#addElemTo(java.util.List)#param0	rewritable	List<E>	List<? super E>
+decl	test.BodyTestCovar#printFirst(java.util.List)#param0	rewritable	List<E>	List<? extends E>
+decl	test.BodyTestInvar#readAndWrite(java.util.List)#param0	rewritable	List<E>	List<E>
+decl	test.C#bar(test.D)#param0	rewritable	D<? extends X>	D<?>
+decl	test.C#foo(test.C)#param0	rewritable	C<? super X>	C<?>
+decl	test.Cell#getList()#return	rewritable	LinkedList<A>	LinkedList<A>
+decl	test.Cell#list	rewritable	LinkedList<A>	LinkedList<A>
+decl	test.Cell#setList(java.util.LinkedList)#param0	rewritable	LinkedList<A>	LinkedList<A>
+decl	test.D#baz(test.C)#param0	rewritable	C<Y>	C<?>
+decl	test.IList#<init>(java.util.List)#param0	rewritable	List<X>	List<X>
+decl	test.IList#another	rewritable	IList<X>	IList<X>
+decl	test.IList#elems	rewritable	List<X>	List<X>
+decl	test.IList#flowsTest(test.IList,test.IList,test.IList)#param0	rewritable	IList<X>	IList<X>
+decl	test.IList#flowsTest(test.IList,test.IList,test.IList)#param1	rewritable	IList<X>	IList<X>
+decl	test.IList#flowsTest(test.IList,test.IList,test.IList)#param2	rewritable	IList<X>	IList<X>
+decl	test.IList#getElems()#return	rewritable	List<X>	List<X>
+decl	test.IList#getIterator(test.IList)#param0	rewritable	IList<X>	IList<X>
+decl	test.IList#getIterator(test.IList)#return	rewritable	Iterator<X>	Iterator<? extends X>
+decl	test.IList#idItr(java.util.Iterator)#param0	rewritable	Iterator<T>	Iterator<? extends T>
+decl	test.IList#idItr(java.util.Iterator)#return	rewritable	Iterator<T>	Iterator<? extends T>
+decl	test.IList#idList(java.util.List)#param0	rewritable	List<T>	List<T>
+decl	test.IList#idList(java.util.List)#return	rewritable	List<T>	List<T>
+decl	test.IncludesExcludesTest#foo1(java.util.List)#local:itr@7	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.IncludesExcludesTest#foo1(java.util.List)#param0	rewritable	List<String>	List<? extends String>
+decl	test.IncludesExcludesTest#foo1(java.util.List)#return	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.IncludesExcludesTest#foo2(java.util.List)#local:itr@14	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.IncludesExcludesTest#foo2(java.util.List)#param0	rewritable	List<String>	List<? extends String>
+decl	test.IncludesExcludesTest#foo2(java.util.List)#return	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.IncludesExcludesTest#foo3(java.util.List)#local:itr@21	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.IncludesExcludesTest#foo3(java.util.List)#param0	rewritable	List<String>	List<? extends String>
+decl	test.IncludesExcludesTest#foo3(java.util.List)#return	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.IncludesExcludesTest#foo4(java.util.List)#local:itr@28	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.IncludesExcludesTest#foo4(java.util.List)#param0	rewritable	List<String>	List<? extends String>
+decl	test.IncludesExcludesTest#foo4(java.util.List)#return	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.Lists#foo(test.SpecialIList,test.IList)#param0	rewritable	SpecialIList<String>	SpecialIList<String>
+decl	test.Lists#foo(test.SpecialIList,test.IList)#param1	rewritable	IList<String>	IList<String>
+decl	test.Lists#foo(test.SpecialIList,test.IList)#return	rewritable	Iterator<String>	Iterator<? extends String>
+decl	test.Lists#whatever(test.WList)#param0	rewritable	WList<String>	WList<?>
+decl	test.NestedTest#printFirst(java.util.List)#local:firstBox@50	rewritable	Box<E>	Box<E>
+decl	test.NestedTest#printFirst(java.util.List)#param0	rewritable	List<Box<E>>	List<? extends Box<E>>
+decl	test.Pair#list2	rewritable	LinkedList<C>	LinkedList<C>
+decl	test.Pair#setList(java.util.LinkedList)#param0	rewritable	LinkedList<B>	LinkedList<B>
+decl	test.Pair#setList2(java.util.LinkedList)#param0	rewritable	LinkedList<C>	LinkedList<C>
+decl	test.RList#<init>(java.util.List)#param0	rewritable	List<E>	List<E>
+decl	test.RList#elems	rewritable	List<E>	List<E>
+decl	test.RList#iterator()#return	rewritable	Iterator<E>	Iterator<? extends E>
+decl	test.RList#test()#local:rlist@23	rewritable	RList<String>	RList<? extends String>
+decl	test.RList#test()#local:strs@21	rewritable	LinkedList<String>	LinkedList<String>
+decl	test.Seller#myself	rewritable	Seller<P>	Seller<? extends P>
+decl	test.Seller#printInventory(test.Seller,test.Seller.Pair)#local:list@32	rewritable	RList<String>	RList<? extends String>
+decl	test.Seller#printInventory(test.Seller,test.Seller.Pair)#param0	rewritable	Seller<String>	Seller<? extends String>
+decl	test.Seller#printInventory(test.Seller,test.Seller.Pair)#param1	rewritable	Pair<Integer, String>	Pair<?, ?>
+decl	test.Seller#printStrings(java.util.List)#param0	rewritable	List<? extends String>	List<? extends String>
+decl	test.Seller.Inventory#owner	rewritable	Seller<P>	Seller<? extends P>
+decl	test.SpecialIList#<init>(java.util.List)#param0	rewritable	java.util.List<E>	java.util.List<E>
+decl	test.SpecialIList#getIterator(test.IList)#param0	rewritable	IList<E>	IList<E>
+decl	test.SpecialIList#getIterator(test.IList)#return	rewritable	Iterator<E>	Iterator<? extends E>
+decl	test.WList#<init>(java.util.List)#param0	rewritable	List<E>	List<E>
+decl	test.WList#elems	rewritable	List<E>	List<E>
+decl	test.WList#test()#local:strs@49	rewritable	LinkedList<String>	LinkedList<String>
+decl	test.WList#test()#local:wlist@50	rewritable	WList<String>	WList<? super String>
+variance	paperexample.MapEntryWList#K	o
+variance	paperexample.MapEntryWList#V	o
+variance	paperexample.WList#E	o
+variance	test.BodyTestBivar#E	*
+variance	test.BodyTestContravar#E	+
+variance	test.BodyTestCovar#E	-
+variance	test.BodyTestInvar#E	o
+variance	test.Box#E	o
+variance	test.C#X	+
+variance	test.Cell#A	o
+variance	test.D#Y	*
+variance	test.IList#X	o
+variance	test.NestedTest#E	o
+variance	test.Pair#B	o
+variance	test.Pair#C	o
+variance	test.RList#E	+
+variance	test.Seller#P	+
+variance	test.Seller.Pair#A	+
+variance	test.Seller.Pair#B	+
+variance	test.SpecialIList#E	o
+variance	test.WList#E	-

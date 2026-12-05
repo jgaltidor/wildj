@@ -1,0 +1,16 @@
+decl	spike.Bounded#addAll(java.util.Iterator)#param0	fixed	Iterator<U>	Iterator<U>
+decl	spike.Bounded#max(spike.Bounded)#param0	fixed	Bounded<E, F>	Bounded<E, F>
+decl	spike.Sink#self()#return	rewritable	Sink<? super C>	Sink<? super C>
+decl	spike.Source#drainTo(java.util.List)#param0	rewritable	List<? super T>	List<?>
+decl	spike.Source#extendsIter()#return	rewritable	Iterator<? extends T>	Iterator<? extends T>
+decl	spike.Source#fill(List[])#param0	rewritable	List<T>[]	List<T>[]
+decl	spike.Source#nested()#return	rewritable	Map<String, List<? extends T>>	Map<String, List<? extends T>>
+decl	spike.Source#of(java.lang.Object)#return	rewritable	Source<S>	Source<S>
+decl	spike.Source#sortWith(java.util.Comparator)#param0	rewritable	Comparator<? super T>	Comparator<?>
+decl	spike.Source#unbounded()#return	rewritable	List<?>	List<?>
+variance	spike.Bounded#E	o
+variance	spike.Bounded#F	o
+variance	spike.Sink#C	-
+variance	spike.Source#T	o
+variance	spike.Sub#A	o
+variance	spike.Sub.Nested#B	o

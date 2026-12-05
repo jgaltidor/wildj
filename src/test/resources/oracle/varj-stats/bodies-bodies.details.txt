@@ -1,0 +1,19 @@
+decl	bodies.Base#take(java.util.List)#param0	rewritable	List<T>	List<? extends T>
+decl	bodies.Box#copyFrom(bodies.Box)#param0	fixed	Box<T>	Box<T>
+decl	bodies.Box#copyTo(bodies.Box)#param0	rewritable	Box<T>	Box<? super T>
+decl	bodies.Box#forward(bodies.Box)#param0	fixed	Box<T>	Box<T>
+decl	bodies.Box#keep(bodies.Box)#param0	rewritable	Box<T>	Box<?>
+decl	bodies.Box#readField(bodies.Box)#param0	rewritable	Box<T>	Box<? extends T>
+decl	bodies.Box#writeField(bodies.Box)#param0	rewritable	Box<T>	Box<? super T>
+decl	bodies.Keys#count(java.util.Map)#param0	rewritable	Map<K, String>	Map<K, ?>
+decl	bodies.Reader#take(java.util.List)#local:it@91	rewritable	Iterator<T>	Iterator<? extends T>
+decl	bodies.Reader#take(java.util.List)#param0	rewritable	List<T>	List<? extends T>
+decl	bodies.Rows#first(java.util.List)#param0	rewritable	List<T[]>	List<T[]>
+decl	bodies.Sink#addAll(java.util.List)#param0	rewritable	List<T>	List<? extends T>
+decl	bodies.Sink#items	rewritable	List<T>	List<T>
+variance	bodies.Base#T	-
+variance	bodies.Box#T	o
+variance	bodies.Keys#K	o
+variance	bodies.Reader#T	-
+variance	bodies.Rows#T	o
+variance	bodies.Sink#T	-

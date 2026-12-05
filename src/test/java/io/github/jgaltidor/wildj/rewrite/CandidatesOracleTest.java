@@ -38,7 +38,7 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * for diffing.
  */
 @Tag("libraries") // slow: ./gradlew libraryTest
-class CandidatesOracleTest {
+public class CandidatesOracleTest {
 
     private static final Path LIBS = Path.of("varj/analyzed_libs");
     private static final Path BASELINE = Path.of("varj/experiments/baseline-extendj");
@@ -132,7 +132,7 @@ class CandidatesOracleTest {
      * applied: those for the library, and with {@code bodies} those for
      * {@code library:bodies}.
      */
-    static List<String> applyExplainedDifferences(String library, boolean bodies, List<String> oracle)
+    public static List<String> applyExplainedDifferences(String library, boolean bodies, List<String> oracle)
             throws IOException {
         List<String> lines = new ArrayList<>(oracle);
         for (String d : Files.readAllLines(Path.of("src/test/resources/oracle/candidates-differences.tsv"))) {

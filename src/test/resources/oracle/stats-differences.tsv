@@ -1,0 +1,6 @@
+# Explained differences between wildj's stats totals and VarJ's reference runs (StatsOracleTest).
+# library<TAB>mode<TAB>category<TAB>metric<TAB>VarJ<TAB>wildj<TAB>why
+JScience	sig	clsStats	totalRewritablePDecls	831	833	Function#compose's and Polynomial#compose's returns: see oracle/rewrite-differences.tsv
+JScience	sig	clsStats	totalRewritableFlowsTo	629	630	Function#compose's and Polynomial#compose's returns: see oracle/rewrite-differences.tsv (one of them reaches one node)
+JScience	bodies	clsStats	totalRewritablePDecls	819	821	Function#compose's and Polynomial#compose's returns: see oracle/rewrite-differences.tsv
+JScience	bodies	clsStats	totalRewritableFlowsTo	600	601	Function#compose's and Polynomial#compose's returns: see oracle/rewrite-differences.tsv (one of them reaches one node)
