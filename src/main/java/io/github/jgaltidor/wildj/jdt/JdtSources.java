@@ -47,7 +47,9 @@ public interface JdtSources {
      * {@code ASTParser.createASTs} call): first passes each unit to
      * {@link Requestor#acceptAST}, then resolves each of {@code bindingKeys}
      * and passes it to {@link Requestor#acceptBinding}, all before returning.
-     * Bindings recovery should be on, as the CLI's parser has it.
+     * Bindings recovery should be on, as the CLI's parser has it. Results
+     * list files in the order their units arrive, so a fixed order of units
+     * gives results that can be compared run to run.
      */
     void parse(String[] bindingKeys, Requestor requestor);
 

@@ -64,9 +64,10 @@ class JdtSourcesTest {
             JavaCore.setComplianceOptions("11", options);
             parser.setCompilerOptions(options);
             parser.setEnvironment(new String[0], new String[0], null, true);
+            // In FILES's order: results list files in the order the units arrive.
             Map<String, Path> byPath = new HashMap<>();
             FILES.forEach(f -> byPath.put(f.toAbsolutePath().toString(), workspacePath(f)));
-            String[] paths = byPath.keySet().toArray(String[]::new);
+            String[] paths = FILES.stream().map(f -> f.toAbsolutePath().toString()).toArray(String[]::new);
             String[] encodings = new String[paths.length];
             Arrays.fill(encodings, "UTF-8");
             parser.createASTs(paths, encodings, bindingKeys, new FileASTRequestor() {
