@@ -73,6 +73,48 @@ Options for `stats`:
 
 Exit status: 0 on success (compile errors in the sources are reported as warnings), 1 if the analysis failed, a type wasn't found or a file couldn't be written, 2 for a command-line mistake.
 
+## Using wildj as a library
+
+The jar is also an OSGi bundle, `io.github.jgaltidor.wildj`, so Eclipse and jdt.ls can load it with the IDE's own JDT; `wildj-ide` (private) uses it that way. wildj is at version 0.x and its API will change: next, it takes JDT compilation units that already have bindings, with cancellation and progress (roadmap, Phase 7b).
+
+**Getting it.** It isn't on Maven Central or GitHub Packages yet: `./gradlew publishToMavenLocal` installs `io.github.jgaltidor:wildj:0.1.0-SNAPSHOT` in `~/.m2/repository`. In Gradle or Maven, depend on it from `mavenLocal()`; JDT Core comes with it as a compile dependency. In a Tycho target platform, take wildj alone from Maven and JDT from the Eclipse release:
+
+```xml
+<location includeDependencyDepth="none" includeSource="yes" missingManifest="error" type="Maven">
+  <dependencies>
+    <dependency>
+      <groupId>io.github.jgaltidor</groupId>
+      <artifactId>wildj</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+      <type>jar</type>
+    </dependency>
+  </dependencies>
+</location>
+```
+
+**The bundle.** It exports `io.github.jgaltidor.wildj.api` (the API) and `io.github.jgaltidor.wildj.jdt` (for `JdtAnalyzer`). It requires the bundles `org.eclipse.jdt.core` 3.47 or a later 3.x and `org.eclipse.core.runtime`, and Java 21. The packages exported with `x-internal` (`influence`, `rewrite`, `stats`, `variance`) aren't API. `DEVELOPMENT.md`, "How the build works", explains the manifest.
+
+**The API.** Build an `AnalysisRequest` and pass it to `JdtAnalyzer`. The edits are data, and the analyzer never writes files:
+
+```java
+AnalysisRequest request = new AnalysisRequest(
+        List.of(Path.of("src/Box.java")),  // the sources, analyzed together
+        List.of(),                         // classpath: jars and class directories
+        null,                              // class library: null for the running JDK
+        "11",                              // source level
+        true, false,                       // bodies, allPrivate
+        List.of(), List.of());             // only, exclude: see DeclarationFilter
+Analyzer.RewriteResult result = new JdtAnalyzer().rewrite(request);
+for (Edit e : result.edits()) {
+    // Replace e.length() characters at e.offset() of e.file() with e.replacement().
+    System.out.println(e.file() + "@" + e.offset() + ": " + e.oldType()
+            + " -> " + e.replacement() + " (" + e.explanation() + ")");
+}
+result.problems().forEach(p -> System.err.println("compile error: " + p));
+```
+
+On `static int sum(List<Integer> xs)`, whose body only reads `xs`, it prints `List<Integer> -> List<? extends Integer> (... the method's body lets type argument 1 be covariant.)`. Offsets count characters (UTF-16 code units) of the file read as UTF-8, and a request's edits don't overlap. `variances` and `stats` work the same way; the Javadoc of `api` describes each type. Always analyze every source that uses the declarations you rewrite, since a rewrite is safe only if all uses were seen.
+
 ## VarJ in `varj/`
 
 The submodule gives VarJ's reference results, unit-test inputs, experiment harness and analyzed libraries without building VarJ. To run VarJ itself (for example on new inputs), build it in the devcontainer:
