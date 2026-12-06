@@ -335,7 +335,7 @@ Reports are in `build/reports/tests/test/`; CI uploads them when a run fails. Ru
 
 ## Cross-checking with VarJ
 
-On Java 11 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, the declarations with their new types, the influence graph, the rewrites in both modes, and the stats. Phase 6b will cover whole runs through VarJ's experiment harness.
+On Java 7 or older code, wildj should infer what VarJ infers, or the difference should be explained (CLAUDE.md, "VarJ, the reference"). Right now the cross-check covers the signature bounds, the variances, the declarations with their new types, the influence graph, the rewrites in both modes, and the stats. Phase 6b will cover whole runs through VarJ's experiment harness.
 
 **Variances.** `wildj variance` prints VarJ's format, so its output can be compared with `varj variance`'s using `diff`. `scripts/varj-variances.sh RT_JAR TYPES_FILE OUT [--bodies] [SOURCE...]` writes VarJ's output for the types listed in a file. Its header shows how to list every class in a jar's `java.*` packages, as the JDK 7 oracle does. On JDK 8's `rt.jar` too (3,102 classes, `--source 8`), the two outputs are identical; that check isn't in the tests, since CI has only JDK 7's jar.
 
