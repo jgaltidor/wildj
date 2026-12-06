@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
@@ -72,8 +73,8 @@ public class CandidatesOracleTest {
             files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
         }
         List<Path> classpath = library.equals("Apache") ? List.of() : SHARED_CLASSPATH;
-        AnalysisRequest request = new AnalysisRequest(files, classpath, Path.of(rt), "1.7", bodies, false, List.of(),
-                List.of());
+        AnalysisRequest request = new AnalysisRequest(files, classpath, Path.of(rt), "1.7",
+                AnalysisOptions.DEFAULT.withBodies(bodies));
         JdtAnalyzer.Candidates candidates = new JdtAnalyzer().candidates(request);
 
         List<String> variances = new ArrayList<>();

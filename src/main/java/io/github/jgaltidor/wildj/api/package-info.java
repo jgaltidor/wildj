@@ -4,17 +4,20 @@
  * declarations become more general without breaking compilation.
  *
  * <p>Build an {@link io.github.jgaltidor.wildj.api.AnalysisRequest} (the
- * sources, their classpath and class library, the source level and the
- * analysis settings) and pass it to an
+ * source files, their classpath and class library, the source level and the
+ * {@link io.github.jgaltidor.wildj.api.AnalysisOptions}) and pass it to an
  * {@link io.github.jgaltidor.wildj.api.Analyzer}, whose implementation is
- * {@code io.github.jgaltidor.wildj.jdt.JdtAnalyzer}. Results are data: an
+ * {@code io.github.jgaltidor.wildj.jdt.JdtAnalyzer}. An IDE, which parses its
+ * own compilation units, passes them through
+ * {@code io.github.jgaltidor.wildj.jdt.JdtSources} instead, with the same
+ * options. A {@link io.github.jgaltidor.wildj.api.Progress} reports progress
+ * and can cancel an analysis. Results are data: an
  * {@link io.github.jgaltidor.wildj.api.Edit} per rewrite (file, offset, length,
  * replacement and an explanation), and the compile errors seen as
  * {@link io.github.jgaltidor.wildj.api.Problem}s. The analyzer never writes
  * files; applying the edits is the caller's job.
  *
- * <p>This package doesn't depend on JDT. wildj is at version 0.x: this API will
- * change, first to take JDT compilation units that already have bindings (for
- * IDEs), with cancellation and progress.
+ * <p>This package doesn't depend on JDT. wildj is at version 0.x: this API may
+ * still change.
  */
 package io.github.jgaltidor.wildj.api;

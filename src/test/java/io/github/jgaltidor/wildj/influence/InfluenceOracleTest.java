@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
@@ -157,7 +158,7 @@ class InfluenceOracleTest {
             files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
         }
         List<Path> classpath = library.equals("Apache") ? List.of() : SHARED_CLASSPATH;
-        return new AnalysisRequest(files, classpath, Path.of(rt), "1.7", false, false, List.of(), List.of());
+        return new AnalysisRequest(files, classpath, Path.of(rt), "1.7", AnalysisOptions.DEFAULT);
     }
 
     /** The oracle's {@code unresolved} lines: the calls ExtendJ can't resolve. */

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer;
 import io.github.jgaltidor.wildj.api.Edit;
+import io.github.jgaltidor.wildj.api.Progress;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
 class MainTest {
@@ -169,19 +170,19 @@ class MainTest {
         List<AnalysisRequest> requests = new ArrayList<>();
         Analyzer analyzer = new FakeAnalyzer(List.of()) {
             @Override
-            public RewriteResult rewrite(AnalysisRequest request) {
+            public RewriteResult rewrite(AnalysisRequest request, Progress progress) {
                 requests.add(request);
-                return super.rewrite(request);
+                return super.rewrite(request, progress);
             }
         };
         assertEquals(0, run(analyzer, "-n", "--only", "demo.Lists", "--only", "demo.Pair,x", "--exclude",
                 "demo.Lists.addAll", "--bodies", "--all-private", LISTS));
         AnalysisRequest request = requests.get(0);
-        assertEquals(List.of("demo.Lists", "demo.Pair,x"), request.only());
-        assertEquals(List.of("demo.Lists.addAll"), request.exclude());
-        assertTrue(request.bodies() && request.allPrivate());
-        assertFalse(request.filter().includes("demo.Lists.addAll"));
-        assertTrue(request.filter().includes("demo.Lists.other"));
+        assertEquals(List.of("demo.Lists", "demo.Pair,x"), request.options().only());
+        assertEquals(List.of("demo.Lists.addAll"), request.options().exclude());
+        assertTrue(request.options().bodies() && request.options().allPrivate());
+        assertFalse(request.options().filter().includes("demo.Lists.addAll"));
+        assertTrue(request.options().filter().includes("demo.Lists.other"));
     }
 
     @Test
@@ -320,17 +321,17 @@ class MainTest {
         }
 
         @Override
-        public RewriteResult rewrite(AnalysisRequest request) {
+        public RewriteResult rewrite(AnalysisRequest request, Progress progress) {
             return new RewriteResult(edits, List.of());
         }
 
         @Override
-        public VarianceResult variances(AnalysisRequest request, List<String> typeNames) {
+        public VarianceResult variances(AnalysisRequest request, List<String> typeNames, Progress progress) {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public StatsResult stats(AnalysisRequest request) {
+        public StatsResult stats(AnalysisRequest request, Progress progress) {
             throw new UnsupportedOperationException();
         }
     }

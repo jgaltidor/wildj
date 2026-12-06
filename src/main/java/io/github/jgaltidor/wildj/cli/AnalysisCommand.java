@@ -7,6 +7,7 @@ import java.util.List;
 
 import com.beust.jcommander.ParametersDelegate;
 
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer;
 import io.github.jgaltidor.wildj.api.InvalidRequestException;
@@ -36,7 +37,7 @@ abstract class AnalysisCommand implements Command {
             throw new UsageException("--jdk: no such file or directory: " + common.jdk);
         }
         AnalysisRequest request = new AnalysisRequest(sourceFiles, common.classpathEntries(), common.jdkPath(),
-                common.source, common.bodies, common.allPrivate, only, exclude);
+                common.source, new AnalysisOptions(common.bodies, common.allPrivate, only, exclude));
         try {
             analyzer.check(request);
         } catch (InvalidRequestException e) {

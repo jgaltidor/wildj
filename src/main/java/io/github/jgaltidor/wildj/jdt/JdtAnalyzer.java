@@ -13,19 +13,19 @@ import java.util.stream.Collectors;
 import org.eclipse.jdt.core.BindingKey;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.compiler.IProblem;
-import org.eclipse.jdt.core.dom.AST;
-import org.eclipse.jdt.core.dom.ASTParser;
 import org.eclipse.jdt.core.dom.CompilationUnit;
-import org.eclipse.jdt.core.dom.FileASTRequestor;
 import org.eclipse.jdt.core.dom.IBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 
+import io.github.jgaltidor.wildj.api.AnalysisCanceledException;
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer;
 import io.github.jgaltidor.wildj.api.DeclarationFilter;
 import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.api.InvalidRequestException;
 import io.github.jgaltidor.wildj.api.Problem;
+import io.github.jgaltidor.wildj.api.Progress;
 import io.github.jgaltidor.wildj.api.Stats;
 import io.github.jgaltidor.wildj.api.TypeVariances;
 import io.github.jgaltidor.wildj.api.Variance;
@@ -40,18 +40,24 @@ import io.github.jgaltidor.wildj.variance.Solver;
 import io.github.jgaltidor.wildj.variance.VExpr;
 
 /**
- * The {@link Analyzer} on JDT: parses the request's sources with bindings, in
- * standalone mode (no Eclipse workspace), and infers variances and rewrites
- * declarations as VarJ (the OOPSLA 2014 paper's tool) does: from signatures,
- * or with {@link AnalysisRequest#bodies()} also from how method bodies use
- * their parameters.
+ * The {@link Analyzer} on JDT: infers variances and rewrites declarations as
+ * VarJ (the OOPSLA 2014 paper's tool) does: from signatures, or with
+ * {@link AnalysisOptions#bodies()} also from how method bodies use their
+ * parameters.
+ *
+ * <p>It reads the sources in one of two ways. The {@link Analyzer} methods
+ * take an {@link AnalysisRequest} and parse its files with JDT in standalone
+ * mode (no Eclipse workspace): what the command line does. The methods that
+ * take {@link JdtSources} let the caller parse, as an IDE does with its own
+ * compilation units. Both give the same results on the same sources.
  *
  * <p>It keeps no state between calls: one instance can serve any number of
  * requests. Each call parses the sources again.
  *
- * <p>Only the {@link Analyzer} methods are API. The other public members
- * ({@link #candidates}, {@link #signatureBounds} and their types) are for
- * wildj's tests and may change.
+ * <p>Only the {@link Analyzer} methods and those that take {@link JdtSources}
+ * are API. The other public members ({@link #candidates},
+ * {@link #signatureBounds} and their types) are for wildj's tests and may
+ * change.
  */
 public final class JdtAnalyzer implements Analyzer {
 
@@ -80,27 +86,63 @@ public final class JdtAnalyzer implements Analyzer {
     }
 
     @Override
-    public RewriteResult rewrite(AnalysisRequest request) {
-        Candidates c = candidates(request);
+    public RewriteResult rewrite(AnalysisRequest request, Progress progress) {
+        return rewrite(sources(request), request.options(), progress);
+    }
+
+    /**
+     * The edits that add or generalize wildcards in the caller's compilation
+     * units; edits and compile errors name the files {@code sources} gives.
+     *
+     * @throws AnalysisCanceledException if {@code progress} is canceled
+     */
+    public RewriteResult rewrite(JdtSources sources, AnalysisOptions options, Progress progress) {
+        Candidates c = candidates(sources, options, call -> false, progress);
         List<Edit> edits = new ArrayList<>();
-        for (Rewrites.Rewrite r : c.rewrites(request.filter()).rewrites(c.declarations())) {
+        for (Rewrites.Rewrite r : c.rewrites(options.filter()).rewrites(c.declarations())) {
             Declaration d = r.declaration();
             edits.add(new Edit(d.file(), d.offset(), d.length(), d.type().oldText(),
                     r.newText(), r.explanation()));
         }
+        checkCanceled(progress);
+        progress.worked(1);
         return new RewriteResult(edits, c.problems());
     }
 
     @Override
-    public StatsResult stats(AnalysisRequest request) {
+    public StatsResult stats(AnalysisRequest request, Progress progress) {
+        return stats(sources(request), request.options(), progress);
+    }
+
+    /**
+     * The paper's statistics for the caller's compilation units: every
+     * declaration counts ({@code only} and {@code exclude} don't apply).
+     *
+     * @throws AnalysisCanceledException if {@code progress} is canceled
+     */
+    public StatsResult stats(JdtSources sources, AnalysisOptions options, Progress progress) {
         long start = System.currentTimeMillis();
-        Candidates c = candidates(request);
+        Candidates c = candidates(sources, options, call -> false, progress);
         Stats stats = c.stats(System.currentTimeMillis() - start);
+        checkCanceled(progress);
+        progress.worked(1);
         return new StatsResult(stats, c.problems());
     }
 
     @Override
-    public VarianceResult variances(AnalysisRequest request, List<String> typeNames) {
+    public VarianceResult variances(AnalysisRequest request, List<String> typeNames, Progress progress) {
+        return variances(sources(request), request.options(), typeNames, progress);
+    }
+
+    /**
+     * The variances of the named types, looked up in the caller's compilation
+     * units, then in their classpath and class library.
+     *
+     * @throws AnalysisCanceledException if {@code progress} is canceled
+     */
+    public VarianceResult variances(JdtSources sources, AnalysisOptions options, List<String> typeNames,
+            Progress progress) {
+        boolean bodies = options.bodies();
         Map<String, List<String>> keysByName = new LinkedHashMap<>();
         for (String name : typeNames) {
             keysByName.put(name, candidateKeys(name));
@@ -113,18 +155,18 @@ public final class JdtAnalyzer implements Analyzer {
         InfluenceGraph graph = new InfluenceGraph();
         InfluenceEdges influence = new InfluenceEdges(graph, t -> { }, call -> false, true);
         BodyUses uses = new BodyUses(influence);
-        ConstraintSystem system = new ConstraintSystem(request.bodies()
+        ConstraintSystem system = new ConstraintSystem(bodies
                 ? new BodyBounds(privateThis, influence, graph, uses) : new SignatureBounds(privateThis));
         Map<String, ITypeBinding> byKey = new HashMap<>();
         Map<String, List<VExpr.DVar>> varsByKey = new HashMap<>();
         boolean[] finished = {false};
-        Parsed parsed = parse(request, allKeys, privateThis, (unit, file) -> {
-            if (request.bodies()) {
+        Parsed parsed = parse(sources, allKeys, privateThis, progress, (unit, file) -> {
+            if (bodies) {
                 influence.scan(unit, file);
                 uses.scan(unit);
             }
         }, (key, binding) -> {
-            if (request.bodies() && !finished[0]) {
+            if (bodies && !finished[0]) {
                 influence.finish();
                 finished[0] = true;
             }
@@ -133,7 +175,11 @@ public final class JdtAnalyzer implements Analyzer {
                 varsByKey.put(key, system.addType(type));
             }
         });
+        checkCanceled(progress);
+        progress.worked(1);
         Map<VExpr.Var, Variance> solution = Solver.solve(system.bounds());
+        checkCanceled(progress);
+        progress.worked(1);
         Map<String, TypeVariances> types = new HashMap<>();
         keysByName.forEach((name, keys) -> keys.stream().filter(byKey::containsKey).findFirst().ifPresent(key -> {
             ITypeBinding type = byKey.get(key);
@@ -148,6 +194,7 @@ public final class JdtAnalyzer implements Analyzer {
             }
             types.put(name, new TypeVariances(typeName, params));
         }));
+        progress.worked(1);
         return new VarianceResult(types, parsed.problems());
     }
 
@@ -191,13 +238,26 @@ public final class JdtAnalyzer implements Analyzer {
         return candidates(request, call -> false);
     }
 
+    /** The parser of input mode (a): the request's files, after checking its settings. */
+    private JdtSources sources(AnalysisRequest request) {
+        check(request);
+        String sourceLevel = jdtVersion(request.sourceLevel());
+        return new StandaloneSources(request.sourceFiles(), request.classpath(),
+                ClassLibrary.of(request.jdk(), sourceLevel), sourceLevel);
+    }
+
     /**
      * {@link #candidates(AnalysisRequest)}, treating some calls as unresolved,
      * as ExtendJ leaves calls it can't resolve: for comparing with VarJ only.
      */
     public Candidates candidates(AnalysisRequest request, java.util.function.Predicate<CallSite> unresolved) {
+        return candidates(sources(request), request.options(), unresolved, Progress.NONE);
+    }
+
+    private Candidates candidates(JdtSources sources, AnalysisOptions options,
+            java.util.function.Predicate<CallSite> unresolved, Progress progress) {
         PrivateThisUses privateThis = new PrivateThisUses();
-        boolean bodies = request.bodies();
+        boolean bodies = options.bodies();
         List<Declaration> declarations = new ArrayList<>();
         List<ITypeBinding> generics = new ArrayList<>();
         List<VExpr.DVar> typeParameters = new ArrayList<>();
@@ -209,8 +269,8 @@ public final class JdtAnalyzer implements Analyzer {
                 : new SignatureBounds(privateThis));
         // Collect while the units arrive; build the constraints once all have been
         // scanned for private uses: JDT delivers requested bindings after every unit.
-        Parsed parsed = parse(request, List.of(BindingKey.createTypeBindingKey("java.lang.Object")), privateThis,
-                (unit, file) -> {
+        Parsed parsed = parse(sources, List.of(BindingKey.createTypeBindingKey("java.lang.Object")), privateThis,
+                progress, (unit, file) -> {
                     Declarations.scan(unit, file, declarations, generics::add, statsFacts);
                     influence.scan(unit, file);
                     if (bodies) {
@@ -251,10 +311,14 @@ public final class JdtAnalyzer implements Analyzer {
                         }
                     }
                 });
+        checkCanceled(progress);
+        progress.worked(1);
         if (bodies) {
             declarations.replaceAll(d -> withUseSiteVariables(d, graph));
         }
         Map<VExpr.Var, Variance> solution = Solver.solve(system.bounds());
+        checkCanceled(progress);
+        progress.worked(1);
         typeParameters.sort(java.util.Comparator.comparing(VExpr.DVar::toString));
         return new Candidates(declarations, solution, typeParameters, graph, influence.facts(), parsed.problems(),
                 system.bounds(), statsFacts);
@@ -282,7 +346,7 @@ public final class JdtAnalyzer implements Analyzer {
         PrivateThisUses privateThis = new PrivateThisUses();
         Map<String, ITypeBinding> found = new HashMap<>();
         Map<String, List<Bound>> boundsByType = new LinkedHashMap<>();
-        parse(request, keys, privateThis, (key, binding) -> {
+        parse(sources(request), keys, privateThis, Progress.NONE, (unit, file) -> { }, (key, binding) -> {
             if (binding instanceof ITypeBinding type && !type.isRecovered()) {
                 String name = SignatureBounds.name(type);
                 // The same type may be found under several candidate keys.
@@ -323,51 +387,31 @@ public final class JdtAnalyzer implements Analyzer {
         void accept(CompilationUnit unit, Path file);
     }
 
-    private Parsed parse(AnalysisRequest request, List<String> bindingKeys, BindingHandler onBinding) {
-        return parse(request, bindingKeys, null, onBinding);
-    }
+    /** The work an analysis reports: one unit per compilation unit, and one per step after them. */
+    private static final int STEPS = 3;
 
-    private Parsed parse(AnalysisRequest request, List<String> bindingKeys, PrivateThisUses privateThis,
-            BindingHandler onBinding) {
-        return parse(request, bindingKeys, privateThis, (unit, file) -> { }, onBinding);
+    private static void checkCanceled(Progress progress) {
+        if (progress.isCanceled()) {
+            throw new AnalysisCanceledException();
+        }
     }
 
     /**
      * Parses the sources with bindings. JDT delivers every compilation unit
      * before the requested bindings, so {@code privateThis} has scanned all
      * the sources when {@code onBinding} runs. Bindings are used inside the
-     * callbacks: once createASTs returns, JDT may not resolve more of them.
+     * callbacks: once the parse returns, JDT may not resolve more of them.
      */
-    private Parsed parse(AnalysisRequest request, List<String> bindingKeys, PrivateThisUses privateThis,
-            UnitHandler onUnit, BindingHandler onBinding) {
-        check(request);
-        String sourceLevel = jdtVersion(request.sourceLevel());
-        ClassLibrary library = ClassLibrary.of(request.jdk(), sourceLevel);
-        ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
-        parser.setKind(ASTParser.K_COMPILATION_UNIT);
-        parser.setResolveBindings(true);
-        parser.setBindingsRecovery(true);
-        Map<String, String> options = JavaCore.getOptions();
-        JavaCore.setComplianceOptions(sourceLevel, options);
-        parser.setCompilerOptions(options);
-        List<String> classpath = new ArrayList<>(library.entries());
-        request.classpath().forEach(p -> classpath.add(p.toString()));
-        parser.setEnvironment(classpath.toArray(String[]::new), new String[0], null, library.useRunningJdk());
-
-        String[] paths = request.sourceFiles().stream().map(p -> p.toAbsolutePath().toString())
-                .toArray(String[]::new);
-        Map<String, Path> givenPaths = new HashMap<>();
-        for (Path file : request.sourceFiles()) {
-            givenPaths.put(file.toAbsolutePath().toString(), file);
-        }
-        String[] encodings = new String[paths.length];
-        Arrays.fill(encodings, "UTF-8");
-
+    private Parsed parse(JdtSources sources, List<String> bindingKeys, PrivateThisUses privateThis,
+            Progress progress, UnitHandler onUnit, BindingHandler onBinding) {
+        progress.begin("Inferring wildcards", sources.size() + STEPS);
+        checkCanceled(progress);
         List<Problem> problems = new ArrayList<>();
-        parser.createASTs(paths, encodings, bindingKeys.toArray(String[]::new), new FileASTRequestor() {
+        sources.parse(bindingKeys.toArray(String[]::new), new JdtSources.Requestor() {
             @Override
-            public void acceptAST(String sourceFilePath, CompilationUnit unit) {
-                Path file = givenPaths.getOrDefault(sourceFilePath, Path.of(sourceFilePath));
+            public void acceptAST(CompilationUnit unit, Path file) {
+                checkCanceled(progress);
+                progress.subTask(file.toString());
                 for (IProblem problem : unit.getProblems()) {
                     if (problem.isError()) {
                         problems.add(new Problem(file, problem.getSourceLineNumber(), problem.getMessage()));
@@ -377,15 +421,18 @@ public final class JdtAnalyzer implements Analyzer {
                     privateThis.scan(unit);
                 }
                 onUnit.accept(unit, file);
+                progress.worked(1);
             }
 
             @Override
             public void acceptBinding(String bindingKey, IBinding binding) {
+                checkCanceled(progress);
                 if (binding != null) {
                     onBinding.accept(bindingKey, binding);
                 }
             }
-        }, null);
+        });
+        checkCanceled(progress);
         problems.sort(Comparator.comparing((Problem p) -> p.file().toString()).thenComparingInt(Problem::line)
                 .thenComparing(Problem::message));
         return new Parsed(problems);
