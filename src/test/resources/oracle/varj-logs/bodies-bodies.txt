@@ -1,0 +1,10 @@
+src/test/resources/inputs/bodies/bodies/Uses.java|-1|-1|-1|-1| | 
+src/test/resources/inputs/bodies/bodies/Uses.java|17|17|17|23|List<T>|List<? extends T>
+src/test/resources/inputs/bodies/bodies/Uses.java|46|17|46|22|Box<T>|Box<? super T>
+src/test/resources/inputs/bodies/bodies/Uses.java|51|20|51|25|Box<T>|Box<? extends T>
+src/test/resources/inputs/bodies/bodies/Uses.java|56|21|56|26|Box<T>|Box<? super T>
+src/test/resources/inputs/bodies/bodies/Uses.java|66|17|66|22|Box<T>|Box<?>
+src/test/resources/inputs/bodies/bodies/Uses.java|74|15|74|28|Map<K, String>|Map<K, ?>
+src/test/resources/inputs/bodies/bodies/Uses.java|85|24|85|30|List<T>|List<? extends T>
+src/test/resources/inputs/bodies/bodies/Uses.java|90|15|90|21|List<T>|List<? extends T>
+src/test/resources/inputs/bodies/bodies/Uses.java|91|9|91|19|Iterator<T>|Iterator<? extends T>

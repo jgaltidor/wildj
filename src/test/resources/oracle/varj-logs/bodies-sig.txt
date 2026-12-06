@@ -1,0 +1,2 @@
+src/test/resources/inputs/bodies/bodies/Uses.java|-1|-1|-1|-1| | 
+src/test/resources/inputs/bodies/bodies/Uses.java|91|9|91|19|Iterator<T>|Iterator<? extends T>

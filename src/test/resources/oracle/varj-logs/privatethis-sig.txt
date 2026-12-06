@@ -1,0 +1,1 @@
+src/test/resources/inputs/privatethis/p/Outer.java|-1|-1|-1|-1| | 

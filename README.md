@@ -61,6 +61,7 @@ Options for `rewrite`:
 - `-d, --outdir DIR` (default `wildj-out`); `--force` writes into a non-empty one.
 - `-n, --dry-run`: list the rewrites without writing files.
 - `--edits FILE`: where to write the list of edits.
+- `--log FILE`: also write the edits in VarJ's rewrite log format (`varj rewrite -m`), which VarJ's experiment harness compares.
 - `--only NAME`, `--exclude NAME` (repeatable): rewrite only, or never, this package, type or member and what it declares, as in `--only com.example.Box --exclude com.example.Box.get`.
 
 Options for `stats`:
