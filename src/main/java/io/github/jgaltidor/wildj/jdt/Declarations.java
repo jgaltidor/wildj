@@ -204,8 +204,8 @@ final class Declarations {
 
             private void add(String id, String key, Type typeNode, int extraDims, ITypeBinding type,
                     ITypeBinding declaredType, boolean methodParameter) {
-                if (type == null || !containsParameterizedType(type)) {
-                    return;
+                if (type == null || !containsParameterizedType(type) || typeNode.isVar()) {
+                    return; // a var local's type isn't written: there is nothing to rewrite
                 }
                 TypeTemplate template = template(typeNode, extraDims, type, generics);
                 out.add(new Declaration(id, key, template, file, typeNode.getStartPosition(), typeNode.getLength()));

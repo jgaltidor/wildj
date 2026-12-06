@@ -263,6 +263,7 @@ A declaration gets its new type if it and every declaration its value flows to c
 - its type determines the type of a branch of a conditional expression `c ? a : b`, other than a primitive branch (VarJ's unsafe rewrite 2: under Java 6 rules the conditional's type is the branches' least upper bound, which a generalized branch can change);
 - its type determines an argument or the receiver of a call that can't be resolved (JDT has no binding for it, or the cross-check names it as one ExtendJ can't resolve): such a call has no influence edges;
 - it's a parameter of a method or constructor that a competing overload doesn't beat (the overload rule, below);
+- a Java 8–11 feature the analysis doesn't model reads its type: it determines a lambda's or method reference's target type or a lambda's result, a method reference refers to it, or it determines a `var` local's type (Phase 7c's guards, specified in `docs/java8-guards.md`);
 - `--exclude` selects it.
 
 **Rewritable** (`Rewrites.isRewritable`): the node and every node it reaches pass the check. Without `--only`, each rewritable declaration whose type may promote a wildcard gets its new type; with `--only`, each selected rewritable declaration does, with every declaration it reaches (VarJ's `RewritesSelected.jadd`). Variables declared together (`for (Entry<K, V> e = ..., end = ...)`) share their type's text, so the influence graph links them both ways (`DECLARED_TOGETHER`): they're rewritable together or not at all, and their shared type is one edit. Only skipping the shared text when one of them can't change wouldn't be sound: a declaration whose value flows into another of them would still be rewritten.
@@ -332,6 +333,7 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `jdt.ClassLibraryTest` | Resolving `--jdk`. |
 | `jdt.JdtAnalyzerTest` | Type lookup, source levels, and JDK 7's `rt.jar` (with `JDK7_RT`). |
 | `jdt.JdtSourcesTest` | Input mode (b): sources the caller parses (here a standalone parser that names files by "workspace" paths) give the edits, variances and stats the command line's mode gives, with the caller's file names; progress counts every unit and step; canceling before parsing, inside JDT's callbacks or after the last step throws `AnalysisCanceledException`. |
+| `rewrite.Java8GuardsTest` | Phase 7c's guards (`docs/java8-guards.md`) on `inputs/java8/` at source level 11, in both modes: each guarded declaration isn't rewritten, with its rule's reason; the inputs and their rewritten copies compile at `--release 11` with the running JDK's javac. |
 | `jdt.SignatureBoundsTest` | The signature bounds equal VarJ's, line for line, on three oracles: VarJ's `unittests/Lists.java`, `inputs/spike/` (wildcards, arrays, bounds, generic methods, inner classes), and JDK 7's collection interfaces (with `JDK7_RT`). |
 | `jdt.JdtTypeApiTest` | The JDT API facts the rules rely on: wildcard kinds, type variable identity, capture types. |
 | `api.VarianceTest` | The lattice operators, against VarJ's tables. |

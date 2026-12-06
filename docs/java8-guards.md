@@ -1,0 +1,68 @@
+# Guards for Java 8–11 features (Phase 7c)
+
+wildj's rules, like VarJ's, cover the features of Java 7 and older. A project in an IDE is usually at source level 8 or newer and uses lambdas, so wildj must not make a rewrite that breaks compilation near a feature it doesn't model. Phase 7c adds **guards**: rules that give up rewrites near those features rather than model them. Phase 8 will replace them with precise rules, one at a time.
+
+Each guard keeps the declarations a feature reads as they are. They fail the rewrite check, so no declaration whose value reaches them is rewritten either: the rewrite check covers everything a declaration reaches (`DEVELOPMENT.md`, "The rewrite check and the edits"). `InfluenceEdges.newerJava` collects the declarations (`SafetyFacts.newerJava`), and `Rewrites.whyNotRewritable` gives the guard's reason.
+
+## Why they're needed
+
+The influence graph follows values through arguments, assignments, returns and enhanced `for` loops. It has no node for a lambda's parameters or result, nor for a method reference, so flows through them are lost. On `main` before 7c, wildj made rewrites like these, which javac rejects (`src/test/resources/inputs/java8/`):
+
+```java
+static Src<Box<String>> result(Box<String> x) {        // Src<R> { R get(); }
+    Src<Box<String>> s = () -> x;
+    return s;
+}
+// rewritten (before 7c):
+static Src<? extends Box<String>> result(Box<? extends String> x) {
+    Src<? extends Box<String>> s = () -> x;            // error: bad return type in lambda expression
+    return s;
+}
+```
+
+`x` flows to the lambda's result, which the graph doesn't see. As `Box<? extends String>`, `x` no longer fits the lambda's function type, whose result is `Box<String>`. The same happens with a block body (`return () -> { return y; };`), with a lambda given to a class-library method (`l.replaceAll(e -> b)`: `UnaryOperator<E>` takes `E` from `l`'s type), and with a method reference whose method's return type is generalized (`return MethodRefs::boxed;` with `Box<String> boxed()` becoming `Box<? extends String> boxed()`: "bad return type in method reference").
+
+## The rules
+
+A declaration fails the rewrite check if one of these holds. "The declarations that determine an expression's type" are VarJ's `nodesAffectingType`, the set the conditional-expression and unresolved-call rules use. A primitive-typed expression has none.
+
+**L. Lambdas.** For each lambda expression:
+1. *Its target type.* The declarations that determine it, by the lambda's context (`InfluenceEdges.fixContext`):
+   - a variable's initializer, or an assignment's right side: the variable;
+   - a `return` in a method: the method's return;
+   - an argument of a method or constructor call: the parameter it's passed to (the last one for varargs), and the declarations that determine the types of the call's receiver and of all its arguments, since they decide the parameter's type through the receiver's type arguments or the call's type inference. If the method or constructor is generic, or it's a diamond `new C<>(...)`, the call's own context too, by the same rules, since its inference can use the call's target type.
+
+   Parentheses, conditional branches and array initializers pass the context through. A cast gives the target type itself. Any other context (a statement, a receiver, another lambda's body) gives no declaration.
+2. *Its results.* The declarations that determine the type of its expression body, or of each expression its block body returns (not counting nested lambdas' or classes' returns).
+
+**M. Method references.** For each method reference (`expr::m`, `Type::m`, `super::m`, `Type::new`):
+1. its target type, as for a lambda (L1);
+2. the method or constructor it refers to: its return and its parameters;
+3. for `expr::m`, the declarations that determine `expr`'s type, which decide the method referred to.
+
+**V. `var` locals.** For each local declared with `var` (also in an enhanced `for`): the local itself, and the declarations that determine its initializer's type (or the type of the enhanced `for`'s expression). A `var` local's type isn't written, so it's never a rewrite target (`Declarations` skips it), and the stats don't count it.
+
+The guards apply at every source level: the features can't appear below Java 8 (or 10 for `var`), so results on Java ≤ 7 code, including the paper's libraries, don't change.
+
+## Why they're sound
+
+A rewrite changes only the declared types of rewritten declarations. The Java 7 rules make sure a rewrite stays type-correct where values flow along the influence graph's edges, and where declarations are used through their members (declaration-site variance, and use-site variables with `--bodies`). The features above add places where a declaration's type is read without an edge:
+
+- **A lambda's or method reference's function type** is derived from its target type, which comes from its context (L1, M1). Its body is then checked against the function type: its parameters get their types from it, its results must be compatible with its result type (L2), and a referenced method's signature must fit it (M2, M3). A guard keeps every declaration that feeds the target type, the results, or the referenced method's signature, so none of the types the check compares changes. The lambda body's own expressions are ordinary code: flows from them to declarations have edges as before.
+- **A `var` local's type** is its initializer's type, not a type wildj chooses. The rewrite check assumes that every declaration reached takes its own new type. A `var` local instead takes its initializer's new type, which may differ (capture and its upward projection, a method parameter's use-site type with `--bodies`). V keeps the initializer's declarations, so the local's type doesn't change.
+
+Keeping a declaration's type never breaks compilation, so a guard can only give up rewrites. Each rule reads the features directly from JDT's AST and bindings, so a user can see why a declaration wasn't rewritten: the reason names the feature.
+
+## Which guards are needed, and which are defensive
+
+Run on the inputs, `main` before 7c breaks four places: `Lambdas.result`, `blockResult` and `replace` (L2) and `MethodRefs.supplier` (M2, the return). The other guarded examples compile with or without the guards: a lambda assigned to a variable whose type is generalized (L1, by itself), a referenced method's parameter (M2), a method reference's qualifier (M3), and `var` locals (V). Those guards are **defensive**. No example that breaks without them is known yet, but showing that they're safe to remove takes the analysis Phase 8 is for. Phase 8 removes or narrows them one at a time, each with its own argument and tests.
+
+## Considered and not adopted: Java 8's inference of generic calls
+
+The roadmap also listed "the inference of a generic call whose result is a poly expression" (Java 8's target typing). A rule that kept every inferred generic call's arguments, and its target for a poly expression, was tried. At source level 8 it gave up about a third of the rewrites on the paper's libraries (Apache 292 to 185 edits, Guava 258 to 167, JPaul 112 to 102). Yet the rewrites it gave up add no javac errors at `-source 8` on Apache, Guava, JPaul or Trove (JScience wasn't run). The examples that seemed to justify it (`new Box<>(inner)`, `return wrap(s)`) fail under Java 7's javac as well. They're a Java 7 bug that VarJ has too (`docs/nested-type-arguments.md`), not a Java 8 one, so the rule was dropped. No example is known where a rewrite that Java 7's inference accepts fails under Java 8's. If one turns up, it gets its own rule.
+
+## Tests
+
+- `Java8GuardsTest` analyzes `src/test/resources/inputs/java8/` at source level 11, in both modes. Each guarded declaration isn't rewritten, for its rule's reason; a declaration away from the features (`Lambdas.plain`) still is; `var` locals aren't declarations. The originals and the rewritten copies both compile with no errors with the running JDK's javac at `--release 11`.
+- On the paper's libraries nothing changes: the oracle tests and `CompileCheckTest` (`./gradlew libraryTest`) pass as before. The same libraries analyzed at `--source 8` give the same edits as at 7.
+- Not done yet: running the guards on real Java 8+ code (a project to choose), with the compile check at its source level.
