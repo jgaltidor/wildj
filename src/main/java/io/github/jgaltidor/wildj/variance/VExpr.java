@@ -7,7 +7,7 @@ import io.github.jgaltidor.wildj.api.Variance;
 
 /**
  * A variance expression (VarJ's {@code VExpr}): a variance value, a variable,
- * or an operator applied to two expressions. {@link #toString} writes VarJ's
+ * or an operator applied to two expressions. {@code toString()} writes VarJ's
  * notation, such as {@code Transform(Join(DVar(java.util.List, E), +), +)}, so
  * results can be compared with VarJ's logs line by line.
  *

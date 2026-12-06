@@ -40,10 +40,18 @@ import io.github.jgaltidor.wildj.variance.Solver;
 import io.github.jgaltidor.wildj.variance.VExpr;
 
 /**
- * The analysis on JDT: parses the sources with bindings in standalone mode.
- * It infers variances and rewrites declarations as VarJ does (roadmap,
- * "Repo 2", phases 3 to 5): from signatures, or with {@code --bodies} also
- * from how method bodies use their parameters.
+ * The {@link Analyzer} on JDT: parses the request's sources with bindings, in
+ * standalone mode (no Eclipse workspace), and infers variances and rewrites
+ * declarations as VarJ (the OOPSLA 2014 paper's tool) does: from signatures,
+ * or with {@link AnalysisRequest#bodies()} also from how method bodies use
+ * their parameters.
+ *
+ * <p>It keeps no state between calls: one instance can serve any number of
+ * requests. Each call parses the sources again.
+ *
+ * <p>Only the {@link Analyzer} methods are API. The other public members
+ * ({@link #candidates}, {@link #signatureBounds} and their types) are for
+ * wildj's tests and may change.
  */
 public final class JdtAnalyzer implements Analyzer {
 
