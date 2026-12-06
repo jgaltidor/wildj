@@ -1,11 +1,13 @@
 # wildj
 
-Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse JDT, for current Java; `wildj-ide` will build IDE plugins on it. VarJ: https://github.com/jgaltidor/VarJ (public; keep `wildj` out of it, see `CLAUDE.md`).
+Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse JDT, on Eclipse JDT; `wildj-ide` (private) builds IDE plugins on it.
+
+**Java versions.** Like VarJ, wildj's rules and tests cover the features of **Java 7 and older** (the code the paper analyzed). JDT reads any Java version, but wildj has no rules yet for the features Java 8 and later added (lambdas, method references, Java 8's type inference, `var`, records, and so on); they come later (`docs/roadmap.md`). VarJ: https://github.com/jgaltidor/VarJ (public; keep `wildj` out of it, see `CLAUDE.md`).
 
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how to work on wildj, and how the analysis works; [`docs/jdt-lessons.md`](docs/jdt-lessons.md): lessons learned.
 
-So far: the `wildj` command, which infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences. It also prints the paper's statistics (`wildj stats`), matching VarJ's reference runs. Next: the cross-check through VarJ's experiment harness (`docs/roadmap.md`, "Repo 2", "Phases").
+So far: the `wildj` command, which infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences. It also prints the paper's statistics (`wildj stats`), matching VarJ's reference runs. Its runs through VarJ's experiment harness match VarJ's, with explained differences. Next: what the IDE plugin (`wildj-ide`) needs from wildj (`docs/roadmap.md`, "Repo 2", "Phases", Phase 7).
 
 ## Getting started
 
