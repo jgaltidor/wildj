@@ -54,6 +54,10 @@ On Apache Collections (`varj/analyzed_libs/collections-generic-4.01/src/java`, J
 
 **Do:** check rewritten code with javac's error set, not JDT's, as CLAUDE.md says. Don't treat a JDT compile error as proof that a rewrite broke the code.
 
+### JDT as an OSGi bundle: require it, don't import its packages (Phase 7a)
+
+bnd's default is `Import-Package` for every package the code uses, which for JDT gives `org.eclipse.jdt.core`, `org.eclipse.jdt.core.compiler`, `org.eclipse.jdt.core.dom` and `org.eclipse.core.runtime`. Two of those are split packages: `org.eclipse.jdt.core.compiler` is in both `org.eclipse.jdt.core` and `org.eclipse.jdt.core.compiler.batch` (ECJ; `IProblem` lives there, and `jdt.core` reexports it), and `org.eclipse.core.runtime` in both `org.eclipse.equinox.common` (with a mandatory attribute) and `org.eclipse.core.runtime`. An import wires to one exporter, so it can see only part of the package. `Require-Bundle: org.eclipse.jdt.core` sees all of it, through the reexport, and is what Eclipse's own JDT clients use. Also, JDT's Maven POMs don't bring everything an OSGi framework needs: `org.eclipse.core.contenttype` needs Declarative Services (Felix SCR), which an Eclipse install has. `./gradlew resolveBundle` checks the wiring with bnd's resolver.
+
 ## Cross-checking with VarJ
 
 ### Compare whole class libraries: it's cheap (Phase 3)

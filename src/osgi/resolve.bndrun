@@ -1,0 +1,12 @@
+# Resolves the wildj bundle in Equinox, with JDT and its dependencies from
+# Maven Central (wildj's runtime classpath): ./gradlew resolveBundle.
+# It checks that the manifest's imports and required bundles wire, and that
+# the bundle exports the packages an IDE plugin uses; it doesn't start the
+# bundle. The resolved -runbundles go to build/resolve.bndrun.
+-runfw: org.eclipse.osgi
+-runee: JavaSE-21
+-runrequires: \
+  bnd.identity;id='io.github.jgaltidor.wildj',\
+  osgi.wiring.package;filter:='(osgi.wiring.package=io.github.jgaltidor.wildj.api)',\
+  osgi.wiring.package;filter:='(osgi.wiring.package=io.github.jgaltidor.wildj.jdt)'
+-resolve.effective: active

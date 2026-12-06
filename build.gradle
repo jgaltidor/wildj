@@ -1,6 +1,9 @@
 plugins {
-  id 'java'
+  id 'java-library'
   id 'application'
+  id 'maven-publish'
+  // Writes the jar's OSGi manifest, so Eclipse and jdt.ls can load wildj as a bundle.
+  id 'biz.aQute.bnd.builder' version '7.5.0'
 }
 
 group = 'io.github.jgaltidor'
@@ -21,12 +24,71 @@ repositories {
 
 dependencies {
   // Standalone JDT: ASTParser with bindings, without an Eclipse workspace.
-  implementation 'org.eclipse.jdt:org.eclipse.jdt.core:3.47.0'
+  // An api dependency (compile scope in the published POM): the exported jdt
+  // package's signatures use JDT's types.
+  api 'org.eclipse.jdt:org.eclipse.jdt.core:3.47.0'
   implementation 'org.jcommander:jcommander:3.0'
 
   testImplementation platform('org.junit:junit-bom:6.1.3')
   testImplementation 'org.junit.jupiter:junit-jupiter'
   testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The jar is an OSGi bundle. It exports the API and the JDT frontend that
+// makes an Analyzer (JdtAnalyzer), and imports JDT, so inside an IDE wildj
+// uses the IDE's JDT rather than a copy of its own. The packages that
+// JdtAnalyzer's public methods mention (for the tests) are exported too, but
+// marked x-internal, as Eclipse marks its internals: PDE flags their use.
+// JDT comes through Require-Bundle, as Eclipse's own JDT clients do: JDT
+// splits org.eclipse.jdt.core.compiler between org.eclipse.jdt.core and
+// org.eclipse.jdt.core.compiler.batch (which it reexports), and Equinox
+// splits org.eclipse.core.runtime, so importing those packages one by one
+// could wire to only part of a package. JCommander is needed only by the cli package (the command line), which
+// isn't exported and which a bundle's users don't load: its import is
+// optional.
+def packageVersion = version.toString() - '-SNAPSHOT'
+def internalPackages = ['influence', 'rewrite', 'stats', 'variance'].collect {
+  "io.github.jgaltidor.wildj.${it};version=${packageVersion};x-internal:=true;-noimport:=true"
+}
+tasks.named('jar') {
+  bundle {
+    bnd(
+      'Bundle-SymbolicName': 'io.github.jgaltidor.wildj',
+      'Bundle-Name': 'wildj',
+      'Bundle-License': 'Apache-2.0',
+      '-exportcontents': ([
+        "io.github.jgaltidor.wildj.api;version=${packageVersion};-noimport:=true",
+        "io.github.jgaltidor.wildj.jdt;version=${packageVersion};-noimport:=true",
+      ] + internalPackages).join(','),
+      'Require-Bundle': 'org.eclipse.jdt.core;bundle-version="[3.47.0,4.0.0)",' +
+          'org.eclipse.core.runtime;bundle-version="[3.29.0,4.0.0)"',
+      'Import-Package': '!org.eclipse.*, com.beust.jcommander.*;resolution:=optional, *',
+    )
+  }
+}
+
+java {
+  withSourcesJar()
+}
+
+// ./gradlew publishToMavenLocal publishes io.github.jgaltidor:wildj, which
+// wildj-ide's target platform reads from Maven local.
+publishing {
+  publications {
+    maven(MavenPublication) {
+      from components.java
+      pom {
+        name = 'wildj'
+        description = 'Infers the variance of Java type parameters and adds or generalizes use-site wildcards.'
+        licenses {
+          license {
+            name = 'Apache-2.0'
+            url = 'https://www.apache.org/licenses/LICENSE-2.0'
+          }
+        }
+      }
+    }
+  }
 }
 
 application {
@@ -65,4 +127,30 @@ tasks.register('libraryTest', Test) {
     events 'failed'
     exceptionFormat = 'full'
   }
+}
+
+// Checks that the bundle resolves in Equinox with JDT, from wildj's runtime
+// classpath (src/osgi/resolve.bndrun). Part of check, so build and CI run it.
+// Eclipse bundles that JDT needs use Declarative Services, which an Eclipse
+// install has and JDT's Maven dependencies leave out: osgiResolve adds it.
+configurations {
+  osgiResolve
+}
+dependencies {
+  osgiResolve 'org.apache.felix:org.apache.felix.scr:2.3.0'
+  osgiResolve 'org.osgi:org.osgi.service.component:1.5.1'
+  osgiResolve 'org.osgi:org.osgi.util.promise:1.3.0'
+  osgiResolve 'org.osgi:org.osgi.util.function:1.2.0'
+}
+def resolveBundle = tasks.register('resolveBundle', aQute.bnd.gradle.Resolve) {
+  description = 'Resolves the wildj bundle in Equinox with JDT.'
+  group = 'verification'
+  bndrun = file('src/osgi/resolve.bndrun')
+  outputBndrun = layout.buildDirectory.file('resolve.bndrun')
+  bundles(tasks.named('jar'))
+  bundles(sourceSets.main.runtimeClasspath)
+  bundles(configurations.osgiResolve)
+}
+tasks.named('check') {
+  dependsOn resolveBundle
 }

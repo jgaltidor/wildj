@@ -30,6 +30,7 @@ JDK 17 or later to run Gradle; Gradle finds or downloads a JDK 21 for compiling.
 ```bash
 ./gradlew build          # compile and test
 ./gradlew installDist    # the launcher: build/install/wildj/bin/wildj
+./gradlew publishToMavenLocal   # the OSGi bundle io.github.jgaltidor:wildj, for wildj-ide
 ```
 
 ## The `wildj` command

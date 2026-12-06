@@ -25,8 +25,13 @@ One Gradle project (`build.gradle`), on Gradle 9.9.3:
 - **JDK 21** is the toolchain (wildj's minimum: JDT Core 3.47 needs 17, current Eclipse and jdt.ls need 21). The Foojay plugin (`settings.gradle`) downloads one if none is installed.
 - **Dependencies:** Eclipse JDT Core (standalone `ASTParser` with bindings, no Eclipse workspace), JCommander (the command line), JUnit (tests).
 - `./gradlew installDist` writes the `wildj` launcher to `build/install/wildj/bin/` and the jars to `build/install/wildj/lib/`.
-
-Later phases add the bnd plugin for OSGi manifests (roadmap, "Decisions (Repo 2)"), so the IDE plugins can use the core with the IDE's own JDT.
+- **The jar is an OSGi bundle** (Phase 7a), so Eclipse and jdt.ls can load wildj with the IDE's own JDT instead of a copy. The bnd Gradle plugin (`biz.aQute.bnd.builder`) writes its manifest from the instructions on the `jar` task:
+  - `Bundle-SymbolicName: io.github.jgaltidor.wildj`; `Bundle-Version` is the project's version (`0.1.0.SNAPSHOT`), and the exported packages carry it without the qualifier.
+  - **Exports** `api` and `jdt` (`JdtAnalyzer` makes an `Analyzer`). The packages `JdtAnalyzer`'s public methods mention, for the tests in other packages (`influence`, `rewrite`, `stats`, `variance`), are exported too but marked `x-internal:=true`, as Eclipse marks its internals: PDE warns where a plugin uses them. `cli` isn't exported.
+  - **JDT through `Require-Bundle`** (`org.eclipse.jdt.core` `[3.47.0,4.0.0)` and `org.eclipse.core.runtime`), as Eclipse's own JDT clients do: JDT splits `org.eclipse.jdt.core.compiler` between `org.eclipse.jdt.core` and `org.eclipse.jdt.core.compiler.batch` (which it reexports), and Equinox splits `org.eclipse.core.runtime`, so importing those packages one by one could wire to only part of a package. `Import-Package` leaves out `org.eclipse.*`.
+  - **JCommander's import is optional**: only `cli` uses it, and a bundle's users don't load `cli`.
+- `./gradlew resolveBundle` (part of `check`, so `build` and CI run it) resolves the bundle in Equinox with bnd's resolver (`src/osgi/resolve.bndrun`), from wildj's runtime classpath (JDT and its dependencies from Maven Central) plus Declarative Services (Felix SCR, the `osgiResolve` configuration: Eclipse bundles JDT needs use it, and JDT's Maven dependencies leave it out). It fails if a required bundle or import doesn't wire, or if the bundle stops exporting `api` or `jdt`; the resolved bundles go to `build/resolve.bndrun`. It doesn't start the bundle: `wildj-ide`'s build does that inside Eclipse.
+- `./gradlew publishToMavenLocal` publishes `io.github.jgaltidor:wildj` (the bundle, its sources jar and the POM) to `~/.m2/repository`, where `wildj-ide`'s target platform reads it (decided 2026-12-05, while both repos are private). JDT is a compile dependency in the POM (an `api` dependency: the exported `jdt` package's signatures use JDT's types), JCommander a runtime one. A Tycho target's Maven location should take only wildj (`includeDependencyDepth="none"`), so that JDT comes from the Eclipse target, not from Maven.
 
 ## Code layout
 
