@@ -123,6 +123,10 @@ Analyzer.RewriteResult result = new JdtAnalyzer().rewrite(sources, options, prog
 
 `progress` is an `api.Progress` (an adapter for Eclipse's `IProgressMonitor`, or `Progress.NONE`): wildj reports one unit of work per compilation unit and a few for the steps after, and if `isCanceled()` returns true it stops and throws `AnalysisCanceledException`. The `AnalysisRequest` methods take one too.
 
+## Examples
+
+`examples/` has small programs that show why each rewrite rule exists: a rewrite that once broke compilation or changed which method runs, javac's error, and the rule that now prevents it. Start at [`examples/README.md`](examples/README.md).
+
 ## VarJ in `varj/`
 
 The submodule gives VarJ's reference results, unit-test inputs, experiment harness and analyzed libraries without building VarJ. To run VarJ itself (for example on new inputs), build it in the devcontainer:

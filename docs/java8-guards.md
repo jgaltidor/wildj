@@ -6,7 +6,7 @@ Each guard keeps the declarations a feature reads as they are. They fail the rew
 
 ## Why they're needed
 
-The influence graph follows values through arguments, assignments, returns and enhanced `for` loops. It has no node for a lambda's parameters or result, nor for a method reference, so flows through them are lost. On `main` before 7c, wildj made rewrites like these, which javac rejects (`src/test/resources/inputs/java8/`):
+The influence graph follows values through arguments, assignments, returns and enhanced `for` loops. It has no node for a lambda's parameters or result, nor for a method reference, so flows through them are lost. On `main` before 7c, wildj made rewrites like these, which javac rejects (`examples/unsafe-rewrites/lambdas/` and `method-references/`):
 
 ```java
 static Src<Box<String>> result(Box<String> x) {        // Src<R> { R get(); }
@@ -63,6 +63,6 @@ The roadmap also listed "the inference of a generic call whose result is a poly 
 
 ## Tests
 
-- `Java8GuardsTest` analyzes `src/test/resources/inputs/java8/` at source level 11, in both modes. Each guarded declaration isn't rewritten, for its rule's reason; a declaration away from the features (`Lambdas.plain`) still is; `var` locals aren't declarations. The originals and the rewritten copies both compile with no errors with the running JDK's javac at `--release 11`.
+- `Java8GuardsTest` analyzes the examples (`examples/unsafe-rewrites/lambdas/`, `examples/unsafe-rewrites/method-references/`, `examples/defensive/var-locals/`) at source level 11, in both modes. Each guarded declaration isn't rewritten, for its rule's reason; a declaration away from the features (`Lambdas.plain`) still is; `var` locals aren't declarations. The originals and the rewritten copies both compile with no errors with the running JDK's javac at `--release 11`.
 - On the paper's libraries nothing changes: the oracle tests and `CompileCheckTest` (`./gradlew libraryTest`) pass as before. The same libraries analyzed at `--source 8` give the same edits as at 7.
 - Not done yet: running the guards on real Java 8+ code (a project to choose), with the compile check at its source level.

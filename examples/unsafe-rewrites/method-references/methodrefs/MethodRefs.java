@@ -1,4 +1,4 @@
-package j8;
+package methodrefs;
 
 /** Rule M (docs/java8-guards.md): a method reference's target, method and qualifier. */
 public class MethodRefs {

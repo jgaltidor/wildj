@@ -1,4 +1,4 @@
-package j8;
+package varlocals;
 
 import java.util.List;
 

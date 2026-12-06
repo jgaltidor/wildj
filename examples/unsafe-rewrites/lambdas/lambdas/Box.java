@@ -1,4 +1,4 @@
-package j8;
+package lambdas;
 
 /** Read-only, so covariant: a Box<String> can become a Box<? extends String>. */
 public class Box<T> {

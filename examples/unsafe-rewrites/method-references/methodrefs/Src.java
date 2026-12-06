@@ -1,4 +1,4 @@
-package j8;
+package methodrefs;
 
 /** A supplier: covariant in R. */
 public interface Src<R> {

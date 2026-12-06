@@ -84,4 +84,4 @@ The analysis sees that `s` flows to `f`'s return (`wrap`'s return type depends o
 
 ## Where the files are
 
-The example's files were in a scratch directory. They'll go into VarJ's `src/test/resources/knownissues/` with the fix, and from there into wildj's `CompileCheckTest`, which compiles VarJ's known-issue examples.
+`examples/unsafe-rewrites/nested-type-arguments/` (`Box.java`, `PolyGen.java`, `Diamond.java`). `CompileCheckTest.nestedTypeArgumentsCompileAfterRewriting` rewrites and compiles them; it's `@Disabled` until the fix, and without the annotation it fails with the errors above. The fix will add the example to VarJ's `src/test/resources/knownissues/` too.

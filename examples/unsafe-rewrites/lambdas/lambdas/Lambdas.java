@@ -1,4 +1,4 @@
-package j8;
+package lambdas;
 
 import java.util.List;
 
