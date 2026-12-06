@@ -12,6 +12,12 @@ What working on wildj has taught so far: facts about JDT that weren't obvious, a
 
 All compilation units arrive before the requested bindings. So a fact that needs a scan of every source, such as which private members are used through another instance (`PrivateThisUses`), is complete by the time the bindings are processed. `SignatureBoundsTest.privateFieldUsedThroughAnotherInstanceCounts` depends on that order and checks it.
 
+### An exception from the requestor stops `createASTs` (Phase 7b)
+
+An unchecked exception thrown from `acceptAST` or `acceptBinding` passes out of `createASTs`: JDT stops parsing and doesn't swallow it (checked in standalone mode, `JdtSourcesTest.cancelingStopsTheAnalysis`). So wildj cancels by throwing `AnalysisCanceledException` from its callbacks, and an IDE's parse can also take its own monitor.
+
+**Do:** give the analysis to an IDE as a requestor its parser calls (`JdtSources`), not as a method taking finished `CompilationUnit`s: bindings must be walked inside the callbacks, and a whole-program analysis needs all units from one parse, whose bindings are shared.
+
 ### The class library: a jar only up to source level 8 (setup, Phase 1)
 
 JDT reads a jar like JDK 7's `rt.jar` as the class library only at source level 8 or lower. At 9 or later, `ASTParser` needs a modular JDK and throws `IllegalStateException: Missing system library`.

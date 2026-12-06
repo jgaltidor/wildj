@@ -11,6 +11,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.variance.Bound;
 
@@ -26,8 +27,8 @@ class SignatureBoundsTest {
 
     /** wildj's bounds as VarJ's log lines, sorted. */
     private static List<String> bounds(List<Path> sources, Path jdk, List<String> types) {
-        AnalysisRequest request = new AnalysisRequest(sources, List.of(), jdk, jdk == null ? "11" : "1.7", false,
-                false, List.of(), List.of());
+        AnalysisRequest request = new AnalysisRequest(sources, List.of(), jdk, jdk == null ? "11" : "1.7",
+                AnalysisOptions.DEFAULT);
         return new JdtAnalyzer().signatureBounds(request, types).stream().map(Bound::varjLogLine).sorted().toList();
     }
 

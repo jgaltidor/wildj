@@ -26,6 +26,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.jgaltidor.wildj.Libraries;
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer;
 import io.github.jgaltidor.wildj.api.Edit;
@@ -71,8 +72,8 @@ class CompileCheckTest {
     private void knownIssue(String input, boolean bodies) throws Exception {
         String rt = environment();
         Path root = KNOWN_ISSUES.resolve(input);
-        AnalysisRequest request = new AnalysisRequest(javaFiles(root), List.of(), Path.of(rt), "1.7", bodies,
-                false, List.of(), List.of());
+        AnalysisRequest request = new AnalysisRequest(javaFiles(root), List.of(), Path.of(rt), "1.7",
+                AnalysisOptions.DEFAULT.withBodies(bodies));
         assertEquals(List.of(), newErrors(root, request, List.of(), rt));
     }
 

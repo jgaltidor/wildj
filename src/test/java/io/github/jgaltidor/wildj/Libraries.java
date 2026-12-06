@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
@@ -54,8 +55,8 @@ public final class Libraries {
         try (Stream<Path> walk = Files.walk(sourceRoot(library))) {
             files = walk.filter(p -> p.toString().endsWith(".java")).sorted().toList();
         }
-        return new AnalysisRequest(files, classpath(library), Path.of(rt), "1.7", bodies, false, List.of(),
-                List.of());
+        return new AnalysisRequest(files, classpath(library), Path.of(rt), "1.7",
+                AnalysisOptions.DEFAULT.withBodies(bodies));
     }
 
     /**

@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer;
 import io.github.jgaltidor.wildj.api.Variance;
@@ -18,7 +19,7 @@ class JdtAnalyzerTest {
     private static final Path LISTS = Path.of("src/test/resources/inputs/demo/Lists.java");
 
     private static AnalysisRequest request(Path jdk, String sourceLevel) {
-        return new AnalysisRequest(List.of(LISTS), List.of(), jdk, sourceLevel, false, false, List.of(), List.of());
+        return new AnalysisRequest(List.of(LISTS), List.of(), jdk, sourceLevel, AnalysisOptions.DEFAULT);
     }
 
     @Test

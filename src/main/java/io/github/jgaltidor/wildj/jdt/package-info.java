@@ -1,11 +1,15 @@
 /**
  * The analysis on Eclipse JDT. Of this package, only
  * {@link io.github.jgaltidor.wildj.jdt.JdtAnalyzer}, the
- * {@link io.github.jgaltidor.wildj.api.Analyzer}, is meant for callers; its
- * other public members and classes are for wildj's tests and may change or go
- * away.
+ * {@link io.github.jgaltidor.wildj.api.Analyzer}, and
+ * {@link io.github.jgaltidor.wildj.jdt.JdtSources} are meant for callers;
+ * the other public members and classes are for wildj's tests and may change
+ * or go away.
  *
- * <p>JDT is used in standalone mode: {@code ASTParser} with bindings over the
- * request's files, with no Eclipse workspace.
+ * <p>The sources are read in one of two ways: from an
+ * {@link io.github.jgaltidor.wildj.api.AnalysisRequest}'s files, with JDT's
+ * {@code ASTParser} in standalone mode (no Eclipse workspace), or from
+ * {@link io.github.jgaltidor.wildj.jdt.JdtSources}, which an IDE implements
+ * with its own parser and compilation units.
  */
 package io.github.jgaltidor.wildj.jdt;

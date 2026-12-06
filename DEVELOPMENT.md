@@ -37,12 +37,12 @@ One Gradle project (`build.gradle`), on Gradle 9.9.3:
 
 | Path | Contents |
 |---|---|
-| `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest`, `Analyzer`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`, `Stats` (the paper's statistics, VarJ's JSON and per-item lines). |
+| `src/main/java/io/github/jgaltidor/wildj/api/` | The API, independent of JDT: `AnalysisRequest` (files, classpath, class library, source level), `AnalysisOptions` (the settings), `Analyzer`, `Progress` and `AnalysisCanceledException`, `Edit` (edits as data), `DeclarationFilter`, `Variance`, `TypeVariances`, `Problem`, `Stats` (the paper's statistics, VarJ's JSON and per-item lines). |
 | `.../wildj/variance/` | Independent of JDT: the variance-expression model (`VExpr`: values, the variables `DVar` and `UVar`, `Transform`, `Join`, `Meet`; `Bound`) and the worklist `Solver`. |
 | `.../wildj/rewrite/` | Independent of JDT: `Declaration` (a declaration with a parameterized type, with VarJ's ID and its influence node), `TypeTemplate` (its type, and how to write it generalized), `SafetyFacts` (what the rewrite check needs besides the graph) and `Rewrites` (the rewrite check, rewritability, and the rewrites with their explanations). |
 | `.../wildj/influence/` | Independent of JDT: `InfluenceGraph` (the nodes, the edges with the condition under which each holds, usefulness, and reachability once the variances are solved). |
 | `.../wildj/stats/` | Independent of JDT: `TypeShape` (a declared type's parameterized types at every depth, with their wildcards), `StatsFacts` (the types counted, each declaration's counted type and shape) and `StatsCollector` (VarJ's totals and per-item lines from them and the analysis results). |
-| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (parsing with bindings), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `BodyUses` and `BodyBounds` (the method-body rules, `--bodies`), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations, builds their templates and collects the stats facts), `InfluenceEdges` (builds the influence graph and collects the safety facts), `Overloads` (the overload rule). |
+| `.../wildj/jdt/` | Everything that talks to JDT: `JdtAnalyzer` (the analysis), `JdtSources` (the sources as the caller parses them: input mode (b), for IDEs), `StandaloneSources` (the files parsed in standalone mode: input mode (a), the command line), `ClassLibrary` (`--jdk`), `SignatureBounds` (the signature rules), `BodyUses` and `BodyBounds` (the method-body rules, `--bodies`), `ConstraintSystem` (the bounds of the requested types and every generic type they mention), `PrivateThisUses`, `Declarations` (finds the declarations, builds their templates and collects the stats facts), `InfluenceEdges` (builds the influence graph and collects the safety facts), `Overloads` (the overload rule). |
 | `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand`, `VarianceCommand` and `StatsCommand`. |
 | `src/test/java/` | JUnit tests, one package per main package. |
 | `src/test/resources/inputs/` | Test inputs: `demo/` (small examples), `spike/` (signature shapes for the cross-check), `privatethis/` (VarJ's unsafe rewrite 6), `bodies/` (each use of a parameter the body analysis looks at). |
@@ -295,7 +295,15 @@ Following `varj/docs/jastadd-lessons.md` ("What JastAdd made easy, and what it d
 
 ### Parsing with JDT
 
-`JdtAnalyzer.parse` runs JDT's standalone `ASTParser` over all the sources at once (`createASTs`), with the classpath and the class library from `ClassLibrary`:
+The analysis reads its sources through `JdtSources`: `parse(bindingKeys, requestor)` runs one `createASTs` over every compilation unit and forwards its callbacks, and `JdtAnalyzer.parse` does all its work in them. There are two implementations:
+- **The command line** (`StandaloneSources`, made from an `AnalysisRequest`): JDT's standalone `ASTParser` over the files.
+- **An IDE** (in `wildj-ide`): an `ASTParser` set up for the project over its `ICompilationUnit`s, so the project's classpath, source level and unsaved editors are what the analysis sees. `JdtSources`'s Javadoc has the Eclipse code. The IDE gives each unit's file, which edits and compile errors name.
+
+Why a callback and not a list of `CompilationUnit`s: the analysis is whole-program, so every unit must come from one parse whose bindings are shared, and it walks bindings while JDT's lookup environment is open, which is only inside the callbacks (`docs/jdt-lessons.md`).
+
+**Progress and cancellation** (`api.Progress`): one unit of work per compilation unit, then one each for building the constraints, solving, and the rewrites (or stats, or variances). `isCanceled` is checked before parsing, in each callback and between steps; a cancel throws `AnalysisCanceledException`, which passes through `createASTs` (`JdtSourcesTest`). The plugin adapts Eclipse's `IProgressMonitor`, and can also pass its monitor to `createASTs`.
+
+`StandaloneSources` gives the parser the classpath and the class library from `ClassLibrary`:
 - **No `--jdk`:** the JDK running wildj.
 - **A JDK 9+ home:** passed to JDT as its `lib/jrt-fs.jar`.
 - **A JDK 8 home or a jar like `rt.jar`:** passed as the jar, which JDT accepts only at source level 8 or lower.
@@ -323,6 +331,7 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `api.DeclarationFilterTest` | `--only`/`--exclude` selection. |
 | `jdt.ClassLibraryTest` | Resolving `--jdk`. |
 | `jdt.JdtAnalyzerTest` | Type lookup, source levels, and JDK 7's `rt.jar` (with `JDK7_RT`). |
+| `jdt.JdtSourcesTest` | Input mode (b): sources the caller parses (here a standalone parser that names files by "workspace" paths) give the edits, variances and stats the command line's mode gives, with the caller's file names; progress counts every unit and step; canceling before parsing, inside JDT's callbacks or after the last step throws `AnalysisCanceledException`. |
 | `jdt.SignatureBoundsTest` | The signature bounds equal VarJ's, line for line, on three oracles: VarJ's `unittests/Lists.java`, `inputs/spike/` (wildcards, arrays, bounds, generic methods, inner classes), and JDK 7's collection interfaces (with `JDK7_RT`). |
 | `jdt.JdtTypeApiTest` | The JDT API facts the rules rely on: wildcard kinds, type variable identity, capture types. |
 | `api.VarianceTest` | The lattice operators, against VarJ's tables. |
