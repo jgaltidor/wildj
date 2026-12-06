@@ -1,0 +1,3 @@
+src/test/resources/inputs/spike/spike/Shapes.java|-1|-1|-1|-1| | 
+src/test/resources/inputs/spike/spike/Shapes.java|12|18|12|32|List<? super T>|List<?>
+src/test/resources/inputs/spike/spike/Shapes.java|13|19|13|39|Comparator<? super T>|Comparator<?>

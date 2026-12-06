@@ -77,7 +77,8 @@ public final class JdtAnalyzer implements Analyzer {
         List<Edit> edits = new ArrayList<>();
         for (Rewrites.Rewrite r : c.rewrites(request.filter()).rewrites(c.declarations())) {
             Declaration d = r.declaration();
-            edits.add(new Edit(d.file(), d.offset(), d.length(), r.newText(), r.explanation()));
+            edits.add(new Edit(d.file(), d.offset(), d.length(), d.type().oldText(),
+                    r.newText(), r.explanation()));
         }
         return new RewriteResult(edits, c.problems());
     }

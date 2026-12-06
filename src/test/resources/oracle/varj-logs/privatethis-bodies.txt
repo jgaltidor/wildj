@@ -1,0 +1,2 @@
+src/test/resources/inputs/privatethis/p/Outer.java|-1|-1|-1|-1| | 
+src/test/resources/inputs/privatethis/p/Outer.java|17|15|17|26|Node<String>|Node<? super String>

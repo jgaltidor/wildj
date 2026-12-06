@@ -41,8 +41,8 @@ Later phases add the bnd plugin for OSGi manifests (roadmap, "Decisions (Repo 2)
 | `.../wildj/cli/` | The `wildj` command: `Main` dispatches to `RewriteCommand`, `VarianceCommand` and `StatsCommand`. |
 | `src/test/java/` | JUnit tests, one package per main package. |
 | `src/test/resources/inputs/` | Test inputs: `demo/` (small examples), `spike/` (signature shapes for the cross-check), `privatethis/` (VarJ's unsafe rewrite 6), `bodies/` (each use of a parameter the body analysis looks at). |
-| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds), `varj-variances/` (variances) and `varj-flows/` (influence graphs) and `varj-stats/` (stats on small inputs), and the explained differences, `candidates-differences.tsv`, `flows-differences.tsv`, `rewrite-differences.tsv` and `stats-differences.tsv` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
-| `scripts/` | `varj-bounds.py`, `varj-variances.sh`, `varj-flows.sh` (with `varj-flows/VarjFlows.java`) and `varj-stats.sh` regenerate those oracles from VarJ. |
+| `src/test/resources/oracle/` | VarJ's results, the oracles for the cross-checks: `varj-bounds/` (bounds), `varj-variances/` (variances) and `varj-flows/` (influence graphs) `varj-stats/` (stats on small inputs) and `varj-logs/` (rewrite logs on small inputs), and the explained differences, `candidates-differences.tsv`, `flows-differences.tsv`, `rewrite-differences.tsv` and `stats-differences.tsv` (see [Cross-checking with VarJ](#cross-checking-with-varj)). |
+| `scripts/` | `varj-bounds.py`, `varj-variances.sh`, `varj-flows.sh` (with `varj-flows/VarjFlows.java`), `varj-stats.sh` and `varj-logs.sh` regenerate those oracles from VarJ. `experiments.py` runs wildj on the paper's libraries through VarJ's experiment harness (see [Whole runs through VarJ's harness](#whole-runs-through-varjs-harness)). |
 | `varj/` | VarJ as a git submodule, pinned to `v1.0.0`: its results, inputs, harness and `analyzed_libs/`. |
 | `docs/` | The roadmap and the lessons learned. |
 
@@ -304,7 +304,7 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 - `Main` builds a JCommander parser with one object per command, and puts `rewrite` in front of the arguments when the first one isn't a command (JCommander has no default command).
 - Commands implement `Command`. The analysis commands extend `AnalysisCommand`, which holds the shared options (`CommonOptions`, a JCommander delegate) and turns them into an `AnalysisRequest`. To add a command, write a class with a `@Parameters(commandNames = ...)` annotation and register it in `Main.run`.
 - `UsageException` is a command-line mistake: exit status 2 and a pointer to `--help`. The analysis failing is status 1, and compile errors in the sources are warnings (status 0), as in VarJ.
-- `RewriteCommand` never modifies the sources. It writes a copy of every file to the output directory, with paths relative to the innermost input directory (the rule VarJ uses), and the edits as JSON (`EditsFile`). `SourceEdits` applies a file's edits and rejects overlapping ones.
+- `RewriteCommand` never modifies the sources. It writes a copy of every file to the output directory, with paths relative to the innermost input directory (the rule VarJ uses), and the edits as JSON (`EditsFile`); `--log` also writes them in VarJ's rewrite log format (`EditsFile.writeLog`: per edit, the file, the line and column of the replaced text's first and last characters, from 1, a tab counting as one column, the old type as VarJ prints it, `Edit.oldType`, and the new type; then a `file|-1|-1|-1|-1| | ` line per file). `SourceEdits` applies a file's edits, locates them, and rejects overlapping ones.
 - `StatsCommand` prints the totals as a table, and writes `--json` and `--details` in VarJ's formats (`Stats.toJson`, `Stats.details`).
 - List options use `NoSplitter`: JCommander splits list values at commas by default.
 
@@ -326,6 +326,7 @@ JDT delivers every compilation unit, then the requested bindings, all inside `cr
 | `rewrite.RewriteOracleTest` (*libraryTest*) | Phase 4c on the paper's libraries, against VarJ's reference runs (with `JDK7_RT`): which declarations are rewritable (the `rewritable` column of `sig.details.txt`) and the edits (`rewrite-sig/rewriteinfo.txt`: file, line, old and new text). Phase 5b, the same with `--bodies` against `bodies.details.txt` and `rewrite-bodies/rewriteinfo.txt` (wildj's lines in `build/rewrites-bodies/`). Explained differences are in `oracle/rewrite-differences.tsv` (a `library:bodies` line applies only with `--bodies`); `build/rewrites/<library>/fixed-why.txt` says why each declaration isn't rewritable. It also writes the rewrites wildj makes on its own, where JDT resolves the calls ExtendJ can't (`edits-with-jdt-resolution.txt`, next to `edits-as-extendj.txt`): 2 more in Guava. |
 | `rewrite.CompileCheckTest` | Rewrite, then compile, as VarJ's harness does it: the rewritten sources must have no javac errors the originals don't. JDK 8's javac (`JDK8_HOME` or `JAVA8_HOME`), Java 6 source against JDK 7's `rt.jar` (`JDK7_RT`), type-checking after errors. On VarJ's reduced examples of unsafe rewrites (`varj/src/test/resources/knownissues/`), and the paper's five libraries (*libraryTest*); each signature-only and with `--bodies`. |
 | `influence.InfluenceOracleTest` (*libraryTest*) | Phase 4b on the paper's libraries, against VarJ's influence graphs (`oracle/varj-flows/`, with `JDK7_RT`): for each declaration with a parameterized type, whether it's useful and how many nodes it reaches, and the edges of every node reachable from them (about 15,800 edges). Explained differences are in `oracle/flows-differences.tsv`. |
+| `cli.RewriteLogTest` | `wildj rewrite --log` writes VarJ's rewrite log (`RewriteAllSources -m`), from signatures and with `--bodies`, on VarJ's `unittests/`, `inputs/spike/`, `inputs/bodies/` and `inputs/privatethis/` (`oracle/varj-logs/`, with `JDK7_RT`). |
 | `cli.StatsCommandTest` | `wildj stats --json --details` writes what VarJ's `InferStats` writes (the totals but the running time, and the per-item lines), from signatures and with `--bodies`, on VarJ's `unittests/`, `inputs/spike/` and `inputs/bodies/` (`oracle/varj-stats/`, with `JDK7_RT`). |
 | `stats.StatsOracleTest` (*libraryTest*) | Phase 6a on the paper's libraries, against VarJ's reference runs (with `JDK7_RT`): the per-item lines (`sig.details.txt`, `bodies.details.txt`) and every total of `sig.json` and `bodies.json` but the running time. Explained differences are in `oracle/stats-differences.tsv`, plus those of `candidates-differences.tsv` and `rewrite-differences.tsv` for the lines; wildj's outputs go to `build/stats/<library>/` (with `*.vdecls.txt`, each declaration's shape and whether it's variant). |
 | `cli.VarianceOracleTest` | `wildj variance` prints exactly what `varj variance` prints, on VarJ's `unittests/Lists.java`, `inputs/spike/`, `inputs/bodies/` (with `--bodies`), and every class in JDK 7's `java.*` packages (2,434 classes, 221 generic; with `JDK7_RT`). |
@@ -359,6 +360,15 @@ for n in unittests:varj/src/test/resources/unittests spike:src/test/resources/in
 done
 ```
 
+**Rewrite logs.** `scripts/varj-logs.sh RT_JAR SOURCE OUT [--bodies]` runs VarJ's `RewriteAllSources -m` from the checkout's root and writes its log, sorted and without duplicates (`RewriteLogTest`'s oracles):
+
+```bash
+for n in unittests:varj/src/test/resources/unittests spike:src/test/resources/inputs/spike bodies:src/test/resources/inputs/bodies privatethis:src/test/resources/inputs/privatethis; do
+  scripts/varj-logs.sh "$JDK7_RT" ${n#*:} src/test/resources/oracle/varj-logs/${n%%:*}-sig.txt
+  scripts/varj-logs.sh "$JDK7_RT" ${n#*:} src/test/resources/oracle/varj-logs/${n%%:*}-bodies.txt --bodies
+done
+```
+
 **Bounds.** The oracles are VarJ's own log. `varj variance -v 3` logs every bound it computes, and `scripts/varj-bounds.py` keeps the lines for some types, sorted:
 
 ```bash
@@ -371,6 +381,16 @@ The tests read the checked-in files, so they don't need VarJ built. Regenerate a
 
 VarJ's log names the declaration each bound comes from, not the type parameter it bounds, so the comparison is per declaring type: the sorted lines of all the listed types. For an inner class, list it too: its members bound the enclosing class's parameters, but their lines carry the inner class's name.
 
+### Whole runs through VarJ's harness
+
+The oracle tests compare parts of the analysis, with ExtendJ's unresolved calls emulated. `scripts/experiments.py` checks the `wildj` command itself, as users run it: `run` runs `wildj stats` and `wildj rewrite` (with `--log`) on each library in `varj/experiments/libraries.json`, in both modes, from `varj/` so paths match, and writes VarJ's run layout to `build/experiments/current/` (the totals, the per-item lines, the rewrite logs, and `compile.json` from VarJ's own compile check, which it imports from `varj/scripts/experiments.py`); `compare` is VarJ's `compare` on that run, against VarJ's reference run. It needs `JDK7_RT` and a JDK 8 (`JDK8_HOME` or `JAVA8_HOME`), takes about 2 minutes, and needs no VarJ build:
+
+```bash
+scripts/experiments.py run && scripts/experiments.py compare > build/experiments/compare.md
+```
+
+The variances and the rewrite logs match VarJ's (but 2 more edits in Guava), and every rewritten library compiles with no new errors. `docs/harness-differences.md` explains every difference, nearly all from the 63 calls JDT resolves and ExtendJ can't. Run it after a change to the analysis, with `libraryTest`, and update that file if the comparison changes.
+
 ### Moving the VarJ pin
 
 `varj/` is pinned to a VarJ tag, and every cross-check reads something from it, so moving the pin is its own change, on its own branch and pull request. Which tag to move to, and whether a VarJ fix gets a new tag or a retag, is the maintainer's decision.
@@ -382,6 +402,7 @@ VarJ's log names the declaration each bound comes from, not the type parameter i
    - `varj-flows/`: the loop under "The influence graph" above.
    - `varj-variances/`: `scripts/varj-variances.sh "$JDK7_RT" <name>-types.txt <name>.txt [SOURCE]` for `jdk7-java` (no source), `lists` (`varj/src/test/resources/unittests/Lists.java`) and `shapes` (`src/test/resources/inputs/spike/spike/Shapes.java`), as `VarianceOracleTest` does.
    - `varj-bounds/`: `scripts/varj-bounds.py` for `lists.txt`, `shapes.txt` and `jdk7-collections.txt`, with the sources and types `SignatureBoundsTest` uses.
+   - `varj-stats/` and `varj-logs/`: the loops under "Stats" and "Rewrite logs" above.
 
    Check `git diff --stat src/test/resources/oracle`: every changed line should come from a VarJ change you noted in step 1.
 5. **Prune the explained differences.** Run `./gradlew build libraryTest` with `JDK7_RT` and `JDK8_HOME` set. Lines in `candidates-differences.tsv`, `flows-differences.tsv` and `rewrite-differences.tsv` that VarJ now matches make the tests fail (the oracle no longer has VarJ's text to replace): delete them. A new difference is either a wildj bug to fix or a difference to explain, with its reason.

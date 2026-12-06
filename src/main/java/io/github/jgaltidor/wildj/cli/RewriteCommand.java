@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +52,12 @@ final class RewriteCommand extends AnalysisCommand {
             description = "The file for the list of edits, as JSON (default: <outdir>/" + EDITS_FILE
                     + "; none for a dry run).")
     String editsFile;
+
+    @Parameter(names = "--log",
+            description = "Also write the edits to this file in VarJ's rewrite log format (RewriteAllSources -m: "
+                    + "file|line|column|endLine|endColumn|old type|new type, a line per edit, and "
+                    + "file|-1|-1|-1|-1| |  after each file's), which VarJ's experiment harness compares.")
+    String logFile;
 
     @Parameter(names = "--only", splitter = NoSplitter.class,
             description = "Rewrite only this package, type or member (a qualified name, nested types separated "
@@ -110,6 +117,11 @@ final class RewriteCommand extends AnalysisCommand {
                 Path edits = editsFile != null ? Path.of(editsFile) : outPath.resolve(EDITS_FILE);
                 EditsFile.write(edits, allEdits);
                 editsFile = edits.toString();
+            }
+            if (logFile != null) {
+                List<SourceEdits> sorted = new ArrayList<>(sources);
+                sorted.sort(Comparator.comparing(source -> source.file.toString()));
+                EditsFile.writeLog(Path.of(logFile), sorted);
             }
             if (dryRun) {
                 for (SourceEdits.Located e : allEdits) {

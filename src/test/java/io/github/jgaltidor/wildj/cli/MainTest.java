@@ -116,7 +116,8 @@ class MainTest {
         String text = Files.readString(lists);
         int offset = text.indexOf("Iterator<? extends T>");
         Analyzer analyzer = fakeAnalyzer(List.of(
-                new Edit(lists, offset, "Iterator<? extends T>".length(), "Iterator<? extends \"T\">", "why")));
+                new Edit(lists, offset, "Iterator<? extends T>".length(), "Iterator<? extends T>",
+                        "Iterator<? extends \"T\">", "why")));
         assertEquals(0, run(analyzer, "-d", outdir(), LISTS));
         String copy = Files.readString(tmp.resolve("out/Lists.java"));
         assertTrue(copy.contains("Iterator<? extends \"T\">"), copy);
@@ -131,7 +132,7 @@ class MainTest {
     void dryRunListsEditsAndWritesNothing() throws IOException {
         Path lists = Path.of(LISTS);
         int offset = Files.readString(lists).indexOf("Collection<? super T>");
-        Analyzer analyzer = fakeAnalyzer(List.of(new Edit(lists, offset, 10, "Iterable", "why")));
+        Analyzer analyzer = fakeAnalyzer(List.of(new Edit(lists, offset, 10, "Collection", "Iterable", "why")));
         assertEquals(0, run(analyzer, "-n", "-d", outdir(), LISTS));
         assertTrue(out().contains(LISTS + ":13: Collection -> Iterable"), out());
         assertTrue(out().contains("dry run"), out());

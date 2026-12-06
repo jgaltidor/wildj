@@ -13,8 +13,11 @@ import io.github.jgaltidor.wildj.api.Edit;
 /** A source file's text and the edits to it. */
 final class SourceEdits {
 
-    /** An edit with its line number and the text it replaces. */
-    record Located(Edit edit, int line, String oldText) {
+    /**
+     * An edit with the text it replaces and where that text is: the line and
+     * column of its first and last characters (from 1; a tab is one column).
+     */
+    record Located(Edit edit, int line, int column, int endLine, int endColumn, String oldText) {
     }
 
     final Path file;
@@ -44,8 +47,9 @@ final class SourceEdits {
                         + ": it overlaps another edit or falls outside the file");
             }
             end = edit.offset() + edit.length();
-            located.add(new Located(edit, lineOf(text, edit.offset()),
-                    text.substring(edit.offset(), end)));
+            int last = Math.max(edit.offset(), end - 1);
+            located.add(new Located(edit, lineOf(text, edit.offset()), columnOf(text, edit.offset()),
+                    lineOf(text, last), columnOf(text, last), text.substring(edit.offset(), end)));
         }
         return new SourceEdits(file, text, located);
     }
@@ -69,5 +73,9 @@ final class SourceEdits {
             }
         }
         return line;
+    }
+
+    private static int columnOf(String text, int offset) {
+        return offset - (text.lastIndexOf('\n', offset - 1) + 1) + 1;
     }
 }

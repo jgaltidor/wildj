@@ -1,0 +1,2 @@
+src/test/resources/inputs/spike/spike/Shapes.java|-1|-1|-1|-1| | 
+src/test/resources/inputs/spike/spike/Shapes.java|27|31|27|41|Iterator<U>|Iterator<? extends U>
