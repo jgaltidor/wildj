@@ -23,6 +23,6 @@ The silent case is the worse one: a refactoring must not change which method run
 
 What wildj does with this file: `m(LFut<Number>)` stays fixed in both modes ("the overload m(Future) isn't more specific..."); `call`'s and `ignoresResult`'s parameters become `LFut<? extends Integer>`; with `--bodies`, the least specific `m` becomes `m(Future<?> f)`. All of it compiles.
 
-The rule's soundness argument and the alternatives it replaced are in VarJ's [`docs/known-unsafe-rewrites.md`](../../../varj/docs/known-unsafe-rewrites.md), issue 3 ("Why only the least specific overload"). This file is new in wildj; the same case is `steal` in `overload-rule-cases/`.
+The rule's soundness argument and the alternatives it replaced are in VarJ's [`docs/known-unsafe-rewrites.md`](../../../varj/docs/known-unsafe-rewrites.md), issue 3 ("Why only the least specific overload"), which has this example as text; the same case is `steal` in VarJ's `knownissues/overloadrule/`. This file is new in wildj and will move into VarJ's `knownissues/`, where the rule comes from.
 
 **Checked by** `CompileCheckTest` (`./gradlew build`, needs `JDK7_RT` and a JDK 8): wildj's rewrite, in both modes, adds no javac error (Java 7 source, JDK 7's `rt.jar`).

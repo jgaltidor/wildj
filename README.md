@@ -125,7 +125,7 @@ Analyzer.RewriteResult result = new JdtAnalyzer().rewrite(sources, options, prog
 
 ## Examples
 
-`examples/` has small programs that show why each rewrite rule exists: a rewrite that once broke compilation or changed which method runs, javac's error, and the rule that now prevents it. Start at [`examples/README.md`](examples/README.md).
+[`examples/README.md`](examples/README.md) indexes small programs that show why each rewrite rule exists: a rewrite that once broke compilation or changed which method runs, and the rule that now prevents it. wildj's own are in `examples/`; those of rules from VarJ are in VarJ's `src/test/resources/knownissues/`.
 
 ## VarJ in `varj/`
 

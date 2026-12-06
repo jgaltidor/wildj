@@ -44,13 +44,14 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  *
  * <p>Each input is checked signature-only and with {@code --bodies}.
  *
- * <p>Inputs: the Java 6 and 7 examples in examples/ (reduced examples of
- * unsafe rewrites and of the rules' refinements, most copied from VarJ's
- * src/test/resources/knownissues/; examples/README.md), compiled as Java 7,
+ * <p>Inputs: the reduced examples of unsafe rewrites and of the rules'
+ * refinements (VarJ's in varj/src/test/resources/knownissues/, wildj's own
+ * Java 6 and 7 ones in examples/; examples/README.md), compiled as Java 7,
  * and the paper's libraries, compiled as Java 6 as VarJ's harness does.
  */
 class CompileCheckTest {
 
+    private static final Path KNOWN_ISSUES = Path.of("varj/src/test/resources/knownissues");
     private static final Path EXAMPLES = Path.of("examples");
     private static final Pattern ERROR = Pattern.compile("^(.+\\.java):(\\d+): error: (.*)$");
 
@@ -58,25 +59,24 @@ class CompileCheckTest {
     Path tmp;
 
     @ParameterizedTest
-    @ValueSource(strings = {"unsafe-rewrites/array-indexing", "unsafe-rewrites/conditional-branches",
-            "unsafe-rewrites/overload-takes-over-call", "unsafe-rewrites/ambiguous-overload",
-            "unsafe-rewrites/overload-rule-cases", "unsafe-rewrites/missed-override",
-            "unsafe-rewrites/unseen-overloads-and-overrides", "unsafe-rewrites/nested-private-members",
-            "unsafe-rewrites/varargs-overloads", "unsafe-rewrites/variables-declared-together",
-            "unsafe-rewrites/parenthesized-parameter", "precision/primitive-overloads", "precision/enhanced-for"})
-    void examplesCompileAfterRewriting(String input) throws Exception {
-        example(input, false);
+    @ValueSource(strings = {"arraycapture", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
+            "overloadrule", "parens", "primitive", "scopes", "shareddecl", "varargs"})
+    void knownIssuesCompileAfterRewriting(String input) throws Exception {
+        example(KNOWN_ISSUES.resolve(input), false);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"unsafe-rewrites/array-indexing", "unsafe-rewrites/conditional-branches",
-            "unsafe-rewrites/overload-takes-over-call", "unsafe-rewrites/ambiguous-overload",
-            "unsafe-rewrites/overload-rule-cases", "unsafe-rewrites/missed-override",
-            "unsafe-rewrites/unseen-overloads-and-overrides", "unsafe-rewrites/nested-private-members",
-            "unsafe-rewrites/varargs-overloads", "unsafe-rewrites/variables-declared-together",
-            "unsafe-rewrites/parenthesized-parameter", "precision/primitive-overloads", "precision/enhanced-for"})
-    void examplesCompileAfterRewritingWithBodies(String input) throws Exception {
-        example(input, true);
+    @ValueSource(strings = {"arraycapture", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
+            "overloadrule", "parens", "primitive", "scopes", "shareddecl", "varargs"})
+    void knownIssuesCompileAfterRewritingWithBodies(String input) throws Exception {
+        example(KNOWN_ISSUES.resolve(input), true);
+    }
+
+    /** wildj's own Java 6 and 7 examples (examples/README.md). */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void overloadTakesOverCallCompilesAfterRewriting(boolean bodies) throws Exception {
+        example(EXAMPLES.resolve("unsafe-rewrites/overload-takes-over-call"), bodies);
     }
 
     /** Open: wildj (and VarJ) still make these unsafe rewrites. Enable with the fix. */
@@ -84,12 +84,11 @@ class CompileCheckTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void nestedTypeArgumentsCompileAfterRewriting(boolean bodies) throws Exception {
-        example("unsafe-rewrites/nested-type-arguments", bodies);
+        example(EXAMPLES.resolve("unsafe-rewrites/nested-type-arguments"), bodies);
     }
 
-    private void example(String input, boolean bodies) throws Exception {
+    private void example(Path root, boolean bodies) throws Exception {
         String rt = environment();
-        Path root = EXAMPLES.resolve(input);
         AnalysisRequest request = new AnalysisRequest(javaFiles(root), List.of(), Path.of(rt), "1.7",
                 AnalysisOptions.DEFAULT.withBodies(bodies));
         assertEquals(List.of(), newErrors(root, request, List.of(), rt, "1.7"));

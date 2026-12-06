@@ -1,42 +1,49 @@
 # Examples
 
-Small Java programs that show why each of wildj's rewrite rules exists. Each directory is one example: its `.java` files, and a `README.md` with the rule, the rewrite that broke (or would break) without it, javac's error, where the rule lives in wildj, and the test that checks it.
+Small Java programs that show why each of wildj's rewrite rules exists: a rewrite that broke compilation, or changed which method a call runs, without the rule. A rewrite must never do either (`DEVELOPMENT.md`, "What makes a rewrite correct").
 
-A rewrite must never break compilation or change which method a call runs (`DEVELOPMENT.md`, "What makes a rewrite correct"). Most of these examples are rewrites that once did.
-
-## Categories
-
-- **`unsafe-rewrites/`**: a rewrite that broke compilation or changed behavior, and the rule that now prevents it. One is still **open** (`nested-type-arguments/`).
-- **`precision/`**: a refinement that keeps rewrites a cruder sound rule gave up, with the argument that they're still safe.
-- **`defensive/`**: a guard with no known example of a rewrite that breaks without it, kept to be safe (Phase 7c). Phase 8 may narrow or drop it.
+Each example lives in one place:
+- **Rules that come from VarJ** have their examples in VarJ's [`src/test/resources/knownissues/`](../varj/src/test/resources/knownissues/), through the `varj/` submodule. VarJ's own regression test checks them there, and its [`docs/known-unsafe-rewrites.md`](../varj/docs/known-unsafe-rewrites.md) explains each one: the rewrite, javac's error, the rule and why it's sound. They aren't copied here.
+- **wildj's own examples** are in this directory, one directory each with a `README.md` (the rule, the rewrite and the error, where the rule lives in wildj, the test). An example that explains a VarJ rule moves into VarJ's `knownissues/` when VarJ takes it, and its row below then points there.
 
 ## Index
 
-| Example | Rule | Source | Origin |
-|---|---|---|---|
-| [`unsafe-rewrites/array-indexing`](unsafe-rewrites/array-indexing/) | A directly indexed array type argument keeps its type (`--bodies`) | Java 6 | VarJ issue 1 (JPaul) |
-| [`unsafe-rewrites/conditional-branches`](unsafe-rewrites/conditional-branches/) | What determines a conditional's branch keeps its type | Java 6 | VarJ issue 2 (Guava) |
-| [`unsafe-rewrites/overload-takes-over-call`](unsafe-rewrites/overload-takes-over-call/) | **Only the least specific overload's parameters change**: the motivating example | Java 6 | VarJ issue 3; this file new in wildj |
-| [`unsafe-rewrites/ambiguous-overload`](unsafe-rewrites/ambiguous-overload/) | The overload rule, on the case found in Guava | Java 6 | VarJ issue 3 (Guava) |
-| [`unsafe-rewrites/overload-rule-cases`](unsafe-rewrites/overload-rule-cases/) | The overload rule's design cases | Java 6 | VarJ issue 3 |
-| [`unsafe-rewrites/missed-override`](unsafe-rewrites/missed-override/) | Overrides are tied together, also when erasures differ | Java 6 | VarJ issue 4 (JScience) |
-| [`unsafe-rewrites/unseen-overloads-and-overrides`](unsafe-rewrites/unseen-overloads-and-overrides/) | Overloads and overrides in anonymous and local classes, intersection bounds, constructors | Java 6 | VarJ issue 5 |
-| [`unsafe-rewrites/nested-private-members`](unsafe-rewrites/nested-private-members/) | "Private, used only through `this`" is checked in the whole top-level class | Java 6 | VarJ issue 6 (found by wildj) |
-| [`unsafe-rewrites/varargs-overloads`](unsafe-rewrites/varargs-overloads/) | A fixed-arity method beats a varargs one, never the reverse | Java 6 | VarJ issue 7 (found by wildj) |
-| [`unsafe-rewrites/variables-declared-together`](unsafe-rewrites/variables-declared-together/) | Variables declared together change together or not at all | Java 6 | VarJ issue 8 (found by wildj) |
-| [`unsafe-rewrites/parenthesized-parameter`](unsafe-rewrites/parenthesized-parameter/) | `(p).m()` is a use of `p` (`--bodies`) | Java 6 | VarJ issue 9 |
-| [`unsafe-rewrites/lambdas`](unsafe-rewrites/lambdas/) | Rule L: a lambda's results and target type | Java 11 | wildj Phase 7c |
-| [`unsafe-rewrites/method-references`](unsafe-rewrites/method-references/) | Rule M: a method reference's method, target and qualifier | Java 11 | wildj Phase 7c |
-| [`unsafe-rewrites/nested-type-arguments`](unsafe-rewrites/nested-type-arguments/) | **Open**: a value that becomes a nested type argument | Java 7 | found in wildj Phase 7c; VarJ has it too |
-| [`precision/primitive-overloads`](precision/primitive-overloads/) | Overloads that can't take the same arguments don't compete | Java 6 | VarJ issue 3's refinement (Trove) |
-| [`precision/enhanced-for`](precision/enhanced-for/) | An enhanced `for` bounds a parameter only by `iterator()` (`--bodies`) | Java 6 | wildj Phase 5a, taken into VarJ |
-| [`defensive/var-locals`](defensive/var-locals/) | Rule V: a `var` local and its initializer | Java 11 | wildj Phase 7c |
+wildj's own examples:
 
-"VarJ issue N" is unsafe rewrite N in VarJ's [`docs/known-unsafe-rewrites.md`](../varj/docs/known-unsafe-rewrites.md), which has the full analysis of each, and the rules' soundness arguments. Those examples are copied from VarJ's `src/test/resources/knownissues/`, where VarJ's own regression test checks them. When the `varj/` pin moves and VarJ adds an example, copy it here too (`DEVELOPMENT.md`, "Moving the VarJ pin").
+| Example | Rule | Source | Status |
+|---|---|---|---|
+| [`unsafe-rewrites/overload-takes-over-call`](unsafe-rewrites/overload-takes-over-call/) | **Why only the least specific overload's parameters change**: the overload rule's motivating example | Java 6 | to move into VarJ |
+| [`unsafe-rewrites/nested-type-arguments`](unsafe-rewrites/nested-type-arguments/) | A value that becomes a nested type argument ([`docs/nested-type-arguments.md`](../docs/nested-type-arguments.md)) | Java 7 | **open**; moves into VarJ with the fix |
+| [`unsafe-rewrites/lambdas`](unsafe-rewrites/lambdas/) | Rule L: a lambda's results and target type ([`docs/java8-guards.md`](../docs/java8-guards.md)) | Java 11 | wildj only |
+| [`unsafe-rewrites/method-references`](unsafe-rewrites/method-references/) | Rule M: a method reference's method, target and qualifier | Java 11 | wildj only |
+| [`defensive/var-locals`](defensive/var-locals/) | Rule V: a `var` local and its initializer | Java 11 | wildj only |
+
+VarJ's examples (in `varj/src/test/resources/knownissues/`; "issue N" is unsafe rewrite N in VarJ's `docs/known-unsafe-rewrites.md`):
+
+| Example | Rule | Kind | Where wildj implements it |
+|---|---|---|---|
+| [`arraycapture`](../varj/src/test/resources/knownissues/arraycapture/) | A directly indexed array type argument keeps its type (`--bodies`); issue 1 | unsafe rewrite | `BodyUses`, `BodyBounds` |
+| [`conditional`](../varj/src/test/resources/knownissues/conditional/) | What determines a conditional's branch keeps its type; issue 2 | unsafe rewrite | `SafetyFacts.conditionalBranch` |
+| [`overload`](../varj/src/test/resources/knownissues/overload/) | The overload rule, on the case found in Guava; issue 3 | unsafe rewrite | `Overloads` |
+| [`overloadrule`](../varj/src/test/resources/knownissues/overloadrule/) | The overload rule's design cases; issue 3 | unsafe rewrite | `Overloads` |
+| [`bridge`](../varj/src/test/resources/knownissues/bridge/) | Overrides are tied together, also when erasures differ; issue 4 | unsafe rewrite | `InfluenceEdges.overriding` |
+| [`scopes`](../varj/src/test/resources/knownissues/scopes/) | Overloads and overrides in anonymous and local classes, intersection bounds, constructors; issue 5 | unsafe rewrite | `InfluenceEdges`, `Overloads` |
+| [`nestedprivate`](../varj/src/test/resources/knownissues/nestedprivate/) | "Private, used only through `this`" is checked in the whole top-level class; issue 6 | unsafe rewrite | `PrivateThisUses` |
+| [`varargs`](../varj/src/test/resources/knownissues/varargs/) | A fixed-arity method beats a varargs one, never the reverse; issue 7 | unsafe rewrite | `Overloads` |
+| [`shareddecl`](../varj/src/test/resources/knownissues/shareddecl/) | Variables declared together change together or not at all; issue 8 | unsafe rewrite | `InfluenceEdges.declaredTogether` |
+| [`parens`](../varj/src/test/resources/knownissues/parens/) | `(p).m()` is a use of `p` (`--bodies`); issue 9 | unsafe rewrite | `BodyUses` |
+| [`primitive`](../varj/src/test/resources/knownissues/primitive/) | Overloads that can't take the same arguments don't compete; issue 3's refinement | precision | `Overloads.mayTakeSameArguments` |
+| [`enhancedfor`](../varj/src/test/resources/knownissues/enhancedfor/) | An enhanced `for` bounds a parameter only by `iterator()` (`--bodies`) | precision | `BodyUses` |
+
+## Categories (wildj's own examples)
+
+- **`unsafe-rewrites/`**: a rewrite that broke compilation or changed behavior, and the rule that now prevents it (or **open**, if none does yet).
+- **`defensive/`**: a guard with no known example of a rewrite that breaks without it, kept to be safe (Phase 7c). Phase 8 may narrow or drop it.
+- A refinement that keeps rewrites a cruder sound rule gave up would go in **`precision/`** (VarJ's `primitive` and `enhancedfor` are of that kind).
 
 ## How they're tested
 
-- The Java 6 and 7 examples: `CompileCheckTest` rewrites each one, from signatures and with `--bodies`, and compiles the original and the rewritten copy with JDK 8's javac (Java 7 source, JDK 7's `rt.jar`). The rewrite may add no error. It needs `JDK7_RT` and a JDK 8 (`JDK8_HOME`, or `JAVA8_HOME` in the devcontainer); without them it's skipped. The open example's test is `@Disabled` until its fix.
+- The Java 6 and 7 examples, VarJ's and wildj's: `CompileCheckTest` rewrites each one, from signatures and with `--bodies`, and compiles the original and the rewritten copy with JDK 8's javac (Java 7 source, JDK 7's `rt.jar`). The rewrite may add no error. It needs `JDK7_RT` and a JDK 8 (`JDK8_HOME`, or `JAVA8_HOME` in the devcontainer); without them it's skipped. The open example's test is `@Disabled` until its fix.
 - The Java 11 examples: `Java8GuardsTest` checks each guarded declaration's reason, and that the original and the rewritten copy compile with the running JDK's javac at `--release 11`.
 
 To try one by hand:
@@ -51,4 +58,4 @@ diff -r -x wildj-edits.json examples/unsafe-rewrites/overload-takes-over-call /t
 
 ## Adding an example
 
-One directory per example, under the category that fits, named for what it shows (kebab-case). Give its classes their own package so examples don't clash. Add a `README.md` (the rule, the rewrite and the error, where the rule lives, the test), a row to the index above, and the directory to `CompileCheckTest`'s list (Java 6 and 7) or a test like `Java8GuardsTest` (newer Java).
+For a rule that comes from VarJ or belongs there, add the example to VarJ's `knownissues/` (in VarJ's own terms), move the `varj/` pin, and add a row above and the name to `CompileCheckTest`'s list. For a wildj-only rule: one directory here, under the category that fits, named for what it shows (kebab-case), with its classes in their own package, a `README.md`, a row above, and a test (`CompileCheckTest` for Java 6 and 7, a test like `Java8GuardsTest` for newer Java).
