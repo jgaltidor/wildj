@@ -42,19 +42,20 @@ import org.eclipse.jdt.core.dom.Modifier;
  */
 final class Overloads {
 
-    private final List<ITypeBinding> sourceTypes;
+    private final SourceSubtypes sourceTypes;
     private final List<ITypeBinding> intersectionVariables;
     private final AST ast;
     private final Map<String, List<IMethodBinding>> membersCache = new HashMap<>();
 
     /**
      * @param sourceTypes           every class and interface declared in the
-     *                              sources, including local and anonymous ones
+     *                              sources, including local and anonymous ones,
+     *                              by supertype
      * @param intersectionVariables the type variables declared in the sources
      *                              with more than one bound
      * @param ast                   for the box classes of primitive types
      */
-    Overloads(List<ITypeBinding> sourceTypes, List<ITypeBinding> intersectionVariables, AST ast) {
+    Overloads(SourceSubtypes sourceTypes, List<ITypeBinding> intersectionVariables, AST ast) {
         this.sourceTypes = sourceTypes;
         this.intersectionVariables = intersectionVariables;
         this.ast = ast;
@@ -69,8 +70,8 @@ final class Overloads {
         ITypeBinding host = m.getDeclaringClass();
         List<ITypeBinding> scopes = new ArrayList<>();
         scopes.add(host);
-        for (ITypeBinding t : sourceTypes) {
-            if (!t.getErasure().isEqualTo(host.getErasure()) && isSubtype(t, host.getErasure())) {
+        for (ITypeBinding t : sourceTypes.of(host.getErasure())) {
+            if (!t.getErasure().isEqualTo(host.getErasure())) {
                 scopes.add(t);
             }
         }
@@ -392,27 +393,5 @@ final class Overloads {
             }
         }
         return !lastA.isSubTypeCompatible(lastB);
-    }
-
-    static boolean isSubtype(ITypeBinding t, ITypeBinding superType) {
-        Deque<ITypeBinding> types = new ArrayDeque<>();
-        types.add(t);
-        Set<String> seen = new LinkedHashSet<>();
-        while (!types.isEmpty()) {
-            ITypeBinding x = types.pop().getErasure();
-            if (!seen.add(x.getKey())) {
-                continue;
-            }
-            if (x.isEqualTo(superType)) {
-                return true;
-            }
-            if (x.getSuperclass() != null) {
-                types.add(x.getSuperclass());
-            }
-            for (ITypeBinding i : x.getInterfaces()) {
-                types.add(i);
-            }
-        }
-        return false;
     }
 }
