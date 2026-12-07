@@ -39,6 +39,8 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * for the rule's reason, and the rewritten sources compile with javac at Java
  * 11, as the originals do. Without the guards, four of the rewrites don't
  * compile (Lambdas' result, blockResult and replace, MethodRefs' supplier).
+ * Rule F's example is VarJ's unsafe rewrite 13 (knownissues/functionalmethods/):
+ * without it, four lambdas and references don't compile.
  */
 class Java8GuardsTest {
 
@@ -46,6 +48,7 @@ class Java8GuardsTest {
     private static final Path LAMBDAS = KNOWN_ISSUES.resolve("lambdas");
     private static final Path METHOD_REFERENCES = KNOWN_ISSUES.resolve("methodrefs");
     private static final Path VAR_LOCALS = KNOWN_ISSUES.resolve("varlocals");
+    private static final Path FUNCTIONAL_METHODS = KNOWN_ISSUES.resolve("functionalmethods");
 
     @TempDir
     Path tmp;
@@ -102,6 +105,27 @@ class Java8GuardsTest {
                     "a method reference's target type");
         }
         assertEquals(0, compilesAfterRewriting(METHOD_REFERENCES));
+    }
+
+    @Test
+    void functionalInterfaceMethods() throws IOException {
+        String reason = "a lambda or method reference implements its method";
+        for (boolean bodies : new boolean[] {false, true}) {
+            JdtAnalyzer.Candidates c = candidates(FUNCTIONAL_METHODS, bodies);
+            Rewrites r = c.rewrites(DeclarationFilter.ALL);
+            assertReason(c, r, "functionalmethods.Listener#on(functionalmethods.Box)#param0", reason);
+            assertReason(c, r, "functionalmethods.Named#on(functionalmethods.Box)#param0", reason);
+            assertReason(c, r, "functionalmethods.Factory#make(functionalmethods.Box)#param0", reason);
+            // Left.on and Right.on are also overloads in Both, neither more
+            // specific, so the overload rule keeps them first; Printer.on
+            // overrides Listener.on.
+            assertNotNull(whyNot(c, r, "functionalmethods.Left#on(functionalmethods.Box)#param0"));
+            assertNotNull(whyNot(c, r, "functionalmethods.Right#on(functionalmethods.Box)#param0"));
+            assertNotNull(whyNot(c, r, "functionalmethods.Printer#on(functionalmethods.Box)#param0"));
+            assertNull(whyNot(c, r, "functionalmethods.Maker#make()#return"));
+        }
+        // Only Maker.make's return changes.
+        assertEquals(1, compilesAfterRewriting(FUNCTIONAL_METHODS));
     }
 
     @Test

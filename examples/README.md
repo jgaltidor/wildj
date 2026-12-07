@@ -27,6 +27,7 @@ VarJ's examples ("issue N" is unsafe rewrite N in VarJ's `docs/known-unsafe-rewr
 | [`arraystore`](../varj/src/test/resources/knownissues/arraystore/) | A value stored into an array element flows to the array's declaration and is bounded by its element type (`--bodies`); a store into an array with no declaration keeps the value's type; issue 12 | unsafe rewrite | `InfluenceEdges.arrayDecl`, `BodyBounds.flowBounds`, `SafetyFacts.untrackedArrayStore` |
 | [`lambdas`](../varj/src/test/resources/knownissues/lambdas/) | Rule L: a lambda's target type, results and explicit parameters ([`docs/java8-guards.md`](../docs/java8-guards.md)); issue 11; Java 8 | unsafe rewrite (guard) | `InfluenceEdges.newerJava` |
 | [`methodrefs`](../varj/src/test/resources/knownissues/methodrefs/) | Rule M: a method reference's target type, method and qualifier; issue 11; Java 8 | unsafe rewrite (guard) | `InfluenceEdges.newerJava` |
+| [`functionalmethods`](../varj/src/test/resources/knownissues/functionalmethods/) | Rule F: the parameters of the method a lambda or method reference implements ([`docs/java8-guards.md`](../docs/java8-guards.md)); issue 13; Java 8 | unsafe rewrite (guard) | `InfluenceEdges.functionalMethods` |
 | [`varlocals`](../varj/src/test/resources/knownissues/varlocals/) | Rule V: a `var` local and its initializer; issue 11; Java 10 | defensive guard | `InfluenceEdges.newerJava`, `Declarations` |
 | [`primitive`](../varj/src/test/resources/knownissues/primitive/) | Overloads that can't take the same arguments don't compete; issue 3's refinement | precision | `Overloads.mayTakeSameArguments` |
 | [`enhancedfor`](../varj/src/test/resources/knownissues/enhancedfor/) | An enhanced `for` bounds a parameter only by `iterator()` (`--bodies`) | precision | `BodyUses` |
@@ -36,7 +37,7 @@ Kinds: an **unsafe rewrite** is one that broke compilation or changed behavior, 
 ## How they're tested
 
 - The Java 6 and 7 examples: `CompileCheckTest` rewrites each one, from signatures and with `--bodies`, and compiles the original and the rewritten copy with JDK 8's javac (Java 7 source, JDK 7's `rt.jar`). The rewrite may add no error. It needs `JDK7_RT` and a JDK 8 (`JDK8_HOME`, or `JAVA8_HOME` in the devcontainer); without them it's skipped.
-- The Java 8 and 10 examples (`lambdas`, `methodrefs`, `varlocals`): `Java8GuardsTest` checks each guarded declaration's reason, and that the original and the rewritten copy compile with the running JDK's javac at `--release 11`.
+- The Java 8 and 10 examples (`lambdas`, `methodrefs`, `functionalmethods`, `varlocals`): `Java8GuardsTest` checks each guarded declaration's reason, and that the original and the rewritten copy compile with the running JDK's javac at `--release 11`.
 
 To try one by hand:
 
