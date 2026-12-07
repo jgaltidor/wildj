@@ -20,7 +20,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,14 +44,13 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * <p>Each input is checked signature-only and with {@code --bodies}.
  *
  * <p>Inputs: the reduced examples of unsafe rewrites and of the rules'
- * refinements (VarJ's in varj/src/test/resources/knownissues/, wildj's own
- * Java 6 and 7 ones in examples/; examples/README.md), compiled as Java 7,
+ * refinements (VarJ's in varj/src/test/resources/knownissues/;
+ * examples/README.md), compiled as Java 7,
  * and the paper's libraries, compiled as Java 6 as VarJ's harness does.
  */
 class CompileCheckTest {
 
     private static final Path KNOWN_ISSUES = Path.of("varj/src/test/resources/knownissues");
-    private static final Path EXAMPLES = Path.of("examples");
     private static final Pattern ERROR = Pattern.compile("^(.+\\.java):(\\d+): error: (.*)$");
 
     @TempDir
@@ -60,31 +58,18 @@ class CompileCheckTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"arraycapture", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
-            "overloadrule", "parens", "primitive", "scopes", "shareddecl", "varargs"})
+            "overloadrule", "overloadtakeover", "parens", "primitive", "scopes", "shareddecl", "typevarparams",
+            "varargs"})
     void knownIssuesCompileAfterRewriting(String input) throws Exception {
         example(KNOWN_ISSUES.resolve(input), false);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"arraycapture", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
-            "overloadrule", "parens", "primitive", "scopes", "shareddecl", "varargs"})
+            "overloadrule", "overloadtakeover", "parens", "primitive", "scopes", "shareddecl", "typevarparams",
+            "varargs"})
     void knownIssuesCompileAfterRewritingWithBodies(String input) throws Exception {
         example(KNOWN_ISSUES.resolve(input), true);
-    }
-
-    /** wildj's own Java 6 and 7 examples (examples/README.md). */
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void overloadTakesOverCallCompilesAfterRewriting(boolean bodies) throws Exception {
-        example(EXAMPLES.resolve("unsafe-rewrites/overload-takes-over-call"), bodies);
-    }
-
-    /** Open: wildj (and VarJ) still make these unsafe rewrites. Enable with the fix. */
-    @Disabled("open: docs/nested-type-arguments.md")
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void nestedTypeArgumentsCompileAfterRewriting(boolean bodies) throws Exception {
-        example(EXAMPLES.resolve("unsafe-rewrites/nested-type-arguments"), bodies);
     }
 
     private void example(Path root, boolean bodies) throws Exception {

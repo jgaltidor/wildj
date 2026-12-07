@@ -485,9 +485,14 @@ final class InfluenceEdges {
 
     /**
      * The fixed declarations of a source method's signature: an instance
-     * method's return or parameter whose type is a type variable (an override
-     * may have to keep it; VarJ's {@code MethodDecl.rewriteCheck}), and a
-     * varargs parameter.
+     * method's return whose type is a type variable (an override may have to
+     * keep it; VarJ's {@code MethodDecl.rewriteCheck}); any method's or
+     * constructor's parameter whose type is a type variable (VarJ's
+     * {@code ParameterDeclaration.rewriteCheck}: an argument's whole type, with
+     * its new wildcards, becomes the variable's type argument, so the wildcards
+     * land inside the types it appears in, such as the call's result: VarJ's
+     * unsafe rewrite 10, docs/nested-type-arguments.md); and a varargs
+     * parameter.
      */
     private void signatureFacts(IMethodBinding m) {
         m = m.getMethodDeclaration();
@@ -497,8 +502,9 @@ final class InfluenceEdges {
         }
         ITypeBinding[] params = m.getParameterTypes();
         for (int i = 0; i < params.length; i++) {
-            if (instance && params[i].isTypeVariable()) {
-                facts.addFixed(parameterKey(m, i), "it's an instance method's parameter, and its type is a type variable");
+            if (params[i].isTypeVariable()) {
+                facts.addFixed(parameterKey(m, i), "its type is a type variable: an argument's new wildcards"
+                        + " would land inside the types the variable appears in");
             }
         }
         if (m.isVarargs()) {
