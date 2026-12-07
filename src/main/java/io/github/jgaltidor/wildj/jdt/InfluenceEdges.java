@@ -596,6 +596,7 @@ final class InfluenceEdges {
      */
     private void lambda(LambdaExpression l, Map<ASTNode, Set<String>> memo) {
         fixContext(l, "its type determines a lambda's target type", memo);
+        functionalMethods(l.resolveTypeBinding());
         Consumer<String> result = k -> facts.addNewerJava(k, "its type determines the type of a lambda's result");
         if (l.getBody() instanceof Expression e) {
             affectsType(e, result, memo);
@@ -636,6 +637,7 @@ final class InfluenceEdges {
      */
     private void methodReference(MethodReference r, Map<ASTNode, Set<String>> memo) {
         fixContext(r, "its type determines a method reference's target type", memo);
+        functionalMethods(r.resolveTypeBinding());
         IMethodBinding m = r.resolveMethodBinding();
         if (m != null) {
             ensureMethod(m);
@@ -650,6 +652,51 @@ final class InfluenceEdges {
         if (r instanceof ExpressionMethodReference e) {
             affectsType(e.getExpression(),
                     k -> facts.addNewerJava(k, "its type determines the method a method reference refers to"), memo);
+        }
+    }
+
+    /**
+     * Rule F: the parameters of the method a lambda or method reference
+     * implements, its target type's function type. An implicitly typed
+     * lambda's parameters take their types, an explicitly typed one's must
+     * equal them, and a referenced method or constructor must accept them.
+     * Every abstract method the function type merges is kept (an interface
+     * can inherit one from each of several interfaces, each declared in its
+     * own), and so is each component's of an intersection target. Their returns may
+     * change: a result only needs to be assignable to the function type's.
+     */
+    private void functionalMethods(ITypeBinding target) {
+        if (target == null) {
+            return;
+        }
+        ITypeBinding[] types = target.isIntersectionType() ? target.getTypeBounds() : new ITypeBinding[] {target};
+        for (ITypeBinding t : types) {
+            IMethodBinding f = t.getFunctionalInterfaceMethod();
+            if (f != null) {
+                functionalMethods(t, f, new HashSet<>());
+            }
+        }
+    }
+
+    private void functionalMethods(ITypeBinding t, IMethodBinding f, Set<String> seen) {
+        if (!t.isInterface() || !seen.add(t.getKey())) {
+            return;
+        }
+        for (IMethodBinding m : t.getDeclaredMethods()) {
+            // By name and arity, not signature: a wildcard-parameterized
+            // target's substituted types needn't match, and keeping more is
+            // sound (the only other abstract methods a functional interface
+            // has are Object's, whose parameters aren't generic).
+            if (Modifier.isAbstract(m.getModifiers()) && m.getName().equals(f.getName())
+                    && m.getParameterTypes().length == f.getParameterTypes().length) {
+                ensureMethod(m);
+                for (int i = 0; i < m.getParameterTypes().length; i++) {
+                    facts.addNewerJava(parameterKey(m, i), "a lambda or method reference implements its method");
+                }
+            }
+        }
+        for (ITypeBinding s : t.getInterfaces()) {
+            functionalMethods(s, f, seen);
         }
     }
 

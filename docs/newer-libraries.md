@@ -35,7 +35,7 @@ Cost, measured on the user's Mac: Guava takes about 30 s to analyze (about 2 GB 
 
 ## Unsafe rewrites found
 
-The first run (2026-12-07) found three kinds, each reduced below. Each gets its own pull request and leaves `newer-compile-differences.tsv`. The first is fixed; 12 errors remain, all Guava's. Decided 2026-12-07: land the check first, with the errors listed, then fix them one at a time.
+The first run (2026-12-07) found three kinds, each reduced below. Each gets its own pull request and leaves `newer-compile-differences.tsv`. The first two are fixed; 2 errors remain, Guava's. Decided 2026-12-07: land the check first, with the errors listed, then fix them one at a time.
 
 ### 1. Array element store (Java 7; `--bodies`): fixed
 
@@ -56,7 +56,7 @@ Storing a value into an array element (`a[i] = m`) isn't a flow in the influence
 
 **Fixed 2026-12-07** (VarJ PR #37; branch `array-element-store` here). The store's destination is the indexed array's declaration, also through `this.a[i]`, `x.a[i]`, `(a)[i]`, `a[i][j]` and `m()[i]` (VarJ took the left of the whole qualified name, so `this.a[i] = b` had no flow even in signature analysis), and `--bodies` bounds the parameter by the element type (`InfluenceEdges.arrayDecl`, `BodyBounds.flowBounds`). A value stored into an array with no declaration (a cast, a conditional) keeps its type (`SafetyFacts.untrackedArrayStore`). VarJ's `docs/known-unsafe-rewrites.md`, section 12, has the rule and its example, `knownissues/arraystore/`. The four Commons Collections errors are gone, and only Apache's `--bodies` results change among the paper's libraries, as in VarJ.
 
-### 2. A functional interface's method (Java 8)
+### 2. A functional interface's method (Java 8): fixed
 
 Guava, `RemovalListeners` (an explicitly typed lambda) and `CollectSpliterators` (four constructor references, `FlatMapSpliteratorOfObject::new`):
 
@@ -73,6 +73,8 @@ static <K> Listener<K> explicit() {
 A lambda or method reference implements its functional interface's method without a declaration of its own, so nothing ties it to that method's parameters and return the way overriding ties a method to the one it overrides. An explicitly typed lambda's parameter types must equal the function type's, and a referenced method or constructor must accept its parameters. 7c's guards keep a lambda's target type (L1) and a method reference's method (M2), not the interface method's own declarations. In Guava the constructor references break signature-only (`Factory`'s `Function<? super InElementT, OutSpliteratorT>` parameter becomes `Function<? super InElementT, ? extends OutSpliteratorT>`, which `FlatMapSpliteratorOfObject`'s constructor doesn't accept), and the lambda in both modes.
 
 A guard that would fix it, in the style of 7c's: for each lambda or method reference, the parameters and return of its function type's method (JDT's `getFunctionalInterfaceMethod()`), when declared in the sources, fail the rewrite check. By the roadmap's approach it's prototyped in VarJ, which has the 7c guards (its unsafe rewrite 11), then ported.
+
+**Fixed 2026-12-07** (VarJ PR #38, its unsafe rewrite 13; branch `functional-interface-methods` here): rule F (`docs/java8-guards.md`). The guard keeps only the parameters: a lambda's results only need to be assignable to the function type's result, so a generalized return is safe. It keeps every abstract method the function type merges (an interface inheriting one from each of two interfaces), and each component of an intersection target. VarJ's `docs/known-unsafe-rewrites.md`, section 13, has the soundness argument and the example, `knownissues/functionalmethods/`. The 10 errors are gone in both modes. Guava loses 6 rewrites in each mode (348 to 342, 449 to 443): `RemovalListener.onRemoval`'s and `CollectSpliterators.FlatMapSpliterator.Factory`'s parameters and the declarations that reach them. Commons Collections, JGraphT and the paper's libraries don't change.
 
 ### 3. A generic method's return in nested inference (Java 8)
 
