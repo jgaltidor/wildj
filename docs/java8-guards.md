@@ -6,7 +6,7 @@ Each guard keeps the declarations a feature reads as they are. They fail the rew
 
 ## Why they're needed
 
-The influence graph follows values through arguments, assignments, returns and enhanced `for` loops. It has no node for a lambda's parameters or result, nor for a method reference, so flows through them are lost. On `main` before 7c, wildj made rewrites like these, which javac rejects (`examples/unsafe-rewrites/lambdas/` and `method-references/`):
+The influence graph follows values through arguments, assignments, returns and enhanced `for` loops. It has no node for a lambda's parameters or result, nor for a method reference, so flows through them are lost. On `main` before 7c, wildj made rewrites like these, which javac rejects (VarJ's `knownissues/lambdas/` and `methodrefs/`; VarJ made them too):
 
 ```java
 static Src<Box<String>> result(Box<String> x) {        // Src<R> { R get(); }
@@ -57,12 +57,21 @@ Keeping a declaration's type never breaks compilation, so a guard can only give 
 
 Run on the inputs, `main` before 7c breaks four places: `Lambdas.result`, `blockResult` and `replace` (L2) and `MethodRefs.supplier` (M2, the return). The other guarded examples compile with or without the guards: a lambda assigned to a variable whose type is generalized (L1, by itself), a referenced method's parameter (M2), a method reference's qualifier (M3), and `var` locals (V). Those guards are **defensive**. No example that breaks without them is known yet, but showing that they're safe to remove takes the analysis Phase 8 is for. Phase 8 removes or narrows them one at a time, each with its own argument and tests.
 
+## In VarJ
+
+The guards were ported to VarJ (2026-12-06, VarJ PR #36, its unsafe rewrite 11, retagged into `v1.0.0`), as the roadmap's approach for Java 8–11 rules asks, and the examples moved there. On the examples, both tools make the same rewrites and the same per-item stats, in both modes. The port differs in three details, none of which changes those results:
+- VarJ also fixes a lambda's explicitly typed parameters (L3 there). wildj doesn't need to: a lambda parameter isn't one of its declarations (`Declarations`), so it's never rewritten. VarJ, which did count lambda parameters, no longer counts them, nor `var` locals, as declarations in its stats, matching wildj.
+- VarJ finds a lambda's context with its `destinationNode()`, which for a `return` inside another lambda's block body names the enclosing method, so VarJ keeps that method's return too, which wildj doesn't (`fixContext` gives no declaration there). VarJ is more conservative there.
+- VarJ finds the method a method reference refers to through ExtendJ's function descriptor of its target type; wildj through JDT's binding. They should agree wherever both resolve the reference.
+
+On Java 8+ code these could make VarJ give up a few more rewrites than wildj. Real Java 8+ code (still to choose) would show whether it matters.
+
 ## Considered and not adopted: Java 8's inference of generic calls
 
 The roadmap also listed "the inference of a generic call whose result is a poly expression" (Java 8's target typing). A rule that kept every inferred generic call's arguments, and its target for a poly expression, was tried. At source level 8 it gave up about a third of the rewrites on the paper's libraries (Apache 292 to 185 edits, Guava 258 to 167, JPaul 112 to 102). Yet the rewrites it gave up add no javac errors at `-source 8` on Apache, Guava, JPaul or Trove (JScience wasn't run). The examples that seemed to justify it (`new Box<>(inner)`, `return wrap(s)`) fail under Java 7's javac as well. They're a Java 7 bug that VarJ has too (`docs/nested-type-arguments.md`), not a Java 8 one, so the rule was dropped. No example is known where a rewrite that Java 7's inference accepts fails under Java 8's. If one turns up, it gets its own rule.
 
 ## Tests
 
-- `Java8GuardsTest` analyzes the examples (`examples/unsafe-rewrites/lambdas/`, `examples/unsafe-rewrites/method-references/`, `examples/defensive/var-locals/`) at source level 11, in both modes. Each guarded declaration isn't rewritten, for its rule's reason; a declaration away from the features (`Lambdas.plain`) still is; `var` locals aren't declarations. The originals and the rewritten copies both compile with no errors with the running JDK's javac at `--release 11`.
+- `Java8GuardsTest` analyzes the examples (VarJ's `varj/src/test/resources/knownissues/lambdas/`, `methodrefs/` and `varlocals/`) at source level 11, in both modes. Each guarded declaration isn't rewritten, for its rule's reason; a declaration away from the features (`Lambdas.plain`) still is; `var` locals aren't declarations. The originals and the rewritten copies both compile with no errors with the running JDK's javac at `--release 11`.
 - On the paper's libraries nothing changes: the oracle tests and `CompileCheckTest` (`./gradlew libraryTest`) pass as before. The same libraries analyzed at `--source 8` give the same edits as at 7.
 - Not done yet: running the guards on real Java 8+ code (a project to choose), with the compile check at its source level.
