@@ -35,9 +35,9 @@ Cost, measured on the user's Mac: Guava takes about 30 s to analyze (about 2 GB 
 
 ## Unsafe rewrites found
 
-The first run (2026-12-07) found three kinds, each reduced below. They're not fixed yet: each gets its own pull request and leaves `newer-compile-differences.tsv`. Decided 2026-12-07: land the check first, with the errors listed, then fix them one at a time.
+The first run (2026-12-07) found three kinds, each reduced below. Each gets its own pull request and leaves `newer-compile-differences.tsv`. The first is fixed; 12 errors remain, all Guava's. Decided 2026-12-07: land the check first, with the errors listed, then fix them one at a time.
 
-### 1. Array element store (Java 7; `--bodies`)
+### 1. Array element store (Java 7; `--bodies`): fixed
 
 Commons Collections, `TreeBidiMap` (3 errors) and `CompositeMap` (1):
 
@@ -53,6 +53,8 @@ class ArrayStore<K, V> {
 ```
 
 Storing a value into an array element (`a[i] = m`) isn't a flow in the influence graph, so with `--bodies` the parameter's use-site variance comes only from `m.keySet()`. It's a Java 7 bug: VarJ `v1.0.0` makes the same rewrite, and JDK 8's javac rejects it at `-source 7`. By the roadmap's approach it's fixed in VarJ first, as its unsafe rewrite 12 (decided 2026-12-07: `v1.0.0` is retagged with it), then ported, with the `varj/` pin moved.
+
+**Fixed 2026-12-07** (VarJ PR #37; branch `array-element-store` here). The store's destination is the indexed array's declaration, also through `this.a[i]`, `x.a[i]`, `(a)[i]`, `a[i][j]` and `m()[i]` (VarJ took the left of the whole qualified name, so `this.a[i] = b` had no flow even in signature analysis), and `--bodies` bounds the parameter by the element type (`InfluenceEdges.arrayDecl`, `BodyBounds.flowBounds`). A value stored into an array with no declaration (a cast, a conditional) keeps its type (`SafetyFacts.untrackedArrayStore`). VarJ's `docs/known-unsafe-rewrites.md`, section 12, has the rule and its example, `knownissues/arraystore/`. The four Commons Collections errors are gone, and only Apache's `--bodies` results change among the paper's libraries, as in VarJ.
 
 ### 2. A functional interface's method (Java 8)
 

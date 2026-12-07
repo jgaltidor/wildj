@@ -1,0 +1,3 @@
+varj/src/test/resources/knownissues/arraystore/ArrayStore.java|-1|-1|-1|-1| | 
+varj/src/test/resources/knownissues/arraystore/ArrayStore.java|34|16|34|26|Box<Number>|Box<? extends Number>
+varj/src/test/resources/knownissues/arraystore/ArrayStore.java|34|33|34|45|Box<Number>[]|Box<? extends Number>[]

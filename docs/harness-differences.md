@@ -26,7 +26,7 @@ The oracle tests (`StatsOracleTest`, `RewriteOracleTest`, `InfluenceOracleTest`)
 The totals change accordingly (classes only, both modes):
 - `totalRewritablePDecls`: JScience +1 (sig) and +2 (bodies), Apache +2, Guava +14, JPaul +1; `totalRewritableVDecls`: JScience +2, Apache +1, Guava +5.
 - `totalRewritten` and `totalRewrittenVDecls`: Guava +2 (the 2 edits).
-- `totalFlowsTo` (so `averageFlowsToSize`): JScience +916 (sig) and +915 (bodies), Guava +1,566 and +1,731 (interfaces +9 and +12): the resolved calls' flows. JPaul with `--bodies` −1. `totalRewritableFlowsTo`: Guava +15. Apache's `averageRewritableFlowsToSize` with `--bodies` moves by 0.01 (more rewritable declarations, the same flows).
+- `totalFlowsTo` (so `averageFlowsToSize`): JScience +916 (sig) and +915 (bodies), Guava +1,566 and +1,731 (interfaces +9 and +12): the resolved calls' flows. JPaul with `--bodies` −1. Apache with `--bodies` −12 (`averageFlowsToSize` −0.01): two `addComposited(Collection, Collection)` methods store their parameters into an array passed to the varargs `addComposited(Collection...)`, and VarJ bounds them with a use-site variable ExtendJ creates for the varargs parameter, which wildj doesn't have (`oracle/stats-differences.tsv`; not from an unresolved call). `totalRewritableFlowsTo`: Guava +15.
 
 ## Cause 2: line numbers in Guava's CharMatcher
 

@@ -19,7 +19,3 @@ GUAVA	bodies	com/google/common/collect/CollectSpliterators.java:534: incompatibl
 GUAVA	bodies	com/google/common/collect/CollectSpliterators.java:550: incompatible types: invalid constructor reference	2. functional interface method
 GUAVA	bodies	com/google/common/cache/RemovalListeners.java:44: incompatible types: incompatible parameter types in lambda expression	2. functional interface method
 GUAVA	bodies	com/google/common/collect/MultimapBuilder.java:333: incompatible types: cannot infer type-variable(s) K#1,V#1,K#2,V#2,CAP#1,V#3	3. generic method return in nested inference
-COLLECTIONS4	bodies	org/apache/commons/collections4/bidimap/TreeBidiMap.java:736: incompatible types: Node<CAP#1,CAP#2> cannot be converted to Node<K,V>	1. array element store
-COLLECTIONS4	bodies	org/apache/commons/collections4/bidimap/TreeBidiMap.java:747: incompatible types: Node<CAP#1,CAP#2> cannot be converted to Node<K,V>	1. array element store
-COLLECTIONS4	bodies	org/apache/commons/collections4/bidimap/TreeBidiMap.java:761: incompatible types: Node<CAP#1,CAP#2> cannot be converted to Node<K,V>	1. array element store
-COLLECTIONS4	bodies	org/apache/commons/collections4/map/CompositeMap.java:206: incompatible types: Map<K,CAP#1> cannot be converted to Map<K,V>	1. array element store
