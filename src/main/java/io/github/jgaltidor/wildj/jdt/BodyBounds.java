@@ -205,11 +205,16 @@ final class BodyBounds extends SignatureBounds {
      * declaration {@code destination}. For one of the same generic type, the
      * written use-site variance joined with the destination's inferred one;
      * for another parameterized type, {@code DVar(C, X)}; nothing for a raw
-     * type, an array or a type variable.
+     * type or a type variable. For an array (p stored into an element, or
+     * passed as a varargs argument), its element type's (VarJ's unsafe
+     * rewrite 12).
      */
     private List<VExpr> flowBounds(String destination, ITypeBinding arg, ITypeBinding generic, int index,
             DVar dvar, Map<String, ITypeBinding> mentioned) {
         ITypeBinding destType = influence.declaredType(destination);
+        if (destType != null && destType.isArray()) {
+            destType = destType.getElementType();
+        }
         if (destType == null || !destType.isParameterizedType()) {
             return List.of();
         }

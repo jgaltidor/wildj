@@ -460,6 +460,7 @@ final class InfluenceEdges {
                 }
                 if (node instanceof Assignment a) {
                     qualifiedFieldWrite(a.getLeftHandSide());
+                    untrackedArrayStore(a, accessedMemo);
                 }
                 newerJava(node, accessedMemo);
             }
@@ -534,6 +535,19 @@ final class InfluenceEdges {
         }
         if (call instanceof MethodInvocation mi && mi.getExpression() != null) {
             affectsType(mi.getExpression(), facts::addUnresolvedCall, memo);
+        }
+    }
+
+    /**
+     * A value stored into an element of an array that has no declaration
+     * ({@code ((Box<T>[]) o)[i] = v}, {@code (c ? a : b)[i] = v}, or a call
+     * that can't be resolved): the declarations that determine its type
+     * keep their types (VarJ's unsafe rewrite 12, {@code ArrayElementStores.jrag}).
+     */
+    private void untrackedArrayStore(Assignment a, Map<ASTNode, Set<String>> memo) {
+        if (!inAnnotation(a) && a.getLeftHandSide() instanceof ArrayAccess access
+                && arrayDecl(access.getArray(), true) == null) {
+            affectsType(a.getRightHandSide(), facts::addUntrackedArrayStore, memo);
         }
     }
 
@@ -874,12 +888,12 @@ final class InfluenceEdges {
 
     /**
      * VarJ's {@code destDecl} of an assignment's left side: the variable, or
-     * for an array access the first name of the access chain ({@code Dot}'s
-     * left side: {@code a.b[i] = x} assigns to {@code a}'s node).
+     * for an array element the indexed array's declaration (VarJ's unsafe
+     * rewrite 12).
      */
     private String destDecl(Expression lhs, boolean asDeclared) {
         if (lhs instanceof ArrayAccess a) {
-            return chainHead(a.getArray());
+            return arrayDecl(a.getArray(), asDeclared);
         }
         if (!asDeclared && writesErasedField(lhs)) {
             return null;
@@ -892,7 +906,7 @@ final class InfluenceEdges {
      * ({@code Amount result; result._unit = unit;}). As for a call through a
      * raw type ({@link #argument}), ExtendJ's field is then the raw type's
      * erased copy, and a parameterized type erased to a raw one is never
-     * useful: the assignment has no destination.
+     * useful (nor is an array of one): the assignment has no destination.
      */
     private boolean writesErasedField(Expression lhs) {
         IBinding b;
@@ -908,30 +922,38 @@ final class InfluenceEdges {
         }
         IVariableBinding decl = f.getVariableDeclaration();
         return f.getDeclaringClass().isRawType() && decl.getDeclaringClass().isFromSource()
-                && !Modifier.isStatic(f.getModifiers()) && decl.getType().isParameterizedType();
+                && !Modifier.isStatic(f.getModifiers())
+                && (decl.getType().isArray() ? decl.getType().getElementType() : decl.getType()).isParameterizedType();
     }
 
-    /** The first element of an access chain, as a variable node (ExtendJ's leftmost {@code Dot} operand). */
-    private String chainHead(Expression e) {
+    /**
+     * The declaration of an indexed array (VarJ's {@code ArrayElementStores.jrag}):
+     * the variable in {@code a[i]}, {@code this.a[i]}, {@code x.a[i]},
+     * {@code (a)[i]} and {@code a[i][j]}, and the method's return in
+     * {@code m()[i]}; null for anything else (a cast, a conditional, a call
+     * that can't be resolved). Without {@code asDeclared}, a field read
+     * through a raw type has none, as in {@link #writesErasedField}.
+     */
+    private String arrayDecl(Expression e, boolean asDeclared) {
         if (e instanceof ArrayAccess a) {
-            return chainHead(a.getArray());
-        }
-        if (e instanceof QualifiedName q) {
-            return chainHead(q.getQualifier());
-        }
-        if (e instanceof SimpleName n) {
-            return n.resolveBinding() instanceof IVariableBinding v ? variableKey(v) : null;
-        }
-        if (e instanceof FieldAccess f) {
-            return chainHead(f.getExpression());
-        }
-        if (e instanceof MethodInvocation mi) {
-            return mi.getExpression() == null ? null : chainHead(mi.getExpression());
+            return arrayDecl(a.getArray(), asDeclared);
         }
         if (e instanceof ParenthesizedExpression p) {
-            return varDecl(p.getExpression());
+            return arrayDecl(p.getExpression(), asDeclared);
         }
-        return null;
+        if (e instanceof MethodInvocation || e instanceof SuperMethodInvocation) {
+            IMethodBinding m = e instanceof MethodInvocation mi ? mi.resolveMethodBinding()
+                    : ((SuperMethodInvocation) e).resolveMethodBinding();
+            if (m == null || m.isRecovered() || isUnresolved(e)) {
+                return null;
+            }
+            ensureMethod(m);
+            return returnKey(m.getMethodDeclaration());
+        }
+        if (!asDeclared && writesErasedField(e)) {
+            return null;
+        }
+        return varDecl(e);
     }
 
     /** ExtendJ's {@code varDecl()}: the variable a name, field access or parenthesized one of them ends in. */

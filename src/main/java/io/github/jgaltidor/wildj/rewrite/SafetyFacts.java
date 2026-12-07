@@ -17,6 +17,10 @@ import java.util.Set;
  * <li>{@link #unresolvedCall}: the declarations whose types determine the type
  * of an argument or the receiver of a call that couldn't be resolved
  * ({@code UnresolvedCalls.jrag});</li>
+ * <li>{@link #untrackedArrayStore}: the declarations whose types determine the
+ * type of a value stored into an element of an array that has no declaration,
+ * such as a cast or a conditional expression (VarJ's unsafe rewrite 12,
+ * {@code ArrayElementStores.jrag});</li>
  * <li>{@link #fixed}: the declarations whose type a rule keeps as declared:
  * an instance method's return or parameter whose type is a type variable
  * (overriding), a varargs parameter, and the parameters of a method or
@@ -33,6 +37,7 @@ public final class SafetyFacts {
 
     private final Set<String> conditionalBranch = new LinkedHashSet<>();
     private final Set<String> unresolvedCall = new LinkedHashSet<>();
+    private final Set<String> untrackedArrayStore = new LinkedHashSet<>();
     private final java.util.Map<String, String> fixed = new java.util.LinkedHashMap<>();
     private final java.util.Map<String, String> newerJava = new java.util.LinkedHashMap<>();
 
@@ -42,6 +47,10 @@ public final class SafetyFacts {
 
     public void addUnresolvedCall(String node) {
         unresolvedCall.add(node);
+    }
+
+    public void addUntrackedArrayStore(String node) {
+        untrackedArrayStore.add(node);
     }
 
     /** Keeps a declaration's type; the first reason given is kept. */
@@ -66,6 +75,10 @@ public final class SafetyFacts {
         return Collections.unmodifiableSet(unresolvedCall);
     }
 
+    public Set<String> untrackedArrayStore() {
+        return Collections.unmodifiableSet(untrackedArrayStore);
+    }
+
     public Set<String> fixed() {
         return Collections.unmodifiableSet(fixed.keySet());
     }
@@ -84,6 +97,9 @@ public final class SafetyFacts {
         }
         if (unresolvedCall.contains(node)) {
             return "its type determines an argument or the receiver of a call that couldn't be resolved";
+        }
+        if (untrackedArrayStore.contains(node)) {
+            return "its type determines a value stored into an element of an array that has no declaration";
         }
         return newerJava.get(node);
     }
