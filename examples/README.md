@@ -12,11 +12,9 @@ wildj's own examples:
 
 | Example | Rule | Source | Status |
 |---|---|---|---|
-| [`unsafe-rewrites/overload-takes-over-call`](unsafe-rewrites/overload-takes-over-call/) | **Why only the least specific overload's parameters change**: the overload rule's motivating example | Java 6 | to move into VarJ |
-| [`unsafe-rewrites/nested-type-arguments`](unsafe-rewrites/nested-type-arguments/) | A value that becomes a nested type argument ([`docs/nested-type-arguments.md`](../docs/nested-type-arguments.md)) | Java 7 | **open**; moves into VarJ with the fix |
-| [`unsafe-rewrites/lambdas`](unsafe-rewrites/lambdas/) | Rule L: a lambda's results and target type ([`docs/java8-guards.md`](../docs/java8-guards.md)) | Java 11 | wildj only |
-| [`unsafe-rewrites/method-references`](unsafe-rewrites/method-references/) | Rule M: a method reference's method, target and qualifier | Java 11 | wildj only |
-| [`defensive/var-locals`](defensive/var-locals/) | Rule V: a `var` local and its initializer | Java 11 | wildj only |
+| [`unsafe-rewrites/lambdas`](unsafe-rewrites/lambdas/) | Rule L: a lambda's results and target type ([`docs/java8-guards.md`](../docs/java8-guards.md)) | Java 11 | to move into VarJ (the guards' port) |
+| [`unsafe-rewrites/method-references`](unsafe-rewrites/method-references/) | Rule M: a method reference's method, target and qualifier | Java 11 | to move into VarJ (the guards' port) |
+| [`defensive/var-locals`](defensive/var-locals/) | Rule V: a `var` local and its initializer | Java 11 | to move into VarJ (the guards' port) |
 
 VarJ's examples (in `varj/src/test/resources/knownissues/`; "issue N" is unsafe rewrite N in VarJ's `docs/known-unsafe-rewrites.md`):
 
@@ -26,12 +24,14 @@ VarJ's examples (in `varj/src/test/resources/knownissues/`; "issue N" is unsafe 
 | [`conditional`](../varj/src/test/resources/knownissues/conditional/) | What determines a conditional's branch keeps its type; issue 2 | unsafe rewrite | `SafetyFacts.conditionalBranch` |
 | [`overload`](../varj/src/test/resources/knownissues/overload/) | The overload rule, on the case found in Guava; issue 3 | unsafe rewrite | `Overloads` |
 | [`overloadrule`](../varj/src/test/resources/knownissues/overloadrule/) | The overload rule's design cases; issue 3 | unsafe rewrite | `Overloads` |
+| [`overloadtakeover`](../varj/src/test/resources/knownissues/overloadtakeover/) | **Why only the least specific overload's parameters change**: the overload rule's motivating example; issue 3 | unsafe rewrite | `Overloads` |
 | [`bridge`](../varj/src/test/resources/knownissues/bridge/) | Overrides are tied together, also when erasures differ; issue 4 | unsafe rewrite | `InfluenceEdges.overriding` |
 | [`scopes`](../varj/src/test/resources/knownissues/scopes/) | Overloads and overrides in anonymous and local classes, intersection bounds, constructors; issue 5 | unsafe rewrite | `InfluenceEdges`, `Overloads` |
 | [`nestedprivate`](../varj/src/test/resources/knownissues/nestedprivate/) | "Private, used only through `this`" is checked in the whole top-level class; issue 6 | unsafe rewrite | `PrivateThisUses` |
 | [`varargs`](../varj/src/test/resources/knownissues/varargs/) | A fixed-arity method beats a varargs one, never the reverse; issue 7 | unsafe rewrite | `Overloads` |
 | [`shareddecl`](../varj/src/test/resources/knownissues/shareddecl/) | Variables declared together change together or not at all; issue 8 | unsafe rewrite | `InfluenceEdges.declaredTogether` |
 | [`parens`](../varj/src/test/resources/knownissues/parens/) | `(p).m()` is a use of `p` (`--bodies`); issue 9 | unsafe rewrite | `BodyUses` |
+| [`typevarparams`](../varj/src/test/resources/knownissues/typevarparams/) | A parameter whose type is a type variable keeps its type, in every method and constructor ([`docs/nested-type-arguments.md`](../docs/nested-type-arguments.md)); issue 10 | unsafe rewrite | `InfluenceEdges.signatureFacts` |
 | [`primitive`](../varj/src/test/resources/knownissues/primitive/) | Overloads that can't take the same arguments don't compete; issue 3's refinement | precision | `Overloads.mayTakeSameArguments` |
 | [`enhancedfor`](../varj/src/test/resources/knownissues/enhancedfor/) | An enhanced `for` bounds a parameter only by `iterator()` (`--bodies`) | precision | `BodyUses` |
 
@@ -43,18 +43,18 @@ VarJ's examples (in `varj/src/test/resources/knownissues/`; "issue N" is unsafe 
 
 ## How they're tested
 
-- The Java 6 and 7 examples, VarJ's and wildj's: `CompileCheckTest` rewrites each one, from signatures and with `--bodies`, and compiles the original and the rewritten copy with JDK 8's javac (Java 7 source, JDK 7's `rt.jar`). The rewrite may add no error. It needs `JDK7_RT` and a JDK 8 (`JDK8_HOME`, or `JAVA8_HOME` in the devcontainer); without them it's skipped. The open example's test is `@Disabled` until its fix.
+- The Java 6 and 7 examples (all VarJ's now): `CompileCheckTest` rewrites each one, from signatures and with `--bodies`, and compiles the original and the rewritten copy with JDK 8's javac (Java 7 source, JDK 7's `rt.jar`). The rewrite may add no error. It needs `JDK7_RT` and a JDK 8 (`JDK8_HOME`, or `JAVA8_HOME` in the devcontainer); without them it's skipped.
 - The Java 11 examples: `Java8GuardsTest` checks each guarded declaration's reason, and that the original and the rewritten copy compile with the running JDK's javac at `--release 11`.
 
 To try one by hand:
 
 ```sh
 ./gradlew installDist
-build/install/wildj/bin/wildj rewrite --source 7 --jdk "$JDK7_RT" -d /tmp/out examples/unsafe-rewrites/overload-takes-over-call
-diff -r -x wildj-edits.json examples/unsafe-rewrites/overload-takes-over-call /tmp/out
+build/install/wildj/bin/wildj rewrite --source 7 --jdk "$JDK7_RT" -d /tmp/out varj/src/test/resources/knownissues/typevarparams
+diff -r -x wildj-edits.json varj/src/test/resources/knownissues/typevarparams /tmp/out
 ```
 
-(`--source 11` with no `--jdk` for the Java 11 examples.)
+(`--source 11` with no `--jdk` for wildj's Java 11 examples in this directory.)
 
 ## Adding an example
 

@@ -1,6 +1,6 @@
 # Whole runs through VarJ's harness: the differences
 
-`scripts/experiments.py run` runs the `wildj` command on the paper's five libraries, in both modes, and writes VarJ's run layout; `scripts/experiments.py compare` is VarJ's comparison of that run with VarJ's reference run (`varj/experiments/baseline-extendj/`). This file explains every difference that comparison shows. Last checked 2026-12-05 (Phase 6b, wildj at the `harness-runs` branch, VarJ `v1.0.0`).
+`scripts/experiments.py run` runs the `wildj` command on the paper's five libraries, in both modes, and writes VarJ's run layout; `scripts/experiments.py compare` is VarJ's comparison of that run with VarJ's reference run (`varj/experiments/baseline-extendj/`). This file explains every difference that comparison shows. Last checked 2026-12-06 (wildj at the `type-variable-params` branch, VarJ `v1.0.0` retagged with its unsafe rewrite 10; first checked in Phase 6b).
 
 ## Summary
 
