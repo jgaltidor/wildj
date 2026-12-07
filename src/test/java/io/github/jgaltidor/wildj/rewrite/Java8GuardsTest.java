@@ -33,18 +33,19 @@ import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
 /**
- * The guards for Java 8–11 features (docs/java8-guards.md), on their examples
- * (examples/unsafe-rewrites/lambdas/, examples/unsafe-rewrites/method-references/,
- * examples/defensive/var-locals/): each guarded declaration isn't rewritten,
+ * The guards for Java 8–11 features (docs/java8-guards.md), on their examples,
+ * which are VarJ's (its unsafe rewrite 11: varj/src/test/resources/knownissues/
+ * lambdas/, methodrefs/, varlocals/): each guarded declaration isn't rewritten,
  * for the rule's reason, and the rewritten sources compile with javac at Java
  * 11, as the originals do. Without the guards, four of the rewrites don't
  * compile (Lambdas' result, blockResult and replace, MethodRefs' supplier).
  */
 class Java8GuardsTest {
 
-    private static final Path LAMBDAS = Path.of("examples/unsafe-rewrites/lambdas");
-    private static final Path METHOD_REFERENCES = Path.of("examples/unsafe-rewrites/method-references");
-    private static final Path VAR_LOCALS = Path.of("examples/defensive/var-locals");
+    private static final Path KNOWN_ISSUES = Path.of("varj/src/test/resources/knownissues");
+    private static final Path LAMBDAS = KNOWN_ISSUES.resolve("lambdas");
+    private static final Path METHOD_REFERENCES = KNOWN_ISSUES.resolve("methodrefs");
+    private static final Path VAR_LOCALS = KNOWN_ISSUES.resolve("varlocals");
 
     @TempDir
     Path tmp;
@@ -80,7 +81,7 @@ class Java8GuardsTest {
             assertReason(c, r, "lambdas.Lambdas#result(lambdas.Box)#param0", "a lambda's result");
             assertReason(c, r, "lambdas.Lambdas#blockResult(lambdas.Box)#param0", "a lambda's result");
             assertReason(c, r, "lambdas.Lambdas#replace(lambdas.Box,java.util.List)#param0", "a lambda's");
-            assertReason(c, r, "lambdas.Lambdas#target()#local:size@31", "a lambda's target type");
+            assertReason(c, r, "lambdas.Lambdas#target()#local:size@36", "a lambda's target type");
             assertNull(whyNot(c, r, "lambdas.Lambdas#plain(lambdas.Box)#param0"));
         }
         // Only result's return type and plain's parameter change.
