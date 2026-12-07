@@ -123,6 +123,9 @@ tasks.register('libraryTest', Test) {
   useJUnitPlatform {
     includeTags 'libraries'
   }
+  // Guava 33's analysis (newer_libs/, scripts/fetch-newer-libs.sh) needs
+  // about 2 GB; Gradle's default test heap is 512 MB.
+  maxHeapSize = '4g'
   testLogging {
     events 'failed'
     exceptionFormat = 'full'

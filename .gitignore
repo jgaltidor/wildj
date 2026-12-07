@@ -17,3 +17,6 @@ bin/
 
 # wildj rewrite output
 wildj-out/
+
+# Java 8+ libraries fetched by scripts/fetch-newer-libs.sh
+newer_libs/

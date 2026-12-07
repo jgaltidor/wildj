@@ -1,0 +1,25 @@
+# The new javac errors that wildj's rewrites still add to the Java 8+
+# libraries (CompileCheckTest's newer-library cases; docs/newer-libraries.md).
+# Each is an unsafe rewrite with a known cause, listed until its rule is fixed.
+# The test fails on a new error that isn't listed, and on a listed one that's
+# gone: remove the lines a fix removes.
+#
+# Columns (tab-separated): library (NewerLibraries' name), mode (signatures
+# or bodies), the error as the test prints it (file:line: message), and the
+# cause, a section of docs/newer-libraries.md, "Unsafe rewrites found".
+GUAVA	signatures	com/google/common/collect/CollectSpliterators.java:445: incompatible types: invalid constructor reference	2. functional interface method
+GUAVA	signatures	com/google/common/collect/CollectSpliterators.java:520: incompatible types: invalid constructor reference	2. functional interface method
+GUAVA	signatures	com/google/common/collect/CollectSpliterators.java:534: incompatible types: invalid constructor reference	2. functional interface method
+GUAVA	signatures	com/google/common/collect/CollectSpliterators.java:550: incompatible types: invalid constructor reference	2. functional interface method
+GUAVA	signatures	com/google/common/cache/RemovalListeners.java:44: incompatible types: incompatible parameter types in lambda expression	2. functional interface method
+GUAVA	signatures	com/google/common/collect/MultimapBuilder.java:333: incompatible types: cannot infer type-variable(s) K#1,V#1,K#2,V#2,CAP#1,V#3	3. generic method return in nested inference
+GUAVA	bodies	com/google/common/collect/CollectSpliterators.java:445: incompatible types: invalid constructor reference	2. functional interface method
+GUAVA	bodies	com/google/common/collect/CollectSpliterators.java:520: incompatible types: invalid constructor reference	2. functional interface method
+GUAVA	bodies	com/google/common/collect/CollectSpliterators.java:534: incompatible types: invalid constructor reference	2. functional interface method
+GUAVA	bodies	com/google/common/collect/CollectSpliterators.java:550: incompatible types: invalid constructor reference	2. functional interface method
+GUAVA	bodies	com/google/common/cache/RemovalListeners.java:44: incompatible types: incompatible parameter types in lambda expression	2. functional interface method
+GUAVA	bodies	com/google/common/collect/MultimapBuilder.java:333: incompatible types: cannot infer type-variable(s) K#1,V#1,K#2,V#2,CAP#1,V#3	3. generic method return in nested inference
+COLLECTIONS4	bodies	org/apache/commons/collections4/bidimap/TreeBidiMap.java:736: incompatible types: Node<CAP#1,CAP#2> cannot be converted to Node<K,V>	1. array element store
+COLLECTIONS4	bodies	org/apache/commons/collections4/bidimap/TreeBidiMap.java:747: incompatible types: Node<CAP#1,CAP#2> cannot be converted to Node<K,V>	1. array element store
+COLLECTIONS4	bodies	org/apache/commons/collections4/bidimap/TreeBidiMap.java:761: incompatible types: Node<CAP#1,CAP#2> cannot be converted to Node<K,V>	1. array element store
+COLLECTIONS4	bodies	org/apache/commons/collections4/map/CompositeMap.java:206: incompatible types: Map<K,CAP#1> cannot be converted to Map<K,V>	1. array element store
