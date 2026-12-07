@@ -29,6 +29,7 @@ import org.eclipse.jdt.core.dom.ConditionalExpression;
 import org.eclipse.jdt.core.dom.ConstructorInvocation;
 import org.eclipse.jdt.core.dom.EnhancedForStatement;
 import org.eclipse.jdt.core.dom.Expression;
+import org.eclipse.jdt.core.dom.ExpressionMethodReference;
 import org.eclipse.jdt.core.dom.FieldAccess;
 import org.eclipse.jdt.core.dom.FieldDeclaration;
 import org.eclipse.jdt.core.dom.IBinding;
@@ -39,6 +40,7 @@ import org.eclipse.jdt.core.dom.Initializer;
 import org.eclipse.jdt.core.dom.LambdaExpression;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.MethodInvocation;
+import org.eclipse.jdt.core.dom.MethodReference;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
@@ -184,14 +186,7 @@ final class InfluenceEdges {
 
     /** Whether a call has no method: JDT couldn't resolve it, or it's one to treat as unresolved. */
     private boolean callFails(ASTNode call) {
-        IMethodBinding m = switch (call) {
-            case MethodInvocation mi -> mi.resolveMethodBinding();
-            case SuperMethodInvocation mi -> mi.resolveMethodBinding();
-            case ClassInstanceCreation c -> c.resolveConstructorBinding();
-            case ConstructorInvocation c -> c.resolveConstructorBinding();
-            case SuperConstructorInvocation c -> c.resolveConstructorBinding();
-            default -> throw new IllegalArgumentException(call.toString());
-        };
+        IMethodBinding m = binding(call);
         return m == null || m.isRecovered() || isUnresolved(call);
     }
 
@@ -464,6 +459,7 @@ final class InfluenceEdges {
                 if (node instanceof Assignment a) {
                     qualifiedFieldWrite(a.getLeftHandSide());
                 }
+                newerJava(node, accessedMemo);
             }
         });
     }
@@ -525,15 +521,7 @@ final class InfluenceEdges {
 
     /** The declarations that determine an unresolved call's arguments and receiver (VarJ's {@code UnresolvedCalls.jrag}). */
     private void unresolvedCall(ASTNode call, Map<ASTNode, Set<String>> memo) {
-        List<?> args = switch (call) {
-            case MethodInvocation mi -> mi.arguments();
-            case SuperMethodInvocation mi -> mi.arguments();
-            case ClassInstanceCreation c -> c.arguments();
-            case ConstructorInvocation c -> c.arguments();
-            case SuperConstructorInvocation c -> c.arguments();
-            default -> List.of();
-        };
-        for (Object a : args) {
+        for (Object a : arguments(call)) {
             affectsType((Expression) a, facts::addUnresolvedCall, memo);
         }
         if (call instanceof MethodInvocation mi && mi.getExpression() != null) {
@@ -551,6 +539,221 @@ final class InfluenceEdges {
             }
         }
         return false;
+    }
+
+    // ---- Java 8–11 features: docs/java8-guards.md ----
+
+    /**
+     * The guards for Java 8–11 features the analysis doesn't model: the
+     * declarations whose types such a feature reads keep their types, so
+     * nothing that reaches them is rewritten.
+     */
+    private void newerJava(ASTNode node, Map<ASTNode, Set<String>> memo) {
+        if (inAnnotation(node)) {
+            return;
+        }
+        switch (node) {
+            case LambdaExpression l -> lambda(l, memo);
+            case MethodReference r -> methodReference(r, memo);
+            case VariableDeclarationStatement d when d.getType().isVar() -> varLocals(d.fragments(), memo);
+            case VariableDeclarationExpression d when d.getType().isVar() -> varLocals(d.fragments(), memo);
+            case EnhancedForStatement f when f.getParameter().getType().isVar() -> {
+                String reason = "its type determines a var local's inferred type";
+                fixVariable(f.getParameter().resolveBinding());
+                affectsType(f.getExpression(), k -> facts.addNewerJava(k, reason), memo);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * Rule L: a lambda's target type and its results. The declarations that
+     * determine its target type ({@link #fixContext}), and those that
+     * determine the type of each expression it returns.
+     */
+    private void lambda(LambdaExpression l, Map<ASTNode, Set<String>> memo) {
+        fixContext(l, "its type determines a lambda's target type", memo);
+        Consumer<String> result = k -> facts.addNewerJava(k, "its type determines the type of a lambda's result");
+        if (l.getBody() instanceof Expression e) {
+            affectsType(e, result, memo);
+            return;
+        }
+        l.getBody().accept(new ASTVisitor() {
+            @Override
+            public boolean visit(ReturnStatement r) {
+                if (r.getExpression() != null) {
+                    affectsType(r.getExpression(), result, memo);
+                }
+                return true;
+            }
+
+            // A nested lambda's or class's returns are its own.
+            @Override
+            public boolean visit(LambdaExpression nested) {
+                return false;
+            }
+
+            @Override
+            public boolean visit(AnonymousClassDeclaration nested) {
+                return false;
+            }
+
+            @Override
+            public boolean visit(TypeDeclaration nested) {
+                return false;
+            }
+        });
+    }
+
+    /**
+     * Rule M: a method reference's target type ({@link #fixContext}), the
+     * method or constructor it refers to (its return and parameters), and the
+     * declarations that determine its qualifier's type
+     * ({@code list::add}: {@code list}).
+     */
+    private void methodReference(MethodReference r, Map<ASTNode, Set<String>> memo) {
+        fixContext(r, "its type determines a method reference's target type", memo);
+        IMethodBinding m = r.resolveMethodBinding();
+        if (m != null) {
+            ensureMethod(m);
+            String reason = "a method reference refers to its method";
+            if (!m.isConstructor()) {
+                facts.addNewerJava(returnKey(m), reason);
+            }
+            for (int i = 0; i < m.getParameterTypes().length; i++) {
+                facts.addNewerJava(parameterKey(m, i), reason);
+            }
+        }
+        if (r instanceof ExpressionMethodReference e) {
+            affectsType(e.getExpression(),
+                    k -> facts.addNewerJava(k, "its type determines the method a method reference refers to"), memo);
+        }
+    }
+
+    /** Rule V: a {@code var} local, and the declarations that determine its initializer's type. */
+    private void varLocals(List<?> fragments, Map<ASTNode, Set<String>> memo) {
+        for (Object o : fragments) {
+            VariableDeclarationFragment f = (VariableDeclarationFragment) o;
+            fixVariable(f.resolveBinding());
+            if (f.getInitializer() != null) {
+                affectsType(f.getInitializer(),
+                        k -> facts.addNewerJava(k, "its type determines a var local's inferred type"), memo);
+            }
+        }
+    }
+
+    private void fixVariable(IVariableBinding v) {
+        String k = v == null ? null : variableKey(v);
+        if (k != null) {
+            facts.addNewerJava(k, "it's a var local: its type is inferred from its initializer");
+        }
+    }
+
+    /**
+     * The declarations that determine the target type of a lambda or a method
+     * reference {@code e}, by its context:
+     * <ul>
+     * <li>a variable's initializer or an assignment's right side: the
+     * variable;</li>
+     * <li>a return in a method: the method's return (in a lambda, the
+     * lambda's own rule covers its results);</li>
+     * <li>a call's argument: the parameter, and the declarations that
+     * determine the types of the call's receiver and of all its arguments,
+     * which can determine the parameter's type through the receiver's type
+     * arguments or the call's inference; if the call is generic, its own
+     * context too.</li>
+     * </ul>
+     * Parentheses, conditional branches and array initializers pass the
+     * context through; a cast gives the target type itself, and any other
+     * context gives none.
+     */
+    private void fixContext(Expression e, String reason, Map<ASTNode, Set<String>> memo) {
+        Consumer<String> fix = k -> {
+            if (k != null) {
+                facts.addNewerJava(k, reason);
+            }
+        };
+        ASTNode child = e;
+        for (ASTNode p = e.getParent(); p != null; child = p, p = p.getParent()) {
+            ASTNode from = child;
+            switch (p) {
+                case ParenthesizedExpression x -> {
+                    continue;
+                }
+                case ConditionalExpression c when c.getExpression() != from -> {
+                    continue;
+                }
+                case org.eclipse.jdt.core.dom.ArrayInitializer x -> {
+                    continue;
+                }
+                case org.eclipse.jdt.core.dom.ArrayCreation x -> {
+                    continue;
+                }
+                case VariableDeclarationFragment f when f.getInitializer() == from -> {
+                    IVariableBinding v = f.resolveBinding();
+                    fix.accept(v == null ? null : variableKey(v));
+                    return;
+                }
+                case Assignment a when a.getRightHandSide() == from -> {
+                    fix.accept(destDecl(a.getLeftHandSide(), true));
+                    return;
+                }
+                case ReturnStatement r -> {
+                    fix.accept(returnDestination(r));
+                    return;
+                }
+                default -> {
+                    if (isCall(p) && arguments(p).contains(from)) {
+                        if (!callFails(p)) {
+                            IMethodBinding m = binding(p);
+                            int n = m.getParameterTypes().length;
+                            int i = Math.min(arguments(p).indexOf(from), n - 1);
+                            fix.accept(i < 0 ? null : argument(m, i, true));
+                            if (p instanceof MethodInvocation mi && mi.getExpression() != null) {
+                                affectsType(mi.getExpression(), fix, memo);
+                            }
+                            if (p instanceof ClassInstanceCreation c && c.getExpression() != null) {
+                                affectsType(c.getExpression(), fix, memo);
+                            }
+                            for (Object a : arguments(p)) {
+                                affectsType((Expression) a, fix, memo);
+                            }
+                            boolean generic = m.getMethodDeclaration().getTypeParameters().length > 0
+                                    || p instanceof ClassInstanceCreation c && c.getType().isParameterizedType()
+                                            && ((org.eclipse.jdt.core.dom.ParameterizedType) c.getType())
+                                                    .typeArguments().isEmpty();
+                            if (generic && p instanceof Expression pe) {
+                                fixContext(pe, reason, memo);
+                            }
+                        }
+                    }
+                    return; // a cast, a receiver, a statement, a lambda's body: no declaration
+                }
+            }
+        }
+    }
+
+    private static IMethodBinding binding(ASTNode call) {
+        return switch (call) {
+            case MethodInvocation mi -> mi.resolveMethodBinding();
+            case SuperMethodInvocation mi -> mi.resolveMethodBinding();
+            case ClassInstanceCreation c -> c.resolveConstructorBinding();
+            case ConstructorInvocation c -> c.resolveConstructorBinding();
+            case SuperConstructorInvocation c -> c.resolveConstructorBinding();
+            default -> throw new IllegalArgumentException(call.toString());
+        };
+    }
+
+    private static List<?> arguments(ASTNode call) {
+        return switch (call) {
+            case MethodInvocation mi -> mi.arguments();
+            case SuperMethodInvocation mi -> mi.arguments();
+            case ClassInstanceCreation c -> c.arguments();
+            case ConstructorInvocation c -> c.arguments();
+            case SuperConstructorInvocation c -> c.arguments();
+            default -> List.of();
+        };
     }
 
     // ---- destinations: VarJ's inherited destinationNode() ----

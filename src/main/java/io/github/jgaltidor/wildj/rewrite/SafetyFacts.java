@@ -22,6 +22,11 @@ import java.util.Set;
  * (overriding), a varargs parameter, and the parameters of a method or
  * constructor that a competing overload doesn't beat (unsafe rewrites 3 and
  * 5, {@code Overloads.jrag}). {@link #reason} says why.</li>
+ * <li>{@link #newerJava}: the declarations whose types a Java 8–11 feature
+ * reads, which the analysis doesn't model: a lambda's or method reference's
+ * target type and results, and a {@code var} local's inferred type
+ * ({@code docs/java8-guards.md}). {@link #reason}
+ * says why.</li>
  * </ul>
  */
 public final class SafetyFacts {
@@ -29,6 +34,7 @@ public final class SafetyFacts {
     private final Set<String> conditionalBranch = new LinkedHashSet<>();
     private final Set<String> unresolvedCall = new LinkedHashSet<>();
     private final java.util.Map<String, String> fixed = new java.util.LinkedHashMap<>();
+    private final java.util.Map<String, String> newerJava = new java.util.LinkedHashMap<>();
 
     public void addConditionalBranch(String node) {
         conditionalBranch.add(node);
@@ -41,6 +47,15 @@ public final class SafetyFacts {
     /** Keeps a declaration's type; the first reason given is kept. */
     public void addFixed(String node, String reason) {
         fixed.putIfAbsent(node, reason);
+    }
+
+    /** Keeps a declaration's type because a Java 8–11 feature reads it; the first reason given is kept. */
+    public void addNewerJava(String node, String reason) {
+        newerJava.putIfAbsent(node, reason);
+    }
+
+    public Set<String> newerJava() {
+        return Collections.unmodifiableSet(newerJava.keySet());
     }
 
     public Set<String> conditionalBranch() {
@@ -70,6 +85,6 @@ public final class SafetyFacts {
         if (unresolvedCall.contains(node)) {
             return "its type determines an argument or the receiver of a call that couldn't be resolved";
         }
-        return null;
+        return newerJava.get(node);
     }
 }

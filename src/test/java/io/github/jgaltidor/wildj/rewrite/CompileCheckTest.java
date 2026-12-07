@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,13 +44,15 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  *
  * <p>Each input is checked signature-only and with {@code --bodies}.
  *
- * <p>Inputs: VarJ's reduced examples of unsafe rewrites
- * (varj/src/test/resources/knownissues/, docs/known-unsafe-rewrites.md in
- * VarJ) and the paper's libraries.
+ * <p>Inputs: the reduced examples of unsafe rewrites and of the rules'
+ * refinements (VarJ's in varj/src/test/resources/knownissues/, wildj's own
+ * Java 6 and 7 ones in examples/; examples/README.md), compiled as Java 7,
+ * and the paper's libraries, compiled as Java 6 as VarJ's harness does.
  */
 class CompileCheckTest {
 
     private static final Path KNOWN_ISSUES = Path.of("varj/src/test/resources/knownissues");
+    private static final Path EXAMPLES = Path.of("examples");
     private static final Pattern ERROR = Pattern.compile("^(.+\\.java):(\\d+): error: (.*)$");
 
     @TempDir
@@ -59,22 +62,36 @@ class CompileCheckTest {
     @ValueSource(strings = {"arraycapture", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
             "overloadrule", "parens", "primitive", "scopes", "shareddecl", "varargs"})
     void knownIssuesCompileAfterRewriting(String input) throws Exception {
-        knownIssue(input, false);
+        example(KNOWN_ISSUES.resolve(input), false);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"arraycapture", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
             "overloadrule", "parens", "primitive", "scopes", "shareddecl", "varargs"})
     void knownIssuesCompileAfterRewritingWithBodies(String input) throws Exception {
-        knownIssue(input, true);
+        example(KNOWN_ISSUES.resolve(input), true);
     }
 
-    private void knownIssue(String input, boolean bodies) throws Exception {
+    /** wildj's own Java 6 and 7 examples (examples/README.md). */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void overloadTakesOverCallCompilesAfterRewriting(boolean bodies) throws Exception {
+        example(EXAMPLES.resolve("unsafe-rewrites/overload-takes-over-call"), bodies);
+    }
+
+    /** Open: wildj (and VarJ) still make these unsafe rewrites. Enable with the fix. */
+    @Disabled("open: docs/nested-type-arguments.md")
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void nestedTypeArgumentsCompileAfterRewriting(boolean bodies) throws Exception {
+        example(EXAMPLES.resolve("unsafe-rewrites/nested-type-arguments"), bodies);
+    }
+
+    private void example(Path root, boolean bodies) throws Exception {
         String rt = environment();
-        Path root = KNOWN_ISSUES.resolve(input);
         AnalysisRequest request = new AnalysisRequest(javaFiles(root), List.of(), Path.of(rt), "1.7",
                 AnalysisOptions.DEFAULT.withBodies(bodies));
-        assertEquals(List.of(), newErrors(root, request, List.of(), rt));
+        assertEquals(List.of(), newErrors(root, request, List.of(), rt, "1.7"));
     }
 
     @Tag("libraries") // slow: ./gradlew libraryTest
@@ -94,7 +111,7 @@ class CompileCheckTest {
     private void library(String library, boolean bodies) throws Exception {
         String rt = environment();
         List<String> added = newErrors(Libraries.sourceRoot(library), Libraries.request(library, rt, bodies),
-                Libraries.classpath(library), rt);
+                Libraries.classpath(library), rt, "1.6");
         assertEquals(List.of(), added, "new javac errors in the rewritten " + library
                 + (bodies ? " (--bodies)" : ""));
     }
@@ -113,8 +130,8 @@ class CompileCheckTest {
     }
 
     /** Rewrites the sources under root into tmp, compiles both, and returns the errors only the rewrite has. */
-    private List<String> newErrors(Path root, AnalysisRequest request, List<Path> classpath, String rt)
-            throws Exception {
+    private List<String> newErrors(Path root, AnalysisRequest request, List<Path> classpath, String rt,
+            String source) throws Exception {
         Analyzer.RewriteResult result = new JdtAnalyzer().rewrite(request);
         Path rewritten = tmp.resolve("rewritten");
         Map<Path, List<Edit>> byFile = new LinkedHashMap<>();
@@ -133,20 +150,21 @@ class CompileCheckTest {
             Files.createDirectories(copy.getParent());
             Files.writeString(copy, s, StandardCharsets.UTF_8);
         }
-        TreeSet<String> before = javacErrors(root, classpath, rt);
-        TreeSet<String> after = javacErrors(rewritten, classpath, rt);
+        TreeSet<String> before = javacErrors(root, classpath, rt, source);
+        TreeSet<String> after = javacErrors(rewritten, classpath, rt, source);
         after.removeAll(before);
         return List.copyOf(after);
     }
 
     /** javac's errors as "path relative to dir:line: message". */
-    private TreeSet<String> javacErrors(Path dir, List<Path> classpath, String rt) throws Exception {
+    private TreeSet<String> javacErrors(Path dir, List<Path> classpath, String rt, String source)
+            throws Exception {
         Path classes = Files.createTempDirectory(tmp, "classes");
         Path argfile = Files.createTempFile(tmp, "files", ".txt");
         Files.write(argfile, javaFiles(dir).stream().map(p -> p.toAbsolutePath().toString()).toList());
         List<String> cmd = new ArrayList<>(List.of(Path.of(jdk8(), "bin", "javac").toString(),
                 "-nowarn", "-Xmaxerrs", "100000", "-XDshouldStopPolicyIfError=FLOW", "-XDshould-stop.ifError=FLOW",
-                "-encoding", "UTF-8", "-source", "1.6", "-target", "1.6", "-bootclasspath", rt,
+                "-encoding", "UTF-8", "-source", source, "-target", source, "-bootclasspath", rt,
                 "-d", classes.toString()));
         if (!classpath.isEmpty()) {
             cmd.add("-classpath");
