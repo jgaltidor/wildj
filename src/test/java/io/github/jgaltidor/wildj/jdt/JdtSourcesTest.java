@@ -122,7 +122,7 @@ class JdtSourcesTest {
     }
 
     /** Records what the analysis reports, and cancels after a number of units. */
-    private static final class Recorder implements Progress {
+    private static class Recorder implements Progress {
         final List<String> events = new ArrayList<>();
         int total = -1;
         int worked;
@@ -184,5 +184,28 @@ class JdtSourcesTest {
         }
         // The command line's input mode too.
         assertThrows(AnalysisCanceledException.class, () -> new JdtAnalyzer().rewrite(request(), new Recorder(1)));
+    }
+
+    /**
+     * Once every unit is parsed, the rest of the constraint generation runs in
+     * one binding callback (15 s on Guava before it got faster): a cancel
+     * then stops it inside the callback, at the overrides, not after it.
+     */
+    @Test
+    void cancelingStopsTheAnalysisInsideTheBindingCallback() {
+        Recorder progress = new Recorder(Integer.MAX_VALUE) {
+            int checksAfterUnits;
+
+            @Override
+            public boolean isCanceled() {
+                // The binding callback checks first; the overrides check next.
+                return worked == FILES.size() && ++checksAfterUnits == 2;
+            }
+        };
+        AnalysisCanceledException e = assertThrows(AnalysisCanceledException.class,
+                () -> new JdtAnalyzer().rewrite(new CallerSources(), BODIES, progress));
+        assertEquals(FILES.size(), progress.worked);
+        assertTrue(Arrays.stream(e.getStackTrace()).anyMatch(f -> f.getClassName().endsWith(".InfluenceEdges")
+                && f.getMethodName().equals("finish")), "thrown from InfluenceEdges.finish");
     }
 }

@@ -32,6 +32,12 @@ A JDK 9+ home works if it's passed as its `lib/jrt-fs.jar`, with `includeRunning
 
 **Do:** normalize `--source` (`JdtAnalyzer.jdtVersion`), and name the latest supported version in messages (`JavaCore.latestSupportedJavaVersion()`), not the first.
 
+### JDT's compiler starts at Java 8 (wildj-ide's Phase 4)
+
+JDT 3.47 knows the names of Java 7 and older (`getAllVersions()` lists them), but its compiler supports only source level 1.8 and later: `JavaCore.isJavaSourceVersionSupportedByCompiler("1.7")` is false, `getAllJavaSourceVersionsSupportedByCompiler()` starts at `1.8`, and `setComplianceOptions("1.7", options)` sets no source level at all. An Eclipse 2026-09 project set to 1.7 reports 1.8. So `--source 7` parses Java 7 code as Java 8 in effect: on the paper's five libraries, the command line at `--source 7` and the plugin on Eclipse projects at 1.8 make the same edits. The differences that matter (Java 8's inference of poly expressions) are what `CompileCheckTest` checks with JDK 8's javac at `-source 1.6`.
+
+**Do:** don't rely on JDT to reject Java 8 code at `--source 7`; check rewrites of Java 7 code with javac at its own source level.
+
 ### Looking up types by name (Phase 1)
 
 A standalone `ASTParser` can resolve types that no source mentions, through binding keys passed to `createASTs` (`BindingKey.createTypeBindingKey`). A key uses `$` for nested types, so for a dotted name like `java.util.Map.Entry`, try each split into package and nested names, the longest package first (`JdtAnalyzer.candidateKeys`).
@@ -102,6 +108,12 @@ VarJ's per-item IDs come from ExtendJ's `fullName`, which has quirks a port must
 JDT calls `acceptAST` once per compilation unit, in order. A type's bounds depend on the private-use scan of its unit, and a constraint system pulls in types from other units. Building constraints in `acceptAST` would read scans not done yet.
 
 **Do:** collect in `acceptAST` and build in `acceptBinding`, which JDT calls only after every unit. Request at least one binding (`JdtAnalyzer.candidates` asks for `java.lang.Object`) so that it's called at all.
+
+### That one callback must check for a cancel too (wildj-ide's Phase 4)
+
+Building in `acceptBinding` puts most of the work after the last unit in a single callback: on Guava it took 15 of the analysis's 16 seconds, with no check for a cancel, so canceling in Eclipse a few seconds in stopped nothing until the end. Most of it was finding overriding methods and overloads in subtypes, which walked every source type's supertypes for every method.
+
+**Do:** check for a cancel inside long loops in the callback (`InfluenceEdges.finish` takes a checkpoint, run before each method), and walk the source types' supertypes once (`SourceSubtypes`). Guava now takes 4 seconds, and `libraryTest` about 2 minutes instead of 6.
 
 ### The cross-check can find bugs in the reference (Phase 4a)
 

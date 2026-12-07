@@ -90,6 +90,8 @@ final class InfluenceEdges {
     private final Set<String> catchParameters = new HashSet<>();
     /** Every source class and interface, including local and anonymous ones. */
     private final List<ITypeBinding> sourceTypes = new ArrayList<>();
+    /** The source types by supertype, built once all units are scanned. */
+    private SourceSubtypes subtypes;
     /** Methods whose overrides still need edges, by node key of their return. */
     private final Map<String, IMethodBinding> methods = new LinkedHashMap<>();
     private final Set<String> methodsDone = new HashSet<>();
@@ -1173,10 +1175,13 @@ final class InfluenceEdges {
      * </ul>
      * Methods found along the way (overridden methods in the class library)
      * are added and get their own edges.
+     *
+     * @param checkpoint run before each method; it may throw to stop (a cancel)
      */
-    void finish() {
+    void finish(Runnable checkpoint) {
         Deque<IMethodBinding> work = new ArrayDeque<>(methods.values());
         while (!work.isEmpty()) {
+            checkpoint.run();
             IMethodBinding m = work.pop();
             String key = returnKey(m);
             if (!methodsDone.add(key)) {
@@ -1216,8 +1221,9 @@ final class InfluenceEdges {
             }
         }
         if (ast != null) {
-            Overloads overloads = new Overloads(sourceTypes, intersectionVariables, ast);
+            Overloads overloads = new Overloads(subtypes(), intersectionVariables, ast);
             for (IMethodBinding m : sourceMethods) {
+                checkpoint.run();
                 int n = m.getParameterTypes().length;
                 IMethodBinding blocking = n > 0 ? overloads.blockingOverload(m) : null;
                 if (blocking != null) {
@@ -1305,8 +1311,8 @@ final class InfluenceEdges {
     private List<IMethodBinding> overriding(IMethodBinding m) {
         List<IMethodBinding> out = new ArrayList<>();
         ITypeBinding host = m.getDeclaringClass().getErasure();
-        for (ITypeBinding t : sourceTypes) {
-            if (t.isEqualTo(host) || !isSubtype(t, host)) {
+        for (ITypeBinding t : subtypes().of(host)) {
+            if (t.isEqualTo(host)) {
                 continue;
             }
             for (IMethodBinding lm : t.getDeclaredMethods()) {
@@ -1318,20 +1324,11 @@ final class InfluenceEdges {
         return out;
     }
 
-    private static boolean isSubtype(ITypeBinding t, ITypeBinding superType) {
-        Deque<ITypeBinding> types = new ArrayDeque<>();
-        types.add(t);
-        Set<String> seen = new HashSet<>();
-        while (!types.isEmpty()) {
-            ITypeBinding x = types.pop().getErasure();
-            if (!seen.add(x.getKey())) {
-                continue;
-            }
-            if (x.isEqualTo(superType)) {
-                return true;
-            }
-            supertypes(x, types);
+    /** The index of the source types by supertype, rebuilt if a unit was scanned since. */
+    private SourceSubtypes subtypes() {
+        if (subtypes == null || !subtypes.indexes(sourceTypes.size())) {
+            subtypes = new SourceSubtypes(sourceTypes);
         }
-        return false;
+        return subtypes;
     }
 }

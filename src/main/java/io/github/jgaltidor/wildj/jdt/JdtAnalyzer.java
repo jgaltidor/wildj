@@ -167,7 +167,7 @@ public final class JdtAnalyzer implements Analyzer {
             }
         }, (key, binding) -> {
             if (bodies && !finished[0]) {
-                influence.finish();
+                influence.finish(() -> checkCanceled(progress));
                 finished[0] = true;
             }
             if (binding instanceof ITypeBinding type && !type.isRecovered()) {
@@ -287,8 +287,10 @@ public final class JdtAnalyzer implements Analyzer {
                         }
                     });
                 }, (key, binding) -> {
-                    influence.finish();
+                    // The rest of the analysis runs in this one callback: check for a cancel often.
+                    influence.finish(() -> checkCanceled(progress));
                     for (ITypeBinding generic : List.copyOf(generics)) {
+                        checkCanceled(progress);
                         List<VExpr.DVar> vars = system.addType(generic);
                         if (generic.isFromSource() && !generic.isParameterizedType()) {
                             for (VExpr.DVar var : vars) {
