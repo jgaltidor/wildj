@@ -1,13 +1,13 @@
 # wildj
 
-Private. `wildj` reimplements VarJ's wildcard inference and rewriting on Eclipse JDT, on Eclipse JDT; `wildj-ide` (private) builds IDE plugins on it.
+`wildj` infers the variance of Java's generic type parameters and rewrites sources to add or generalize use-site wildcards (`? extends`, `? super`, `?`) where that makes declarations more reusable without breaking compilation. It reimplements the analysis of [VarJ](https://github.com/jgaltidor/VarJ), the tool of the OOPSLA 2014 paper *Refactoring Java Generics by Inferring Wildcards, In Practice*, on Eclipse JDT, so it reads current Java. It is a command (`wildj`) and a library; [`wildj-ide`](https://github.com/jgaltidor/wildj-ide) builds the Eclipse plugin on it ([Eclipse Marketplace](https://marketplace.eclipse.org/content/wildj)).
 
-**Java versions.** Like VarJ, wildj's rules and tests cover the features of **Java 7 and older** (the code the paper analyzed). JDT reads any Java version, but wildj has no rules yet for the features Java 8 and later added (lambdas, method references, Java 8's type inference, `var`, records, and so on); they come later (`docs/roadmap.md`). VarJ: https://github.com/jgaltidor/VarJ (public; keep `wildj` out of it, see `CLAUDE.md`).
+**Java versions.** Like VarJ, wildj's rules and tests cover the features of **Java 7 and older** (the code the paper analyzed). JDT reads any Java version; near the features Java 8 and later added (lambdas, method references, Java 8's type inference, `var`, records, patterns, switch expressions), wildj gives up rewrites rather than risk breaking compilation (`docs/java8-guards.md`, `docs/java12-guards.md`). Precise rules for them come later (`docs/roadmap.md`).
 
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how to work on wildj, and how the analysis works; [`docs/jdt-lessons.md`](docs/jdt-lessons.md): lessons learned.
 
-So far: the `wildj` command, which infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences. It also prints the paper's statistics (`wildj stats`), matching VarJ's reference runs. Its runs through VarJ's experiment harness match VarJ's, with explained differences. Next: what the IDE plugin (`wildj-ide`) needs from wildj (`docs/roadmap.md`, "Repo 2", "Phases", Phase 7).
+Status: version 1.0.0, the one the Eclipse plugin 1.0.0 bundles. The `wildj` command infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences; it also prints the paper's statistics (`wildj stats`), matching VarJ's reference runs. Rewrites are checked by compiling the rewritten code: the paper's five libraries and three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT) compile with no new errors. On `main`, for 1.1.0: selecting one declaration by its position, for the plugin's "generalize the declaration under the caret".
 
 ## Getting started
 
@@ -57,7 +57,7 @@ Options for all commands:
 - `-cp, --classpath PATH`: jars and class directories the sources use (can be repeated).
 - `--source N`: the Java version of the sources (default 11).
 - `--jdk PATH`: the class library, a JDK home or a jar such as JDK 7's `rt.jar`; by default, the JDK running wildj. VarJ's reference results use `--source 7 --jdk $JDK7_RT`: JDT reads a jar like `rt.jar` only with `--source 8` or lower.
-- `--bodies`: also analyze method bodies. `--all-private`: also analyze private instance members.
+- `--bodies`: also analyze method bodies. `--all-private`: also analyze private instance members (accepted, but it has no effect yet: issue #23).
 - `-v, --verbose N`: 2 lists the files analyzed, 3 prints stack traces.
 
 Options for `rewrite`:
@@ -75,9 +75,9 @@ Exit status: 0 on success (compile errors in the sources are reported as warning
 
 ## Using wildj as a library
 
-The jar is also an OSGi bundle, `io.github.jgaltidor.wildj`, so Eclipse and jdt.ls can load it with the IDE's own JDT; `wildj-ide` (private) uses it that way. wildj is at version 0.x, and its API may still change.
+The jar is also an OSGi bundle, `io.github.jgaltidor.wildj`, so Eclipse and jdt.ls can load it with the IDE's own JDT; `wildj-ide` uses it that way. The `api` package and `JdtAnalyzer` are the API (`package-info.java`); it follows Semantic Versioning from 1.0.0.
 
-**Getting it.** It isn't on Maven Central or GitHub Packages yet: `./gradlew publishToMavenLocal` installs `io.github.jgaltidor:wildj:1.0.0` in `~/.m2/repository`. In Gradle or Maven, depend on it from `mavenLocal()`; JDT Core comes with it as a compile dependency. In a Tycho target platform, take wildj alone from Maven and JDT from the Eclipse release:
+**Getting it.** It isn't on Maven Central or GitHub Packages yet: `./gradlew publishToMavenLocal` installs `io.github.jgaltidor:wildj` in `~/.m2/repository`, at the version in `build.gradle` (`1.0.0` at the tag `v1.0.0`; `main` is the next version's `-SNAPSHOT`). In Gradle or Maven, depend on it from `mavenLocal()`; JDT Core comes with it as a compile dependency. In a Tycho target platform, take wildj alone from Maven and JDT from the Eclipse release:
 
 ```xml
 <location includeDependencyDepth="none" includeSource="yes" missingManifest="error" type="Maven">

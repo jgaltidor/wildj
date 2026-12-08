@@ -25,7 +25,7 @@
  * {@link io.github.jgaltidor.wildj.api.SelectedDeclaration}s, with the reason
  * one can't be generalized.
  *
- * <p>This package doesn't depend on JDT. wildj is at version 0.x: this API may
- * still change.
+ * <p>This package doesn't depend on JDT. It follows Semantic Versioning: from
+ * 1.0.0, an incompatible change comes only with a new major version.
  */
 package io.github.jgaltidor.wildj.api;
