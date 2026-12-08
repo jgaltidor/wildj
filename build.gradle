@@ -136,6 +136,11 @@ tasks.register('libraryTest', Test) {
   // Guava 33's analysis (newer_libs/, scripts/fetch-newer-libs.sh) needs
   // about 2 GB; Gradle's default test heap is 512 MB.
   maxHeapSize = '4g'
+  // Two test classes at a time: CI's runners have 4 cores and 16 GB, and its
+  // shard 3 and rest jobs have several classes (shards 1 and 2 are one test
+  // method each, so they don't gain). Each test class writes its own build/
+  // directories, so forks don't collide.
+  maxParallelForks = 2
   // -PlibraryShard=1, 2, 3 or rest runs one part, for CI's parallel jobs
   // (.github/workflows/test.yml). Shards 1-3 name their tests, balanced by
   // run time; rest is every other library test, so a new one runs in CI
