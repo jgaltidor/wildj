@@ -380,6 +380,7 @@ edge	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable)#return	jpaul.Dat
 edge	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param0	binary:java.util.Arrays#asList(Object[])#param0
 edge	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param0	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable)#param0
 edge	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param0	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#return
+edge	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param1	binary:java.util.Arrays#asList(Object[])#param0
 edge	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param1	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable)#param0
 edge	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param1	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#return
 edge	jpaul.DataStructs.DSUtil#unmodifiableIterable(java.lang.Iterable)#param0	jpaul.DataStructs.DSUtil#unmodifiableIterator(java.util.Iterator)#param0
@@ -1360,7 +1361,7 @@ node	jpaul.DataStructs.DSUtil#unionColl(java.util.Collection,java.util.Collectio
 node	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable)#param0	useful	163
 node	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable)#return	useful	1
 node	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param0	useful	166
-node	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param1	useful	165
+node	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#param1	useful	166
 node	jpaul.DataStructs.DSUtil#unionIterable(java.lang.Iterable,java.lang.Iterable)#return	useful	0
 node	jpaul.DataStructs.DSUtil#unionList(java.util.List,java.util.List)#param0	useless	0
 node	jpaul.DataStructs.DSUtil#unionList(java.util.List,java.util.List)#param1	useless	0

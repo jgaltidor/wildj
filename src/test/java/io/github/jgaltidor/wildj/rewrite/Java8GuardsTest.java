@@ -49,6 +49,7 @@ class Java8GuardsTest {
     private static final Path METHOD_REFERENCES = KNOWN_ISSUES.resolve("methodrefs");
     private static final Path VAR_LOCALS = KNOWN_ISSUES.resolve("varlocals");
     private static final Path FUNCTIONAL_METHODS = KNOWN_ISSUES.resolve("functionalmethods");
+    private static final Path PARSE_ERRORS = KNOWN_ISSUES.resolve("parseerrors");
 
     @TempDir
     Path tmp;
@@ -126,6 +127,23 @@ class Java8GuardsTest {
         }
         // Only Maker.make's return changes.
         assertEquals(1, compilesAfterRewriting(FUNCTIONAL_METHODS));
+    }
+
+    /**
+     * VarJ's unsafe rewrite 16 (knownissues/parseerrors/): VarJ can't parse
+     * Annotated.java's type annotation, so it keeps that file's declarations
+     * and Clean.passes. JDT parses it: wildj keeps only the annotated type
+     * (TypeAnnotationsTest) and rewrites the other three, which compile.
+     */
+    @Test
+    void typeAnnotationsInVarjsParseErrorsExample() throws IOException {
+        for (boolean bodies : new boolean[] {false, true}) {
+            JdtAnalyzer.Candidates c = candidates(PARSE_ERRORS, bodies);
+            Rewrites r = c.rewrites(DeclarationFilter.ALL);
+            assertNull(whyNot(c, r, "parseerrors.Annotated#plain(java.util.Iterator)#param0"));
+            assertNull(whyNot(c, r, "parseerrors.Clean#passes(java.util.Iterator)#param0"));
+        }
+        assertEquals(3, compilesAfterRewriting(PARSE_ERRORS));
     }
 
     @Test
