@@ -113,8 +113,8 @@ tasks.named('compileJava') {
 
 // The tests that analyze the paper's five libraries (tagged "libraries":
 // the oracle comparisons with VarJ and the libraries' compile check) take
-// minutes, so ./gradlew test and build (and CI) leave them out. Run them
-// locally with ./gradlew libraryTest, with JDK7_RT (and JDK8_HOME) set.
+// minutes, so ./gradlew test and build leave them out: ./gradlew libraryTest
+// runs them, with JDK7_RT (and JDK8_HOME) set, and so does CI's libraries job.
 test {
   useJUnitPlatform {
     excludeTags 'libraries'
@@ -136,6 +136,30 @@ tasks.register('libraryTest', Test) {
   // Guava 33's analysis (newer_libs/, scripts/fetch-newer-libs.sh) needs
   // about 2 GB; Gradle's default test heap is 512 MB.
   maxHeapSize = '4g'
+  // -PlibraryShard=1, 2, 3 or rest runs one part, for CI's parallel jobs
+  // (.github/workflows/test.yml). Shards 1-3 name their tests, balanced by
+  // run time; rest is every other library test, so a new one runs in CI
+  // without a change here.
+  def shard = findProperty('libraryShard')
+  if (shard != null) {
+    def p = 'io.github.jgaltidor.wildj'
+    def shards = [
+      '1': ["${p}.rewrite.CompileCheckTest.newerLibrariesCompileAfterRewriting"],
+      '2': ["${p}.rewrite.CompileCheckTest.newerLibrariesCompileAfterRewritingWithBodies"],
+      '3': ["${p}.rewrite.CompileCheckTest.librariesCompileAfterRewriting",
+            "${p}.rewrite.CompileCheckTest.librariesCompileAfterRewritingWithBodies",
+            "${p}.rewrite.RewriteOracleTest"],
+    ]
+    filter {
+      if (shards.containsKey(shard)) {
+        shards[shard].each { includeTestsMatching it }
+      } else if (shard == 'rest') {
+        shards.values().flatten().each { excludeTestsMatching it }
+      } else {
+        throw new GradleException("-PlibraryShard must be 1, 2, 3 or rest, not ${shard}")
+      }
+    }
+  }
   testLogging {
     events 'failed'
     exceptionFormat = 'full'
