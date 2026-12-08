@@ -1,23 +1,33 @@
-# Runs ./gradlew build (compile and test) and a smoke test of the wildj
-# launcher on pull requests and on pushes to main. JDK 7's rt.jar is fetched
-# so the jdk7ClassLibrary tests run too (they skip when JDK7_RT isn't set),
-# and JDK 8 is installed for the rewrite-then-compile check (CompileCheckTest:
-# JDK 8's javac compiles Java 6 source; it skips when JDK8_HOME isn't set).
-# The tests on the paper's libraries (tagged "libraries") take minutes and
-# aren't part of ./gradlew build: run ./gradlew libraryTest locally before
-# opening a pull request (DEVELOPMENT.md, "Conventions").
+# Two jobs, in parallel, on pull requests and on pushes to main:
+# - test: ./gradlew build (compile, the fast tests, resolveBundle), the fast
+#   tests against the oldest JDT the bundle accepts, and a smoke test of the
+#   wildj launcher.
+# - libraries: ./gradlew libraryTest, the tests tagged "libraries" (the
+#   oracle comparisons with VarJ on the paper's five libraries, and the
+#   compile check of their rewrites and of the Java 8+ libraries'), split
+#   into four jobs (build.gradle's -PlibraryShard: 1, 2, 3, and rest, which
+#   runs every library test the others don't name). In one job they took
+#   about 15 minutes on GitHub's runners.
+# JDK 7's rt.jar is fetched (JDK7_RT) and JDK 8 installed (JDK8_HOME, for
+# CompileCheckTest's javac 8) for both. Tests that need them skip when they
+# are missing, so each job fails if any test was skipped: a skip in CI means
+# a setup problem, not a pass.
 #
 # It runs only when a change touches something the build or the tests read:
-# the code, the build, the varj submodule (the rt.jar script and test
-# inputs) and this file. Changes to Markdown files alone skip it. To run it
-# anyway, use "Run workflow" on the Actions tab.
+# the code, the build, wildj's own examples, the varj submodule (the rt.jar
+# script, VarJ's reference results and analyzed libraries), the script that
+# fetches the Java 8+ libraries, and this file. Changes to Markdown files
+# alone skip it. To run it anyway, use "Run workflow" on the Actions tab.
 name: test
 
 on:
   pull_request:
     paths: &paths
       - 'src/**'
+      - 'examples/**'
       - 'varj'
+      - 'scripts/fetch-newer-libs.sh'
+      - 'scripts/check-no-skipped-tests.sh'
       - 'build.gradle'
       - 'settings.gradle'
       - 'gradle/**'
@@ -31,6 +41,11 @@ on:
 
 permissions:
   contents: read
+
+# A newer push to the same pull request or branch cancels the run in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -78,9 +93,13 @@ jobs:
           JDK8_HOME: ${{ steps.jdk8.outputs.path }}
         run: ./gradlew build
 
+      - name: No test was skipped
+        run: scripts/check-no-skipped-tests.sh build/test-results/test
+
       # The bundle accepts JDT 3.36 (Eclipse 2023-12) and later
       # (build.gradle's Require-Bundle): compile and run the fast tests
       # against that oldest JDT too.
+      # (Its Java 25 case skips there: JDT 3.36 doesn't parse Java 25.)
       - name: Test against the oldest JDT the bundle accepts
         env:
           JDK8_HOME: ${{ steps.jdk8.outputs.path }}
@@ -107,3 +126,69 @@ jobs:
           path: |
             build/reports/tests/test
             build/test-results/test
+
+  libraries:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1', '2', '3', rest]
+    name: libraries (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      JDK7_RT: ${{ github.workspace }}/.cache/jdk7/rt.jar
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # varj/: VarJ's reference results (experiments/baseline-extendj)
+          # and the paper's libraries (analyzed_libs), besides the rt.jar script.
+          submodules: true
+
+      - uses: actions/setup-java@v6
+        id: jdk8
+        with:
+          distribution: temurin
+          java-version: 8
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Cache JDK 7's rt.jar
+        uses: actions/cache@v6
+        with:
+          path: .cache/jdk7
+          key: jdk7-rt-${{ hashFiles('varj/tools/fetch-jdk7-rt.sh') }}
+
+      - name: Fetch JDK 7's rt.jar
+        run: varj/tools/fetch-jdk7-rt.sh "$JDK7_RT"
+
+      # Guava 33, Commons Collections 4 and JGraphT, from Maven Central at the
+      # versions and SHA-256 sums the script pins (docs/newer-libraries.md).
+      - name: Cache the Java 8+ libraries
+        uses: actions/cache@v6
+        with:
+          path: newer_libs
+          key: newer-libs-${{ hashFiles('scripts/fetch-newer-libs.sh') }}
+
+      - name: Fetch the Java 8+ libraries
+        run: scripts/fetch-newer-libs.sh
+
+      - name: Library tests
+        env:
+          JDK8_HOME: ${{ steps.jdk8.outputs.path }}
+        run: ./gradlew libraryTest -PlibraryShard=${{ matrix.shard }}
+
+      - name: No test was skipped
+        run: scripts/check-no-skipped-tests.sh build/test-results/libraryTest
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: library-test-reports-${{ matrix.shard }}
+          path: |
+            build/reports/tests/libraryTest
+            build/test-results/libraryTest
