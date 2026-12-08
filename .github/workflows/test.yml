@@ -78,6 +78,14 @@ jobs:
           JDK8_HOME: ${{ steps.jdk8.outputs.path }}
         run: ./gradlew build
 
+      # The bundle accepts JDT 3.36 (Eclipse 2023-12) and later
+      # (build.gradle's Require-Bundle): compile and run the fast tests
+      # against that oldest JDT too.
+      - name: Test against the oldest JDT the bundle accepts
+        env:
+          JDK8_HOME: ${{ steps.jdk8.outputs.path }}
+        run: ./gradlew test -PjdtVersion=3.36.0
+
       # The launcher, as users run it, against JDK 7's class library (what
       # VarJ's reference results use).
       - name: Smoke test of the wildj launcher

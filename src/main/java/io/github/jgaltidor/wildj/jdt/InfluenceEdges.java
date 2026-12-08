@@ -583,14 +583,18 @@ final class InfluenceEdges {
                 || m.getMethodDeclaration().getTypeParameters().length == 0) {
             return false;
         }
-        List<?> typeArguments = switch (call) {
-            case MethodInvocation x -> x.typeArguments();
-            case SuperMethodInvocation x -> x.typeArguments();
-            case ClassInstanceCreation x -> x.typeArguments();
-            case ConstructorInvocation x -> x.typeArguments();
-            case SuperConstructorInvocation x -> x.typeArguments();
-            default -> List.of();
-        };
+        List<?> typeArguments = List.of();
+        if (call instanceof MethodInvocation x) {
+            typeArguments = x.typeArguments();
+        } else if (call instanceof SuperMethodInvocation x) {
+            typeArguments = x.typeArguments();
+        } else if (call instanceof ClassInstanceCreation x) {
+            typeArguments = x.typeArguments();
+        } else if (call instanceof ConstructorInvocation x) {
+            typeArguments = x.typeArguments();
+        } else if (call instanceof SuperConstructorInvocation x) {
+            typeArguments = x.typeArguments();
+        }
         return typeArguments.isEmpty();
     }
 
@@ -680,25 +684,29 @@ final class InfluenceEdges {
         if (inAnnotation(node)) {
             return;
         }
-        switch (node) {
-            case LambdaExpression l -> lambda(l, memo);
-            case MethodReference r -> methodReference(r, memo);
-            case VariableDeclarationStatement d when d.getType().isVar() -> varLocals(d.fragments(), memo);
-            case VariableDeclarationExpression d when d.getType().isVar() -> varLocals(d.fragments(), memo);
-            case EnhancedForStatement f when f.getParameter().getType().isVar() -> {
-                String reason = "its type determines a var local's inferred type";
-                fixVariable(f.getParameter().resolveBinding());
-                affectsType(f.getExpression(), k -> facts.addNewerJava(k, reason), memo);
-            }
-            // Java 12+ features: docs/java12-guards.md
-            case PatternInstanceofExpression p -> typeTest(p.getLeftOperand(), memo);
-            case InstanceofExpression i when !isReifiable(i.getRightOperand().resolveBinding()) ->
-                    typeTest(i.getLeftOperand(), memo);
-            case SwitchStatement s when hasPatterns(s.statements()) -> typeTest(s.getExpression(), memo);
-            case SwitchExpression s -> switchExpression(s, memo);
-            case RecordDeclaration r -> record(r);
-            default -> {
-            }
+        if (node instanceof LambdaExpression l) {
+            lambda(l, memo);
+        } else if (node instanceof MethodReference r) {
+            methodReference(r, memo);
+        } else if (node instanceof VariableDeclarationStatement d && d.getType().isVar()) {
+            varLocals(d.fragments(), memo);
+        } else if (node instanceof VariableDeclarationExpression d && d.getType().isVar()) {
+            varLocals(d.fragments(), memo);
+        } else if (node instanceof EnhancedForStatement f && f.getParameter().getType().isVar()) {
+            String reason = "its type determines a var local's inferred type";
+            fixVariable(f.getParameter().resolveBinding());
+            affectsType(f.getExpression(), k -> facts.addNewerJava(k, reason), memo);
+        // Java 12+ features: docs/java12-guards.md
+        } else if (node instanceof PatternInstanceofExpression p) {
+            typeTest(p.getLeftOperand(), memo);
+        } else if (node instanceof InstanceofExpression i && !isReifiable(i.getRightOperand().resolveBinding())) {
+            typeTest(i.getLeftOperand(), memo);
+        } else if (node instanceof SwitchStatement s && hasPatterns(s.statements())) {
+            typeTest(s.getExpression(), memo);
+        } else if (node instanceof SwitchExpression s) {
+            switchExpression(s, memo);
+        } else if (node instanceof RecordDeclaration r) {
+            record(r);
         }
     }
 
@@ -1039,68 +1047,48 @@ final class InfluenceEdges {
         ASTNode child = e;
         for (ASTNode p = e.getParent(); p != null; child = p, p = p.getParent()) {
             ASTNode from = child;
-            switch (p) {
-                case ParenthesizedExpression x -> {
-                    continue;
+            if (p instanceof ParenthesizedExpression
+                    || p instanceof ConditionalExpression c && c.getExpression() != from
+                    || p instanceof org.eclipse.jdt.core.dom.ArrayInitializer
+                    || p instanceof org.eclipse.jdt.core.dom.ArrayCreation) {
+                continue;
+            }
+            if (p instanceof VariableDeclarationFragment f && f.getInitializer() == from) {
+                IVariableBinding v = f.resolveBinding();
+                fix.accept(v == null ? null : variableKey(v));
+            } else if (p instanceof Assignment a && a.getRightHandSide() == from) {
+                fix.accept(destDecl(a.getLeftHandSide(), true));
+            } else if (p instanceof ReturnStatement r) {
+                fix.accept(returnDestination(r));
+            } else if (p instanceof YieldStatement y) {
+                // a switch expression's value: its context is the switch expression's
+                SwitchExpression s = enclosingSwitch(y);
+                if (s != null) {
+                    fixContext(s, reason, memo);
                 }
-                case ConditionalExpression c when c.getExpression() != from -> {
-                    continue;
+            } else if (isCall(p) && arguments(p).contains(from) && !callFails(p)) {
+                IMethodBinding m = binding(p);
+                int n = m.getParameterTypes().length;
+                int i = Math.min(arguments(p).indexOf(from), n - 1);
+                fix.accept(i < 0 ? null : argument(m, i, true));
+                if (p instanceof MethodInvocation mi && mi.getExpression() != null) {
+                    affectsType(mi.getExpression(), fix, memo);
                 }
-                case org.eclipse.jdt.core.dom.ArrayInitializer x -> {
-                    continue;
+                if (p instanceof ClassInstanceCreation c && c.getExpression() != null) {
+                    affectsType(c.getExpression(), fix, memo);
                 }
-                case org.eclipse.jdt.core.dom.ArrayCreation x -> {
-                    continue;
+                for (Object a : arguments(p)) {
+                    affectsType((Expression) a, fix, memo);
                 }
-                case VariableDeclarationFragment f when f.getInitializer() == from -> {
-                    IVariableBinding v = f.resolveBinding();
-                    fix.accept(v == null ? null : variableKey(v));
-                    return;
-                }
-                case Assignment a when a.getRightHandSide() == from -> {
-                    fix.accept(destDecl(a.getLeftHandSide(), true));
-                    return;
-                }
-                case ReturnStatement r -> {
-                    fix.accept(returnDestination(r));
-                    return;
-                }
-                case YieldStatement y -> {
-                    // a switch expression's value: its context is the switch expression's
-                    SwitchExpression s = enclosingSwitch(y);
-                    if (s != null) {
-                        fixContext(s, reason, memo);
-                    }
-                    return;
-                }
-                default -> {
-                    if (isCall(p) && arguments(p).contains(from)) {
-                        if (!callFails(p)) {
-                            IMethodBinding m = binding(p);
-                            int n = m.getParameterTypes().length;
-                            int i = Math.min(arguments(p).indexOf(from), n - 1);
-                            fix.accept(i < 0 ? null : argument(m, i, true));
-                            if (p instanceof MethodInvocation mi && mi.getExpression() != null) {
-                                affectsType(mi.getExpression(), fix, memo);
-                            }
-                            if (p instanceof ClassInstanceCreation c && c.getExpression() != null) {
-                                affectsType(c.getExpression(), fix, memo);
-                            }
-                            for (Object a : arguments(p)) {
-                                affectsType((Expression) a, fix, memo);
-                            }
-                            boolean generic = m.getMethodDeclaration().getTypeParameters().length > 0
-                                    || p instanceof ClassInstanceCreation c && c.getType().isParameterizedType()
-                                            && ((org.eclipse.jdt.core.dom.ParameterizedType) c.getType())
-                                                    .typeArguments().isEmpty();
-                            if (generic && p instanceof Expression pe) {
-                                fixContext(pe, reason, memo);
-                            }
-                        }
-                    }
-                    return; // a cast, a receiver, a statement, a lambda's body: no declaration
+                boolean generic = m.getMethodDeclaration().getTypeParameters().length > 0
+                        || p instanceof ClassInstanceCreation c && c.getType().isParameterizedType()
+                                && ((org.eclipse.jdt.core.dom.ParameterizedType) c.getType())
+                                        .typeArguments().isEmpty();
+                if (generic && p instanceof Expression pe) {
+                    fixContext(pe, reason, memo);
                 }
             }
+            return; // otherwise a cast, a receiver, a statement, a lambda's body: no declaration
         }
     }
 
@@ -1118,25 +1106,33 @@ final class InfluenceEdges {
     }
 
     private static IMethodBinding binding(ASTNode call) {
-        return switch (call) {
-            case MethodInvocation mi -> mi.resolveMethodBinding();
-            case SuperMethodInvocation mi -> mi.resolveMethodBinding();
-            case ClassInstanceCreation c -> c.resolveConstructorBinding();
-            case ConstructorInvocation c -> c.resolveConstructorBinding();
-            case SuperConstructorInvocation c -> c.resolveConstructorBinding();
-            default -> throw new IllegalArgumentException(call.toString());
-        };
+        if (call instanceof MethodInvocation mi) {
+            return mi.resolveMethodBinding();
+        } else if (call instanceof SuperMethodInvocation mi) {
+            return mi.resolveMethodBinding();
+        } else if (call instanceof ClassInstanceCreation c) {
+            return c.resolveConstructorBinding();
+        } else if (call instanceof ConstructorInvocation c) {
+            return c.resolveConstructorBinding();
+        } else if (call instanceof SuperConstructorInvocation c) {
+            return c.resolveConstructorBinding();
+        }
+        throw new IllegalArgumentException(call.toString());
     }
 
     private static List<?> arguments(ASTNode call) {
-        return switch (call) {
-            case MethodInvocation mi -> mi.arguments();
-            case SuperMethodInvocation mi -> mi.arguments();
-            case ClassInstanceCreation c -> c.arguments();
-            case ConstructorInvocation c -> c.arguments();
-            case SuperConstructorInvocation c -> c.arguments();
-            default -> List.of();
-        };
+        if (call instanceof MethodInvocation mi) {
+            return mi.arguments();
+        } else if (call instanceof SuperMethodInvocation mi) {
+            return mi.arguments();
+        } else if (call instanceof ClassInstanceCreation c) {
+            return c.arguments();
+        } else if (call instanceof ConstructorInvocation c) {
+            return c.arguments();
+        } else if (call instanceof SuperConstructorInvocation c) {
+            return c.arguments();
+        }
+        return List.of();
     }
 
     // ---- destinations: VarJ's inherited destinationNode() ----

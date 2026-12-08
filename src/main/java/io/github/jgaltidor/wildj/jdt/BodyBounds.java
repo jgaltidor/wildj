@@ -143,31 +143,29 @@ final class BodyBounds extends SignatureBounds {
         mentioned.putIfAbsent(name(generic), generic);
         List<VExpr> bounds = new ArrayList<>();
         for (BodyUses.Use use : uses.uses(u.parameter())) {
-            switch (use) {
-                case BodyUses.Call c -> {
-                    IMethodBinding method = c.method() != null ? c.method() : iteratorMethod(t);
-                    if (method == null) {
-                        bounds.add(dvar);
-                    } else if (declaredIn(method.getDeclaringClass(), generic)) {
-                        bounds.addAll(methodBounds(method, tv, mentioned));
-                    } else {
-                        bounds.add(dvar);
-                    }
-                    if (indexesTypeArgument(c.indexed(), arg)) {
-                        bounds.add(VExpr.INVARIANT);
-                    }
+            if (use instanceof BodyUses.Call c) {
+                IMethodBinding method = c.method() != null ? c.method() : iteratorMethod(t);
+                if (method == null) {
+                    bounds.add(dvar);
+                } else if (declaredIn(method.getDeclaringClass(), generic)) {
+                    bounds.addAll(methodBounds(method, tv, mentioned));
+                } else {
+                    bounds.add(dvar);
                 }
-                case BodyUses.Field f -> {
-                    bounds.addAll(fieldBounds(f.field(), f.write(), f.read(), tv, generic, dvar, mentioned));
-                    if (indexesTypeArgument(f.indexed(), arg)) {
-                        bounds.add(VExpr.INVARIANT);
-                    }
+                if (indexesTypeArgument(c.indexed(), arg)) {
+                    bounds.add(VExpr.INVARIANT);
                 }
+            } else if (use instanceof BodyUses.Field f) {
+                bounds.addAll(fieldBounds(f.field(), f.write(), f.read(), tv, generic, dvar, mentioned));
+                if (indexesTypeArgument(f.indexed(), arg)) {
+                    bounds.add(VExpr.INVARIANT);
+                }
+            } else if (use instanceof BodyUses.Inner) {
                 // VarJ uses the inner class's bounds on X when it's a member of C. An inner
                 // class created through a parameter is rare; DVar(C, X) is the safe bound.
-                case BodyUses.Inner in -> bounds.add(dvar);
-                case BodyUses.Flow fl -> bounds.addAll(flowBounds(fl.destination(), arg, generic, u.index(), dvar,
-                        mentioned));
+                bounds.add(dvar);
+            } else if (use instanceof BodyUses.Flow fl) {
+                bounds.addAll(flowBounds(fl.destination(), arg, generic, u.index(), dvar, mentioned));
             }
         }
         for (IMethodBinding r : influence.hierarchy(m)) {

@@ -92,7 +92,7 @@ The jar is also an OSGi bundle, `io.github.jgaltidor.wildj`, so Eclipse and jdt.
 </location>
 ```
 
-**The bundle.** It exports `io.github.jgaltidor.wildj.api` (the API) and `io.github.jgaltidor.wildj.jdt` (for `JdtAnalyzer`). It requires the bundles `org.eclipse.jdt.core` 3.47 or a later 3.x and `org.eclipse.core.runtime`, and Java 21. The packages exported with `x-internal` (`influence`, `rewrite`, `stats`, `variance`) aren't API. `DEVELOPMENT.md`, "How the build works", explains the manifest.
+**The bundle.** It exports `io.github.jgaltidor.wildj.api` (the API) and `io.github.jgaltidor.wildj.jdt` (for `JdtAnalyzer`). It requires the bundles `org.eclipse.jdt.core` 3.36 (Eclipse 2023-12) or a later 3.x and `org.eclipse.core.runtime`, and Java 17. The packages exported with `x-internal` (`influence`, `rewrite`, `stats`, `variance`) aren't API. `DEVELOPMENT.md`, "How the build works", explains the manifest.
 
 **The API.** Build an `AnalysisRequest` and pass it to `JdtAnalyzer`. The edits are data, and the analyzer never writes files:
 
