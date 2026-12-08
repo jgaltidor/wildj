@@ -113,6 +113,17 @@ for (Edit e : result.edits()) {
 result.problems().forEach(p -> System.err.println("compile error: " + p));
 ```
 
+**One declaration.** `AnalysisOptions.withPosition` selects a declaration by a position in its file, as an editor's caret does: on its name (or just after it) or anywhere in its type. It rewrites that declaration, a field, a parameter, a local or a method's return type, with the declarations its value flows to, which must change with it, and nothing else. The result names what was selected, and says why when it can't be generalized:
+
+```java
+AnalysisOptions one = AnalysisOptions.DEFAULT.withPosition(
+        new SourcePosition(Path.of("src/Shelter.java"), offset), List.of());  // exclude: none
+Analyzer.RewriteResult r = new JdtAnalyzer().rewrite(new AnalysisRequest(files, List.of(), null, "11", one));
+for (SelectedDeclaration s : r.selected()) {  // none if no declaration with a parameterized type is there
+    System.out.println(s.id() + (s.rewritable() ? "" : ": can't be generalized: " + s.whyNotRewritable()));
+}
+```
+
 On `static int sum(List<Integer> xs)`, whose body only reads `xs`, it prints `List<Integer> -> List<? extends Integer> (... the method's body lets type argument 1 be covariant.)`. Offsets count characters (UTF-16 code units) of the file read as UTF-8, and a request's edits don't overlap. `variances` and `stats` work the same way; the Javadoc of `api` describes each type. Always analyze every source that uses the declarations you rewrite, since a rewrite is safe only if all uses were seen.
 
 **In an IDE.** An IDE already parses its compilation units, with the project's classpath, source level and unsaved editors, so it doesn't build an `AnalysisRequest`: it implements `JdtSources`, whose `parse` runs one `ASTParser.createASTs` over the units and forwards the callbacks to wildj, which does its work inside them (the Javadoc of `JdtSources` has the Eclipse code). The units' files are the ones edits name:

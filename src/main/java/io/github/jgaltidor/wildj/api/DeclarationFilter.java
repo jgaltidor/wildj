@@ -10,20 +10,43 @@ import java.util.List;
  * overloads) and a field named get. Nested types are separated by dots, as in
  * {@code java.util.Map.Entry}.
  *
- * <p>A declaration is rewritten if no {@code exclude} name selects it and
- * either {@code only} is empty or one of its names does.
+ * <p>A position ({@code at}) selects the one declaration whose type's text or
+ * variable name contains it (the end of the name included, where a caret
+ * after it is): a field, a parameter, a local variable, or a method's return
+ * type. Variables declared together ({@code List<T> a, b}) share their type's
+ * text, so a position in it selects all of them. A position that is in no
+ * such declaration selects nothing.
+ *
+ * <p>A selected declaration is rewritten, with every declaration its value
+ * flows to, if none of them is excluded (or kept fixed for another reason).
+ * With neither {@code only} nor {@code at}, every declaration is a candidate.
  */
-public record DeclarationFilter(List<String> only, List<String> exclude) {
+public record DeclarationFilter(List<String> only, List<String> exclude, SourcePosition at) {
 
     public DeclarationFilter {
         only = List.copyOf(only);
         exclude = List.copyOf(exclude);
     }
 
+    /** A selection by names only. */
+    public DeclarationFilter(List<String> only, List<String> exclude) {
+        this(only, exclude, null);
+    }
+
     /** Rewrites everything. */
     public static final DeclarationFilter ALL = new DeclarationFilter(List.of(), List.of());
 
-    /** Whether to rewrite the declaration with this qualified name. */
+    /** Whether every declaration is a candidate: neither {@code only} nor {@code at} is given. */
+    public boolean selectsAll() {
+        return only.isEmpty() && at == null;
+    }
+
+    /**
+     * Whether the names select the declaration with this qualified name: no
+     * {@code exclude} name does, and {@code only} is empty or one of its names
+     * does. ({@code at} is matched against the declaration's text, by the
+     * analysis.)
+     */
     public boolean includes(String qualifiedName) {
         if (exclude.stream().anyMatch(name -> selects(name, qualifiedName))) {
             return false;

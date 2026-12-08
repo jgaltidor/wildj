@@ -10,11 +10,21 @@ import java.util.Map;
  */
 public interface Analyzer {
 
-    /** The edits that add or generalize wildcards, and the compile errors seen. */
-    record RewriteResult(List<Edit> edits, List<Problem> problems) {
+    /**
+     * The edits that add or generalize wildcards, the compile errors seen, and
+     * the declarations {@link AnalysisOptions#at()} selects (none without a
+     * position, or if no declaration with a parameterized type is there).
+     */
+    record RewriteResult(List<Edit> edits, List<Problem> problems, List<SelectedDeclaration> selected) {
         public RewriteResult {
             edits = List.copyOf(edits);
             problems = List.copyOf(problems);
+            selected = List.copyOf(selected);
+        }
+
+        /** A result with no position selected. */
+        public RewriteResult(List<Edit> edits, List<Problem> problems) {
+            this(edits, problems, List.of());
         }
     }
 

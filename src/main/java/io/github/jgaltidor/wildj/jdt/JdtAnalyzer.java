@@ -22,6 +22,7 @@ import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer;
 import io.github.jgaltidor.wildj.api.DeclarationFilter;
+import io.github.jgaltidor.wildj.api.SelectedDeclaration;
 import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.api.InvalidRequestException;
 import io.github.jgaltidor.wildj.api.Problem;
@@ -98,15 +99,25 @@ public final class JdtAnalyzer implements Analyzer {
      */
     public RewriteResult rewrite(JdtSources sources, AnalysisOptions options, Progress progress) {
         Candidates c = candidates(sources, options, call -> false, progress);
+        Rewrites rewrites = c.rewrites(options.filter());
         List<Edit> edits = new ArrayList<>();
-        for (Rewrites.Rewrite r : c.rewrites(options.filter()).rewrites(c.declarations())) {
+        for (Rewrites.Rewrite r : rewrites.rewrites(c.declarations())) {
             Declaration d = r.declaration();
             edits.add(new Edit(d.file(), d.offset(), d.length(), d.type().oldText(),
                     r.newText(), r.explanation()));
         }
+        List<SelectedDeclaration> selected = new ArrayList<>();
+        if (options.at() != null) {
+            for (Declaration d : c.declarations()) {
+                if (d.isAt(options.at())) {
+                    selected.add(new SelectedDeclaration(d.file(), d.offset(), d.length(), d.id(), d.name(),
+                            rewrites.whyNotRewritable(d.node())));
+                }
+            }
+        }
         checkCanceled(progress);
         progress.worked(1);
-        return new RewriteResult(edits, c.problems());
+        return new RewriteResult(edits, c.problems(), selected);
     }
 
     @Override
@@ -332,8 +343,7 @@ public final class JdtAnalyzer implements Analyzer {
         if (n != null && !n.args().isEmpty() && n.args().get(0).uvar() != null
                 && d.type() instanceof io.github.jgaltidor.wildj.rewrite.TypeTemplate.Parameterized p
                 && p.dims() == 0) {
-            return new Declaration(d.id(), d.node(), p.withUseSiteVariables(d.node()), d.file(), d.offset(),
-                    d.length());
+            return d.withType(p.withUseSiteVariables(d.node()));
         }
         return d;
     }

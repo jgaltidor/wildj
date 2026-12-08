@@ -2,6 +2,9 @@ package io.github.jgaltidor.wildj.rewrite;
 
 import java.nio.file.Path;
 
+import io.github.jgaltidor.wildj.api.DeclarationFilter;
+import io.github.jgaltidor.wildj.api.SourcePosition;
+
 /**
  * A declaration whose type contains a parameterized type (VarJ's
  * {@code isPDecl}): a field, a method's return type, a parameter, or a local
@@ -20,6 +23,27 @@ import java.nio.file.Path;
  * @param file   the source file, as given in the request
  * @param offset where the type's text starts in the file
  * @param length the length of the type's text
+ * @param name   the variable's name, or null for a method's return type
+ * @param nameOffset where the name starts in the file, or -1 for a return type
  */
-public record Declaration(String id, String node, TypeTemplate type, Path file, int offset, int length) {
+public record Declaration(String id, String node, TypeTemplate type, Path file, int offset, int length,
+        String name, int nameOffset) {
+
+    /** This declaration with another type template. */
+    public Declaration withType(TypeTemplate type) {
+        return new Declaration(id, node, type, file, offset, length, name, nameOffset);
+    }
+
+    /**
+     * Whether a position selects this declaration: it's in the type's text or
+     * the name, either one's end included ({@link DeclarationFilter}).
+     */
+    public boolean isAt(SourcePosition at) {
+        return at.isIn(file) && (within(at.offset(), offset, length)
+                || name != null && within(at.offset(), nameOffset, name.length()));
+    }
+
+    private static boolean within(int position, int start, int length) {
+        return start <= position && position <= start + length;
+    }
 }
