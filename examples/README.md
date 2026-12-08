@@ -25,6 +25,7 @@ VarJ's examples ("issue N" is unsafe rewrite N in VarJ's `docs/known-unsafe-rewr
 | [`parens`](../varj/src/test/resources/knownissues/parens/) | `(p).m()` is a use of `p` (`--bodies`); issue 9 | unsafe rewrite | `BodyUses` |
 | [`typevarparams`](../varj/src/test/resources/knownissues/typevarparams/) | A parameter whose type is a type variable keeps its type, in every method and constructor ([`docs/nested-type-arguments.md`](../docs/nested-type-arguments.md)); issue 10 | unsafe rewrite | `InfluenceEdges.signatureFacts` |
 | [`arraystore`](../varj/src/test/resources/knownissues/arraystore/) | A value stored into an array element flows to the array's declaration and is bounded by its element type (`--bodies`); a store into an array with no declaration keeps the value's type; issue 12 | unsafe rewrite | `InfluenceEdges.arrayDecl`, `BodyBounds.flowBounds`, `SafetyFacts.untrackedArrayStore` |
+| [`nestedinference`](../varj/src/test/resources/knownissues/nestedinference/) | A generic method's return keeps its type when a call to it is an argument of a call that infers its type arguments: Java 8 infers both together ([`docs/newer-libraries.md`](../docs/newer-libraries.md), 3); issue 14; Java 8 | unsafe rewrite | `InfluenceEdges.nestedInference` |
 | [`lambdas`](../varj/src/test/resources/knownissues/lambdas/) | Rule L: a lambda's target type, results and explicit parameters ([`docs/java8-guards.md`](../docs/java8-guards.md)); issue 11; Java 8 | unsafe rewrite (guard) | `InfluenceEdges.newerJava` |
 | [`methodrefs`](../varj/src/test/resources/knownissues/methodrefs/) | Rule M: a method reference's target type, method and qualifier; issue 11; Java 8 | unsafe rewrite (guard) | `InfluenceEdges.newerJava` |
 | [`functionalmethods`](../varj/src/test/resources/knownissues/functionalmethods/) | Rule F: the parameters of the method a lambda or method reference implements ([`docs/java8-guards.md`](../docs/java8-guards.md)); issue 13; Java 8 | unsafe rewrite (guard) | `InfluenceEdges.functionalMethods` |
@@ -38,6 +39,7 @@ Kinds: an **unsafe rewrite** is one that broke compilation or changed behavior, 
 
 - The Java 6 and 7 examples: `CompileCheckTest` rewrites each one, from signatures and with `--bodies`, and compiles the original and the rewritten copy with JDK 8's javac (Java 7 source, JDK 7's `rt.jar`). The rewrite may add no error. It needs `JDK7_RT` and a JDK 8 (`JDK8_HOME`, or `JAVA8_HOME` in the devcontainer); without them it's skipped.
 - The Java 8 and 10 examples (`lambdas`, `methodrefs`, `functionalmethods`, `varlocals`): `Java8GuardsTest` checks each guarded declaration's reason, and that the original and the rewritten copy compile with the running JDK's javac at `--release 11`.
+- `nestedinference` (Java 8 calls in Java 7 syntax): `CompileCheckTest.nestedInferenceCompilesAsJava8AfterRewriting` analyzes and compiles it at 1.8 with JDK 8's javac, and `RewriteLogTest` checks wildj's edits against VarJ's log.
 
 To try one by hand:
 

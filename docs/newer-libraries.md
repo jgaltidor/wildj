@@ -35,7 +35,7 @@ Cost, measured on the user's Mac: Guava takes about 30 s to analyze (about 2 GB 
 
 ## Unsafe rewrites found
 
-The first run (2026-12-07) found three kinds, each reduced below. Each gets its own pull request and leaves `newer-compile-differences.tsv`. The first two are fixed; 2 errors remain, Guava's. Decided 2026-12-07: land the check first, with the errors listed, then fix them one at a time.
+The first run (2026-12-07) found three kinds, each reduced below. Each gets its own pull request and leaves `newer-compile-differences.tsv`. All three are fixed; no error remains. Decided 2026-12-07: land the check first, with the errors listed, then fix them one at a time.
 
 ### 1. Array element store (Java 7; `--bodies`): fixed
 
@@ -76,7 +76,7 @@ A guard that would fix it, in the style of 7c's: for each lambda or method refer
 
 **Fixed 2026-12-07** (VarJ PR #38, its unsafe rewrite 13; branch `functional-interface-methods` here): rule F (`docs/java8-guards.md`). The guard keeps only the parameters: a lambda's results only need to be assignable to the function type's result, so a generalized return is safe. It keeps every abstract method the function type merges (an interface inheriting one from each of two interfaces), and each component of an intersection target. VarJ's `docs/known-unsafe-rewrites.md`, section 13, has the soundness argument and the example, `knownissues/functionalmethods/`. The 10 errors are gone in both modes. Guava loses 6 rewrites in each mode (348 to 342, 449 to 443): `RemovalListener.onRemoval`'s and `CollectSpliterators.FlatMapSpliterator.Factory`'s parameters and the declarations that reach them. Commons Collections, JGraphT and the paper's libraries don't change.
 
-### 3. A generic method's return in nested inference (Java 8)
+### 3. A generic method's return in nested inference (Java 8): fixed
 
 Guava, `MultimapBuilder`:
 
@@ -89,6 +89,13 @@ static <V> List<V> nested() {
 ```
 
 `take(lists())` compiles only with Java 8's inference, which infers `lists()`'s `V` from `take`'s parameter. Java 7's javac rejects the original ("List<Object> cannot be converted to List<V>"). With the rewritten return, inference must capture `? extends List<V>` while `V` is still an inference variable, and javac gives up. `docs/java8-guards.md` ("Considered and not adopted") dropped a rule for Java 8's inference because no example was known where a rewrite Java 7's inference accepts fails under Java 8's. This is one. A narrow rule could keep the return of a generic method whose return type mentions its own type parameters, when a call to it is an argument of another generic call (a poly expression), at source level 8 or newer only, so the paper's libraries at 7 don't change. To design, measure and prototype in VarJ.
+
+**Fixed 2026-12-07** (VarJ PR #39, its unsafe rewrite 14; branch `nested-inference` here): `InfluenceEdges.nestedInference`. The return of a generic method keeps its type when a call to it is a poly expression (called without type arguments, with a return type that mentions the method's own type parameters, JLS 15.12) and an argument of a call that infers its type arguments (a generic method or constructor called without type arguments, or a diamond), through parentheses and conditional branches. Two findings changed the plan:
+
+- **Every source level, not only 8+.** Valid Java 5–7 code breaks too: `take2(pair(), "s")`, with `<V> void take2(Src<? extends List<V>> s, V v)`, compiles before the rewrite at both levels, and after it as Java 7 but not as Java 8. Java 7 code is compiled as Java 8 or later today (javac dropped `-source 7` in JDK 20), so the rule doesn't look at the source level.
+- **Simple, not exact.** javac fails when the outer call pushes the inner call's type argument away from what the inner call would infer alone (`List<Object> h() { return take(listsOf("a")); }` fails too). Telling those calls apart would mean reproducing Java 8's inference, so the rule keeps every such return, and gives up some rewrites that compiled.
+
+VarJ's `docs/known-unsafe-rewrites.md`, section 14, has the soundness argument and the example, `knownissues/nestedinference/` (`CompileCheckTest.nestedInferenceCompilesAsJava8AfterRewriting`, `RewriteLogTest`). The 2 errors are gone in both modes. Guava loses 2 rewrites in each mode (342 to 340, 443 to 441): `LinkedListSupplier.instance()`'s return and its local `result`, the error's cause. Commons Collections loses 3 in each mode (180 to 177, 260 to 257), rewrites that compiled: the returns of `ConstantTransformer.constantTransformer` and `FactoryTransformer.factoryTransformer` (passed to `new DefaultedMap<>(map, ...)`) and `DefaultEquator.defaultEquator` (passed to `ListUtils.longestCommonSubsequence`). JGraphT doesn't change. In the paper's libraries no rewrite changes; 6 returns in Apache and 9 in Guava go from rewritable to fixed, as in VarJ's reference runs (VarJ's `experiments/explained-differences.md`, section 12). In VarJ's unit tests, `Lists.idItr` loses its 2 rewrites, in both tools (the `varj-logs` and `varj-stats` oracles are regenerated).
 
 ### Also found: type annotations dropped
 

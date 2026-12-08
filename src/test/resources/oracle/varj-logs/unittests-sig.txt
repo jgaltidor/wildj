@@ -14,8 +14,6 @@ varj/src/test/resources/unittests/Lists.java|130|9|130|24|Iterator<String>|Itera
 varj/src/test/resources/unittests/Lists.java|17|3|17|13|Iterator<E>|Iterator<? extends E>
 varj/src/test/resources/unittests/Lists.java|23|3|23|15|RList<String>|RList<? extends String>
 varj/src/test/resources/unittests/Lists.java|50|3|50|15|WList<String>|WList<? super String>
-varj/src/test/resources/unittests/Lists.java|86|20|86|30|Iterator<T>|Iterator<? extends T>
-varj/src/test/resources/unittests/Lists.java|86|38|86|48|Iterator<T>|Iterator<? extends T>
 varj/src/test/resources/unittests/Lists.java|90|9|90|19|Iterator<X>|Iterator<? extends X>
 varj/src/test/resources/unittests/MBodyTest.java|-1|-1|-1|-1| | 
 varj/src/test/resources/unittests/OverrideTest.java|-1|-1|-1|-1| | 

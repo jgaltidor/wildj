@@ -79,6 +79,21 @@ class CompileCheckTest {
         example(KNOWN_ISSUES.resolve(input), true);
     }
 
+    /**
+     * VarJ's unsafe rewrite 14 (knownissues/nestedinference/): its calls
+     * compile only with Java 8's inference, so it's analyzed and compiled at
+     * 1.8. Without the rule, five calls (four with --bodies) don't compile.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void nestedInferenceCompilesAsJava8AfterRewriting(boolean bodies) throws Exception {
+        String rt = environment();
+        Path root = KNOWN_ISSUES.resolve("nestedinference");
+        AnalysisRequest request = new AnalysisRequest(javaFiles(root), List.of(), Path.of(rt), "1.8",
+                AnalysisOptions.DEFAULT.withBodies(bodies));
+        assertEquals(List.of(), newErrors(root, request, List.of(), jdk8Javac(rt, "1.8")));
+    }
+
     private void example(Path root, boolean bodies) throws Exception {
         String rt = environment();
         AnalysisRequest request = new AnalysisRequest(javaFiles(root), List.of(), Path.of(rt), "1.7",

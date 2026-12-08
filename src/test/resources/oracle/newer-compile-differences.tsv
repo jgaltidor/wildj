@@ -7,5 +7,3 @@
 # Columns (tab-separated): library (NewerLibraries' name), mode (signatures
 # or bodies), the error as the test prints it (file:line: message), and the
 # cause, a section of docs/newer-libraries.md, "Unsafe rewrites found".
-GUAVA	signatures	com/google/common/collect/MultimapBuilder.java:333: incompatible types: cannot infer type-variable(s) K#1,V#1,K#2,V#2,CAP#1,V#3	3. generic method return in nested inference
-GUAVA	bodies	com/google/common/collect/MultimapBuilder.java:333: incompatible types: cannot infer type-variable(s) K#1,V#1,K#2,V#2,CAP#1,V#3	3. generic method return in nested inference

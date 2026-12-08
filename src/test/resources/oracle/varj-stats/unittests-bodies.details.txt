@@ -24,8 +24,8 @@ decl	test.IList#flowsTest(test.IList,test.IList,test.IList)#param2	rewritable	IL
 decl	test.IList#getElems()#return	rewritable	List<X>	List<X>
 decl	test.IList#getIterator(test.IList)#param0	rewritable	IList<X>	IList<X>
 decl	test.IList#getIterator(test.IList)#return	rewritable	Iterator<X>	Iterator<? extends X>
-decl	test.IList#idItr(java.util.Iterator)#param0	rewritable	Iterator<T>	Iterator<? extends T>
-decl	test.IList#idItr(java.util.Iterator)#return	rewritable	Iterator<T>	Iterator<? extends T>
+decl	test.IList#idItr(java.util.Iterator)#param0	fixed	Iterator<T>	Iterator<T>
+decl	test.IList#idItr(java.util.Iterator)#return	fixed	Iterator<T>	Iterator<T>
 decl	test.IList#idList(java.util.List)#param0	rewritable	List<T>	List<T>
 decl	test.IList#idList(java.util.List)#return	rewritable	List<T>	List<T>
 decl	test.IncludesExcludesTest#foo1(java.util.List)#local:itr@7	rewritable	Iterator<String>	Iterator<? extends String>

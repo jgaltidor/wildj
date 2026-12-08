@@ -1,0 +1,4 @@
+varj/src/test/resources/knownissues/nestedinference/NestedInference.java|-1|-1|-1|-1| | 
+varj/src/test/resources/knownissues/nestedinference/NestedInference.java|74|13|74|24|Src<List<V>>|Src<? extends List<V>>
+varj/src/test/resources/knownissues/nestedinference/NestedInference.java|84|13|84|29|Src<List<String>>|Src<? extends List<String>>
+varj/src/test/resources/knownissues/nestedinference/NestedInference.java|94|13|94|24|Src<List<V>>|Src<? extends List<V>>
