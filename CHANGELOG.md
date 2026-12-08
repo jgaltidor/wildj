@@ -4,6 +4,12 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Select one declaration by its position (issue #39, for wildj-ide's "generalize the declaration under the caret"): `AnalysisOptions.at`, a `SourcePosition` (a file and an offset, on the declaration's name or in its type), set with `withPosition`, selects that field, parameter, local or method return type, and the declarations its value flows to, as `only` does for names (not with `only`). `RewriteResult.selected` lists what the position selected, each a `SelectedDeclaration` with VarJ's ID, its name, and `whyNotRewritable` when it can't be generalized. The inference, the influence graph and the rewrite rules don't change.
+
+### Changed
+- `whyNotRewritable` names a library declaration without its `binary:` prefix.
+
 ## [1.0.0] - 2026-12-08
 
 The first release: the version the Eclipse plugin, wildj-ide 1.0.0, bundles.

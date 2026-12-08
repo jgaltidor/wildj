@@ -27,10 +27,10 @@ import io.github.jgaltidor.wildj.variance.VExpr.Var;
  * <li>A node is rewritable ({@link #isRewritable}) if it and every node it
  * reaches pass the check: generalizing it changes the types of what its value
  * flows to, which must be able to change too.</li>
- * <li>Without {@code --only}, every rewritable declaration whose type can take
+ * <li>Without a selection, every rewritable declaration whose type can take
  * a more general wildcard gets its new type ({@code willRewrite}). With
- * {@code --only}, each selected rewritable declaration does, with every
- * declaration it reaches.</li>
+ * {@code --only} names or a position, each selected rewritable declaration
+ * does, with every declaration it reaches.</li>
  * <li>Variables declared together share their type's text, which changes only
  * if all of them get the same new type.</li>
  * </ul>
@@ -114,7 +114,8 @@ public final class Rewrites {
             String f = failure(r);
             if (f != null) {
                 InfluenceGraph.Node n = graph.node(r);
-                return "its value flows to " + (n == null ? r : n.id()) + ", which can't change: " + f;
+                String id = n == null ? r : n.id().startsWith("binary:") ? n.id().substring(7) : n.id();
+                return "its value flows to " + id + ", which can't change: " + f;
             }
         }
         return null;
@@ -123,7 +124,7 @@ public final class Rewrites {
     /** The rewrites, in the order of the declarations given. */
     public List<Rewrite> rewrites(List<Declaration> declarations) {
         Set<String> chosen = new LinkedHashSet<>();
-        if (filter.only().isEmpty()) {
+        if (filter.selectsAll()) {
             for (Declaration d : declarations) {
                 InfluenceGraph.Node n = graph.node(d.node());
                 if (n != null && isRewritable(d.node()) && InfluenceGraph.mayPromoteWildcard(n, variances)) {
@@ -133,7 +134,7 @@ public final class Rewrites {
         } else {
             for (Declaration d : declarations) {
                 InfluenceGraph.Node n = graph.node(d.node());
-                if (n != null && filter.includes(qualifiedName(n.id())) && isRewritable(d.node())) {
+                if (n != null && selects(d, n) && isRewritable(d.node())) {
                     chosen.add(d.node());
                     chosen.addAll(graph.reachable(d.node()));
                 }
@@ -158,6 +159,11 @@ public final class Rewrites {
             }
         }
         return out;
+    }
+
+    /** Whether the selection (names or a position) selects a declaration. */
+    private boolean selects(Declaration d, InfluenceGraph.Node n) {
+        return filter.at() != null ? d.isAt(filter.at()) : filter.includes(qualifiedName(n.id()));
     }
 
     private String explain(Declaration d, String newText) {

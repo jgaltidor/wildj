@@ -27,6 +27,7 @@ import org.eclipse.jdt.core.dom.NameQualifiedType;
 import org.eclipse.jdt.core.dom.ParameterizedType;
 import org.eclipse.jdt.core.dom.PrimitiveType;
 import org.eclipse.jdt.core.dom.QualifiedType;
+import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.SimpleType;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
 import org.eclipse.jdt.core.dom.Type;
@@ -109,7 +110,7 @@ final class Declarations {
                     IVariableBinding b = f.resolveBinding();
                     if (b != null) {
                         add(name(b.getDeclaringClass()) + "#" + b.getName(), InfluenceEdges.fieldKey(b),
-                                node.getType(), f.getExtraDimensions(), b.getType());
+                                node.getType(), f.getExtraDimensions(), b.getType(), f.getName());
                     }
                 }
                 return true;
@@ -129,7 +130,7 @@ final class Declarations {
                 }
                 if (!node.isConstructor() && node.getReturnType2() != null) {
                     add(member + "#return", InfluenceEdges.returnKey(m), node.getReturnType2(),
-                            node.getExtraDimensions(), m.getReturnType());
+                            node.getExtraDimensions(), m.getReturnType(), null);
                 }
                 List<?> params = node.parameters();
                 for (int i = 0; i < params.size(); i++) {
@@ -173,7 +174,7 @@ final class Declarations {
                     IVariableBinding b = f.resolveBinding();
                     if (b != null) {
                         add(localId(f, f.getName().getIdentifier()), InfluenceEdges.localKey(b), type,
-                                f.getExtraDimensions(), b.getType());
+                                f.getExtraDimensions(), b.getType(), f.getName());
                     }
                 }
             }
@@ -191,24 +192,27 @@ final class Declarations {
                 // access, and the text an edit replaces) is the element type, without the "...".
                 // Its stats count its type, the array: VarJ's type() (never a variant type).
                 add(id, key, d.getType(), d.getExtraDimensions(), d.isVarargs() ? b.getType().getComponentType()
-                        : b.getType(), b.getType(), methodParameter);
+                        : b.getType(), b.getType(), methodParameter, d.getName());
             }
 
             private String localId(ASTNode decl, String name) {
                 return enclosingMemberId(decl) + "#local:" + name + "@" + unit.getLineNumber(decl.getStartPosition());
             }
 
-            private void add(String id, String key, Type typeNode, int extraDims, ITypeBinding type) {
-                add(id, key, typeNode, extraDims, type, type, false);
+            private void add(String id, String key, Type typeNode, int extraDims, ITypeBinding type,
+                    SimpleName name) {
+                add(id, key, typeNode, extraDims, type, type, false, name);
             }
 
+            /** {@code name} is the variable's, or null for a return type. */
             private void add(String id, String key, Type typeNode, int extraDims, ITypeBinding type,
-                    ITypeBinding declaredType, boolean methodParameter) {
+                    ITypeBinding declaredType, boolean methodParameter, SimpleName name) {
                 if (type == null || !containsParameterizedType(type) || typeNode.isVar()) {
                     return; // a var local's type isn't written: there is nothing to rewrite
                 }
                 TypeTemplate template = template(typeNode, extraDims, type, generics);
-                out.add(new Declaration(id, key, template, file, typeNode.getStartPosition(), typeNode.getLength()));
+                out.add(new Declaration(id, key, template, file, typeNode.getStartPosition(), typeNode.getLength(),
+                        name == null ? null : name.getIdentifier(), name == null ? -1 : name.getStartPosition()));
                 stats.addDecl(key, new StatsFacts.Decl(countedType(typeNode), shape(declaredType, generics),
                         methodParameter));
             }

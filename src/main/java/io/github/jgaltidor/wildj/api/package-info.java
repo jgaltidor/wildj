@@ -17,6 +17,14 @@
  * {@link io.github.jgaltidor.wildj.api.Problem}s. The analyzer never writes
  * files; applying the edits is the caller's job.
  *
+ * <p>The options can limit the rewrites to some declarations, by name
+ * ({@link io.github.jgaltidor.wildj.api.DeclarationFilter}) or by the
+ * position of one ({@link io.github.jgaltidor.wildj.api.SourcePosition}, as
+ * an editor's caret gives it): the declarations selected, with those their
+ * values flow to. The result then lists the
+ * {@link io.github.jgaltidor.wildj.api.SelectedDeclaration}s, with the reason
+ * one can't be generalized.
+ *
  * <p>This package doesn't depend on JDT. wildj is at version 0.x: this API may
  * still change.
  */
