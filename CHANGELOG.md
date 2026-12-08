@@ -8,7 +8,7 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 - Select one declaration by its position (issue #39, for wildj-ide's "generalize the declaration under the caret"): `AnalysisOptions.at`, a `SourcePosition` (a file and an offset, on the declaration's name or in its type), set with `withPosition`, selects that field, parameter, local or method return type, and the declarations its value flows to, as `only` does for names (not with `only`). `RewriteResult.selected` lists what the position selected, each a `SelectedDeclaration` with VarJ's ID, its name, and `whyNotRewritable` when it can't be generalized. The inference, the influence graph and the rewrite rules don't change.
 
 ### Changed
-- The README is written for a public repository: what wildj is and its status, the plugin and its Marketplace listing, the guards near Java 8+ features, `--all-private`'s missing effect (#23), and the API's versioning (it said 0.x; so did `api`'s `package-info`).
+- The README is written for a public repository: what wildj is and its status, the plugin and its Marketplace listing, the guards near Java 8+ features, `--all-private`'s missing effect (#23), and the API's versioning (it said 0.x; so did `api`'s `package-info`). `CLAUDE.md`: VarJ may now mention and link wildj and the plugin.
 - `whyNotRewritable` names a library declaration without its `binary:` prefix.
 
 ## [1.0.0] - 2026-12-08

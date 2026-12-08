@@ -32,12 +32,12 @@ Testing changes to it:
 ## Working across the three repos
 
 Sessions can start in any of the three clones, side by side in `~/Documents/mywork/repos/`: `VarJ`, `wildj` (here) and `wildj-ide`, all public. Each repo's `docs/roadmap.md` is the source of truth for its status; this one also keeps the decisions that concern all three. A change that needs another repo is made there, following that repo's `CLAUDE.md`:
-- A new rule for Java ≤ 11 code: prototyped in VarJ, in VarJ's own terms (below), merged by the user, released by retagging `v1.0.0` (or a new tag: ask), then ported here with the `varj/` pin moved (`DEVELOPMENT.md`, "Moving the VarJ pin").
+- A new rule for Java ≤ 11 code: prototyped in VarJ, in VarJ's own terms ("VarJ and the other repos"), merged by the user, released by retagging `v1.0.0` (or a new tag: ask), then ported here with the `varj/` pin moved (`DEVELOPMENT.md`, "Moving the VarJ pin").
 - After any change to the analysis here: `./gradlew publishToMavenLocal`, then `wildj-ide`'s `mvn verify` and `mvn verify -Plibraries`, which compare the plugin's edits with this command line's.
 
-## Keep wildj and wildj-ide out of VarJ
+## VarJ and the other repos
 
-All three repositories are public. VarJ (`jgaltidor/VarJ`) stays the OOPSLA 2014 paper's artifact: don't mention `wildj`, `wildj-ide`, the JDT reimplementation, IDE plugins, or "Repo 2/3" in VarJ's files, commit messages, PR titles and descriptions, or release notes, unless the user decides otherwise. When work here needs a change in VarJ (for example, prototyping a rule there), describe it in VarJ in VarJ's own terms. Linking from here to VarJ is fine.
+All three repositories are public. Since 2026-12-08 VarJ may mention and link wildj and the plugin (the user's decision; before, nothing about them went into VarJ). VarJ stays the OOPSLA 2014 paper's artifact, so a rule prototyped there (for example, for Java ≤ 11 code) is still written and tested in VarJ's own terms (ExtendJ, its tests and `knownissues/` examples), and VarJ's docs cite only results measured with VarJ: a mention of wildj there is a pointer, not a dependency.
 
 ## The roadmap
 

@@ -450,5 +450,5 @@ From CLAUDE.md, and the test for every rule:
 - **Formatting:** Java is indented with 4 spaces.
 - **Sorted output:** tools write per-item outputs in sorted order, so runs can be compared line by line. JDT doesn't return members in source order (see the lessons), so sort.
 - **Logging:** no logging framework. Results are output, and if diagnostics are needed later, use `java.lang.System.Logger` (roadmap, "Decisions").
-- **Keep wildj out of VarJ:** VarJ stays the paper's artifact. Don't mention wildj or wildj-ide in VarJ's files, commits or pull requests (CLAUDE.md).
+- **VarJ:** it may mention and link wildj and the plugin (since 2026-12-08), but stays the paper's artifact: its rules are written in its own terms, and its docs cite only VarJ's results (CLAUDE.md).
 - **JDT's license:** JDT is EPL-2.0 and wildj is Apache 2.0, so don't copy JDT source into wildj's files.
