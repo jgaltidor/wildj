@@ -77,7 +77,7 @@ Exit status: 0 on success (compile errors in the sources are reported as warning
 
 The jar is also an OSGi bundle, `io.github.jgaltidor.wildj`, so Eclipse and jdt.ls can load it with the IDE's own JDT; `wildj-ide` (private) uses it that way. wildj is at version 0.x, and its API may still change.
 
-**Getting it.** It isn't on Maven Central or GitHub Packages yet: `./gradlew publishToMavenLocal` installs `io.github.jgaltidor:wildj:0.1.0-SNAPSHOT` in `~/.m2/repository`. In Gradle or Maven, depend on it from `mavenLocal()`; JDT Core comes with it as a compile dependency. In a Tycho target platform, take wildj alone from Maven and JDT from the Eclipse release:
+**Getting it.** It isn't on Maven Central or GitHub Packages yet: `./gradlew publishToMavenLocal` installs `io.github.jgaltidor:wildj:1.0.0` in `~/.m2/repository`. In Gradle or Maven, depend on it from `mavenLocal()`; JDT Core comes with it as a compile dependency. In a Tycho target platform, take wildj alone from Maven and JDT from the Eclipse release:
 
 ```xml
 <location includeDependencyDepth="none" includeSource="yes" missingManifest="error" type="Maven">
@@ -85,7 +85,7 @@ The jar is also an OSGi bundle, `io.github.jgaltidor.wildj`, so Eclipse and jdt.
     <dependency>
       <groupId>io.github.jgaltidor</groupId>
       <artifactId>wildj</artifactId>
-      <version>0.1.0-SNAPSHOT</version>
+      <version>1.0.0</version>
       <type>jar</type>
     </dependency>
   </dependencies>
