@@ -37,6 +37,7 @@ import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.IVariableBinding;
 import org.eclipse.jdt.core.dom.Initializer;
+import org.eclipse.jdt.core.dom.InstanceofExpression;
 import org.eclipse.jdt.core.dom.LambdaExpression;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.MethodInvocation;
@@ -45,19 +46,26 @@ import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Name;
 import org.eclipse.jdt.core.dom.ParameterizedType;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
+import org.eclipse.jdt.core.dom.Pattern;
+import org.eclipse.jdt.core.dom.PatternInstanceofExpression;
 import org.eclipse.jdt.core.dom.QualifiedName;
+import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.eclipse.jdt.core.dom.ReturnStatement;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
 import org.eclipse.jdt.core.dom.SuperConstructorInvocation;
 import org.eclipse.jdt.core.dom.SuperFieldAccess;
 import org.eclipse.jdt.core.dom.SuperMethodInvocation;
+import org.eclipse.jdt.core.dom.SwitchCase;
+import org.eclipse.jdt.core.dom.SwitchExpression;
+import org.eclipse.jdt.core.dom.SwitchStatement;
 import org.eclipse.jdt.core.dom.ThisExpression;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
 import org.eclipse.jdt.core.dom.TypeParameter;
 import org.eclipse.jdt.core.dom.VariableDeclarationExpression;
 import org.eclipse.jdt.core.dom.VariableDeclarationFragment;
 import org.eclipse.jdt.core.dom.VariableDeclarationStatement;
+import org.eclipse.jdt.core.dom.YieldStatement;
 
 import io.github.jgaltidor.wildj.api.Variance;
 import io.github.jgaltidor.wildj.influence.InfluenceGraph;
@@ -337,6 +345,9 @@ final class InfluenceEdges {
                             parameters.put(v.getKey(), parameterKey(m, i));
                         }
                     }
+                    if (node.isCompactConstructor() && node.getParent() instanceof RecordDeclaration r) {
+                        compactParameters(node, r, m);
+                    }
                 }
                 return true;
             }
@@ -385,6 +396,12 @@ final class InfluenceEdges {
 
             @Override
             public boolean visit(org.eclipse.jdt.core.dom.EnumDeclaration node) {
+                addType(node.resolveBinding());
+                return true;
+            }
+
+            @Override
+            public boolean visit(RecordDeclaration node) {
                 addType(node.resolveBinding());
                 return true;
             }
@@ -673,9 +690,186 @@ final class InfluenceEdges {
                 fixVariable(f.getParameter().resolveBinding());
                 affectsType(f.getExpression(), k -> facts.addNewerJava(k, reason), memo);
             }
+            // Java 12+ features: docs/java12-guards.md
+            case PatternInstanceofExpression p -> typeTest(p.getLeftOperand(), memo);
+            case InstanceofExpression i when !isReifiable(i.getRightOperand().resolveBinding()) ->
+                    typeTest(i.getLeftOperand(), memo);
+            case SwitchStatement s when hasPatterns(s.statements()) -> typeTest(s.getExpression(), memo);
+            case SwitchExpression s -> switchExpression(s, memo);
+            case RecordDeclaration r -> record(r);
             default -> {
             }
         }
+    }
+
+    // ---- Java 12+ features: docs/java12-guards.md ----
+
+    /**
+     * Rule P: the declarations that determine the type of an expression a
+     * pattern tests (an {@code instanceof} with a pattern, or a {@code switch}
+     * with pattern labels), or that an {@code instanceof} tests against a type
+     * that isn't reifiable. Javac rejects a test that a generalized operand
+     * would make unchecked, and a record pattern's inferred types come from
+     * the operand's type.
+     */
+    private void typeTest(Expression operand, Map<ASTNode, Set<String>> memo) {
+        affectsType(operand, k -> facts.addNewerJava(k, "its type determines a pattern's or type test's type"), memo);
+    }
+
+    /** Whether a {@code switch}'s labels have a pattern (Java 21). */
+    private static boolean hasPatterns(List<?> statements) {
+        for (Object o : statements) {
+            if (o instanceof SwitchCase c) {
+                for (Object e : c.expressions()) {
+                    if (e instanceof Pattern) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code t} is reifiable: a test against it is checked whatever the operand's type. */
+    private static boolean isReifiable(ITypeBinding t) {
+        if (t == null) {
+            return false;
+        }
+        if (t.isArray()) {
+            return isReifiable(t.getElementType());
+        }
+        if (t.isParameterizedType()) {
+            for (ITypeBinding a : t.getTypeArguments()) {
+                if (!a.isWildcardType() || a.getBound() != null) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return !t.isTypeVariable() && !t.isCapture() && !t.isWildcardType() && !t.isIntersectionType();
+    }
+
+    /**
+     * Rule S: a switch expression, treated as a lambda is (rule L): the
+     * declarations that determine its target type ({@link #fixContext}), and
+     * those that determine the type of each value it yields. Javac 21 rejects
+     * some switch expressions whose target type is a captured wildcard
+     * ({@code out.add(switch ...)} with {@code out} a {@code List<? super T>}),
+     * and the method-body analysis doesn't see a switch expression's values
+     * used as a receiver. Also rule P, if it has pattern labels.
+     */
+    private void switchExpression(SwitchExpression s, Map<ASTNode, Set<String>> memo) {
+        if (hasPatterns(s.statements())) {
+            typeTest(s.getExpression(), memo);
+        }
+        fixContext(s, "its type determines a switch expression's target type", memo);
+        Consumer<String> result = k -> facts.addNewerJava(k, "its type determines the type of a switch expression's value");
+        for (Object o : s.statements()) {
+            ((ASTNode) o).accept(new ASTVisitor() {
+                @Override
+                public boolean visit(YieldStatement y) {
+                    if (y.getExpression() != null) {
+                        affectsType(y.getExpression(), result, memo);
+                    }
+                    return true;
+                }
+
+                // A nested switch expression's, lambda's or class's values are its own.
+                @Override
+                public boolean visit(SwitchExpression nested) {
+                    return false;
+                }
+
+                @Override
+                public boolean visit(LambdaExpression nested) {
+                    return false;
+                }
+
+                @Override
+                public boolean visit(AnonymousClassDeclaration nested) {
+                    return false;
+                }
+
+                @Override
+                public boolean visit(TypeDeclaration nested) {
+                    return false;
+                }
+
+                @Override
+                public boolean visit(RecordDeclaration nested) {
+                    return false;
+                }
+
+                @Override
+                public boolean visit(org.eclipse.jdt.core.dom.EnumDeclaration nested) {
+                    return false;
+                }
+            });
+        }
+    }
+
+    /**
+     * Rule R: a record's canonical constructor's parameters (implicit, compact
+     * or written), its accessors' returns (implicit or written) and its
+     * components' fields. They must have exactly the components' types, and
+     * the implicit ones have no declaration to rewrite, so values passed to
+     * them flow to a type that can't change.
+     */
+    private void record(RecordDeclaration r) {
+        ITypeBinding t = r.resolveBinding();
+        if (t == null) {
+            return;
+        }
+        Set<String> components = new HashSet<>();
+        for (Object o : r.recordComponents()) {
+            components.add(((SingleVariableDeclaration) o).getName().getIdentifier());
+        }
+        for (IMethodBinding m : t.getDeclaredMethods()) {
+            if (m.isConstructor() && m.isCanonicalConstructor()) {
+                ensureMethod(m);
+                for (int i = 0; i < m.getParameterTypes().length; i++) {
+                    facts.addNewerJava(parameterKey(m, i), "it's a record's canonical constructor's parameter");
+                }
+            } else if (!m.isConstructor() && !Modifier.isStatic(m.getModifiers())
+                    && m.getParameterTypes().length == 0 && components.contains(m.getName())) {
+                ensureMethod(m);
+                facts.addNewerJava(returnKey(m), "it's a record's accessor");
+            }
+        }
+        for (IVariableBinding f : t.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers()) && components.contains(f.getName())) {
+                ensureField(f);
+                facts.addNewerJava(fieldKey(f), "it's a record's component");
+            }
+        }
+    }
+
+    /**
+     * A compact constructor's parameters aren't written: they're the record's
+     * components, in order. Maps the bindings its body uses to their
+     * parameters, so flows to and from them have edges.
+     */
+    private void compactParameters(MethodDeclaration node, RecordDeclaration r, IMethodBinding m) {
+        List<String> names = new ArrayList<>();
+        for (Object o : r.recordComponents()) {
+            names.add(((SingleVariableDeclaration) o).getName().getIdentifier());
+        }
+        if (node.getBody() == null || names.size() != m.getParameterTypes().length) {
+            return;
+        }
+        node.getBody().accept(new ASTVisitor() {
+            @Override
+            public boolean visit(SimpleName n) {
+                if (n.resolveBinding() instanceof IVariableBinding v && v.isParameter()
+                        && v.getDeclaringMethod() != null && v.getDeclaringMethod().getKey().equals(m.getKey())) {
+                    int i = names.indexOf(v.getName());
+                    if (i >= 0) {
+                        parameters.put(v.getVariableDeclaration().getKey(), parameterKey(m, i));
+                    }
+                }
+                return true;
+            }
+        });
     }
 
     /**
@@ -713,6 +907,16 @@ final class InfluenceEdges {
 
             @Override
             public boolean visit(TypeDeclaration nested) {
+                return false;
+            }
+
+            @Override
+            public boolean visit(RecordDeclaration nested) {
+                return false;
+            }
+
+            @Override
+            public boolean visit(org.eclipse.jdt.core.dom.EnumDeclaration nested) {
                 return false;
             }
         });
@@ -861,6 +1065,14 @@ final class InfluenceEdges {
                     fix.accept(returnDestination(r));
                     return;
                 }
+                case YieldStatement y -> {
+                    // a switch expression's value: its context is the switch expression's
+                    SwitchExpression s = enclosingSwitch(y);
+                    if (s != null) {
+                        fixContext(s, reason, memo);
+                    }
+                    return;
+                }
                 default -> {
                     if (isCall(p) && arguments(p).contains(from)) {
                         if (!callFails(p)) {
@@ -890,6 +1102,19 @@ final class InfluenceEdges {
                 }
             }
         }
+    }
+
+    /** The switch expression a {@code yield} gives its value to, if any. */
+    private static SwitchExpression enclosingSwitch(YieldStatement y) {
+        for (ASTNode p = y.getParent(); p != null; p = p.getParent()) {
+            if (p instanceof SwitchExpression s) {
+                return s;
+            }
+            if (p instanceof LambdaExpression || p instanceof BodyDeclaration || p instanceof AnonymousClassDeclaration) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private static IMethodBinding binding(ASTNode call) {
