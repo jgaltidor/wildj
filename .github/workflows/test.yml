@@ -4,8 +4,10 @@
 #   wildj launcher.
 # - libraries: ./gradlew libraryTest, the tests tagged "libraries" (the
 #   oracle comparisons with VarJ on the paper's five libraries, and the
-#   compile check of their rewrites and of the Java 8+ libraries'). About
-#   four minutes.
+#   compile check of their rewrites and of the Java 8+ libraries'), split
+#   into four jobs (build.gradle's -PlibraryShard: 1, 2, 3, and rest, which
+#   runs every library test the others don't name). In one job they took
+#   about 15 minutes on GitHub's runners.
 # JDK 7's rt.jar is fetched (JDK7_RT) and JDK 8 installed (JDK8_HOME, for
 # CompileCheckTest's javac 8) for both. Tests that need them skip when they
 # are missing, so each job fails if any test was skipped: a skip in CI means
@@ -126,6 +128,11 @@ jobs:
             build/test-results/test
 
   libraries:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1', '2', '3', rest]
+    name: libraries (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -172,7 +179,7 @@ jobs:
       - name: Library tests
         env:
           JDK8_HOME: ${{ steps.jdk8.outputs.path }}
-        run: ./gradlew libraryTest
+        run: ./gradlew libraryTest -PlibraryShard=${{ matrix.shard }}
 
       - name: No test was skipped
         run: scripts/check-no-skipped-tests.sh build/test-results/libraryTest
@@ -181,7 +188,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: library-test-reports
+          name: library-test-reports-${{ matrix.shard }}
           path: |
             build/reports/tests/libraryTest
             build/test-results/libraryTest
