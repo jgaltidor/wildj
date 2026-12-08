@@ -5,10 +5,13 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- Every argument from position n-1 on of a variable arity invocation now flows to the varargs parameter, for methods and constructors; later arguments flowed nowhere and could be generalized past what the parameter accepts (VarJ's unsafe rewrite 15; issue #33).
+- No declaration in a file with syntax errors is generalized, nor any that reaches one: JDT's parser recovers with a tree that isn't the source (VarJ's unsafe rewrite 16; `SyntaxErrorsTest`).
 - A parameterized type with a type annotation anywhere in it (`Iterator<@Nullable String>`, `java.util.@Nullable Iterator<String>`) is no longer rewritten: the replacement was printed without the annotation, changing the type nullness checkers see (`docs/newer-libraries.md`, "Also found"; `TypeAnnotationsTest`).
 - The analysis no longer fails with `ArrayIndexOutOfBoundsException` when the sources use a generic type JDT can't resolve (a missing dependency, or no class library): JDT gives such a type a recovered binding with no type parameters. The compile errors are reported as before, the declarations with the missing type aren't rewrite candidates, and the others still are (`JdtAnalyzerTest`, `src/test/resources/unresolved`: outside `inputs/`, which other tests expect to compile). Found by running the plugin's tests on Eclipse 2023-12, whose test runtime had no JRE.
 
 ### Changed
+- The VarJ pin moves to the retagged v1.0.0 with VarJ's unsafe rewrites 15 and 16 (VarJ PRs #40, #41); the `varj-flows/` oracles for Guava and JPaul are regenerated.
 - wildj's code is compiled for Java 17 (it was 21), and the bundle accepts JDT Core 3.36 and later (it required 3.47), so the plugin can run in Eclipse 2023-12 and later. The build and tests still run on JDK 21. CI also compiles and runs the fast tests against JDT 3.36 (`-PjdtVersion=3.36.0`), and `resolveBundle` resolves the bundle on Java 17.
 
 ### Added

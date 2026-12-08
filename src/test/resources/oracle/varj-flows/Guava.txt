@@ -1471,6 +1471,7 @@ edge	com.google.common.base.Objects#firstNonNull(java.lang.Object,java.lang.Obje
 edge	com.google.common.base.Objects#firstNonNull(java.lang.Object,java.lang.Object)#return	com.google.common.collect.MapMaker#getValueEquivalence()#return
 edge	com.google.common.base.Preconditions#checkNotNull(java.lang.Object)#param0	com.google.common.base.Preconditions#checkNotNull(java.lang.Object)#return
 edge	com.google.common.base.Preconditions#checkNotNull(java.lang.Object)#return	binary:java.util.ArrayList#add(java.lang.Object)#param0
+edge	com.google.common.base.Preconditions#checkNotNull(java.lang.Object)#return	binary:java.util.Arrays#asList(Object[])#param0
 edge	com.google.common.base.Preconditions#checkNotNull(java.lang.Object)#return	binary:java.util.Collection#add(java.lang.Object)#param0
 edge	com.google.common.base.Preconditions#checkNotNull(java.lang.Object)#return	binary:java.util.List#add(java.lang.Object)#param0
 edge	com.google.common.base.Preconditions#checkNotNull(java.lang.Object)#return	binary:java.util.Map#put(java.lang.Object,java.lang.Object)#param1

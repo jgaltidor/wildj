@@ -330,6 +330,9 @@ final class InfluenceEdges {
         if (ast == null) {
             ast = unit.getAST();
         }
+        if (hasSyntaxErrors(unit)) {
+            fixAll(unit);
+        }
         unit.accept(new ASTVisitor() {
             @Override
             public boolean visit(MethodDeclaration node) {
@@ -1205,7 +1208,17 @@ final class InfluenceEdges {
      * variable or an array still is). So such a call has no destination.
      */
     private String argument(IMethodBinding m, int i, boolean asDeclared) {
-        if (m == null || i >= m.getParameterTypes().length) {
+        if (m == null) {
+            return null;
+        }
+        int n = m.getParameterTypes().length;
+        if (m.isVarargs() && n > 0 && i >= n - 1) {
+            // Every argument from position n-1 on is an element of the varargs
+            // array (or, passed as an array, the array itself): VarJ's unsafe
+            // rewrite 15.
+            i = n - 1;
+        }
+        if (i >= n) {
             return null;
         }
         IMethodBinding decl = m.getMethodDeclaration();
@@ -1222,6 +1235,56 @@ final class InfluenceEdges {
         }
         ensureMethod(m);
         return parameterKey(m, i);
+    }
+
+    /** Whether JDT reported a syntax error in {@code unit}: its parser then recovers with a tree that isn't the source. */
+    static boolean hasSyntaxErrors(CompilationUnit unit) {
+        for (org.eclipse.jdt.core.compiler.IProblem p : unit.getProblems()) {
+            if (p.isError() && (p.getID() & org.eclipse.jdt.core.compiler.IProblem.Syntax) != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Keeps every declaration of a unit with syntax errors, and so every one
+     * that reaches it: VarJ's unsafe rewrite 16 (its parser's recovered tree
+     * was rewritten). JDT recovers too.
+     */
+    private void fixAll(CompilationUnit unit) {
+        String reason = "it's in a file with syntax errors";
+        unit.accept(new ASTVisitor() {
+            @Override
+            public boolean visit(MethodDeclaration node) {
+                IMethodBinding m = node.resolveBinding();
+                if (m != null) {
+                    facts.addFixed(returnKey(m), reason);
+                    for (int i = 0; i < m.getParameterTypes().length; i++) {
+                        facts.addFixed(parameterKey(m, i), reason);
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public boolean visit(VariableDeclarationFragment node) {
+                fix(node.resolveBinding());
+                return true;
+            }
+
+            @Override
+            public boolean visit(SingleVariableDeclaration node) {
+                fix(node.resolveBinding());
+                return true;
+            }
+
+            private void fix(IVariableBinding v) {
+                if (v != null) {
+                    facts.addFixed(v.isField() ? fieldKey(v) : localKey(v), reason);
+                }
+            }
+        });
     }
 
     /** A method's return node, if the return statement's nearest body is a method (not a constructor or initializer). */
