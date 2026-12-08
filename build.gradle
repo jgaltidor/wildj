@@ -113,8 +113,8 @@ tasks.named('compileJava') {
 
 // The tests that analyze the paper's five libraries (tagged "libraries":
 // the oracle comparisons with VarJ and the libraries' compile check) take
-// minutes, so ./gradlew test and build (and CI) leave them out. Run them
-// locally with ./gradlew libraryTest, with JDK7_RT (and JDK8_HOME) set.
+// minutes, so ./gradlew test and build leave them out: ./gradlew libraryTest
+// runs them, with JDK7_RT (and JDK8_HOME) set, and so does CI's libraries job.
 test {
   useJUnitPlatform {
     excludeTags 'libraries'

@@ -9,7 +9,7 @@ wildj reimplements VarJ's analysis, so VarJ's own documentation (in `varj/`) exp
 Use the devcontainer, or JDK 17+ for Gradle (it finds or downloads a JDK 21 for the toolchain), as in the README. Then the loop is:
 
 ```bash
-./gradlew build                      # compile and run the fast tests, seconds (what CI runs)
+./gradlew build                      # compile and run the fast tests, seconds (CI's test job)
 ./gradlew libraryTest                # the tests on the paper's five libraries and the Java 8+ ones, about 4 minutes (local only)
 ./gradlew installDist                # the launcher: build/install/wildj/bin/wildj
 build/install/wildj/bin/wildj variance java.util.Iterator
@@ -17,7 +17,7 @@ build/install/wildj/bin/wildj variance java.util.Iterator
 
 Set `JDK7_RT` to JDK 7's `rt.jar` to run the tests that need it (the devcontainer and CI set it; elsewhere `varj/tools/fetch-jdk7-rt.sh ~/.cache/jdk7/rt.jar` downloads it). The rewrite-then-compile check also needs a JDK 8, for its javac: `JDK8_HOME`, or `JAVA8_HOME`, which the devcontainer sets. Without them those tests are skipped, not failed.
 
-CI (`.github/workflows/test.yml`) runs `./gradlew build` with `JDK7_RT` and `JDK8_HOME` set and a smoke test of the launcher, so a change that passes `./gradlew build` with both set passes CI. The tests on the paper's libraries (tagged `libraries`) take minutes, so they run only locally: run `./gradlew libraryTest` before opening a pull request (see "Conventions"). Changes to Markdown files alone skip it.
+CI (`.github/workflows/test.yml`) has two jobs, in parallel: `test` runs `./gradlew build`, the fast tests against JDT 3.36, and a smoke test of the launcher; `libraries` fetches the Java 8+ libraries (`scripts/fetch-newer-libs.sh`, cached) and runs `./gradlew libraryTest` (about four minutes). Both set `JDK7_RT` and `JDK8_HOME`, and each fails if a test was skipped (`scripts/check-no-skipped-tests.sh`): tests skip when their JDK or libraries are missing, and in CI that's a setup problem. So a change that passes `./gradlew build libraryTest` locally with everything set passes CI. Changes to Markdown files alone skip it; a newer push to the same branch cancels the run in progress.
 
 ## How the build works
 
@@ -445,7 +445,7 @@ From CLAUDE.md, and the test for every rule:
 ## Conventions
 
 - **Branches and pull requests:** each phase or change gets its own branch off `main` and its own pull request, and CI must pass before merging. Read `docs/roadmap.md` first, and update its status when a phase finishes.
-- **Before opening a pull request:** if it changes code (`src/`, the build, the `varj/` pin), run `./gradlew build libraryTest` with `JDK7_RT` and `JDK8_HOME` set, and say in the description that it passed (or what failed and why). CI doesn't run the `libraries` tests: they take minutes, too slow for every push. Run them again before merging if later commits change the analysis. The pull request template has a checkbox for it.
+- **Before merging a pull request** that changes code (`src/`, `examples/`, the build, the `varj/` pin), CI must pass: both jobs, the `libraries` tests included (since 2026-12-08; before, they ran only locally). Running `./gradlew build libraryTest` locally first, with `JDK7_RT` and `JDK8_HOME` set, gives faster feedback on a change to the analysis, but isn't required.
 - **Changelog:** add notable changes to `[Unreleased]` in `CHANGELOG.md` (Keep a Changelog, SemVer) in the same pull request.
 - **Formatting:** Java is indented with 4 spaces.
 - **Sorted output:** tools write per-item outputs in sorted order, so runs can be compared line by line. JDT doesn't return members in source order (see the lessons), so sort.
