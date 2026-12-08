@@ -9,6 +9,7 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 
 ### Changed
 - CI runs the `libraries` tests too (`./gradlew libraryTest`: the paper's five libraries against VarJ's results, and the compile check of their rewrites and of the Java 8+ libraries'), in four jobs parallel to `./gradlew build` (`-PlibraryShard`: in one job they took about 15 minutes on GitHub's runners), on every pull request and push to `main` that changes code; Markdown-only changes still skip CI. Each job fails if a test was skipped (`scripts/check-no-skipped-tests.sh`), since a skip in CI means a missing JDK or library. Changes to `examples/` and to the scripts CI runs now trigger it, and a newer push cancels the run in progress.
+- The README is written for a public repository: what wildj is and its status, the plugin and its Marketplace listing, the guards near Java 8+ features, `--all-private`'s missing effect (#23), and the API's versioning (it said 0.x; so did `api`'s `package-info`). `CLAUDE.md`: VarJ may now mention and link wildj and the plugin.
 - `whyNotRewritable` names a library declaration without its `binary:` prefix.
 
 ## [1.0.0] - 2026-12-08

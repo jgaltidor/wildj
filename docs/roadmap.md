@@ -249,7 +249,7 @@ Phases 1–6 make a full working `wildj` for the features of Java 7 and older, a
 
 ## Repo 3: IDE plugins
 
-**`jgaltidor/wildj-ide`, private, created 2026-12-05.** Its plan, phases and decisions are in its own `docs/roadmap.md`; this section keeps what concerns both repos.
+**`jgaltidor/wildj-ide`, created 2026-12-05 (private), made public with wildj (prepared 2026-12-08).** Its plan, phases and decisions are in its own `docs/roadmap.md`; this section keeps what concerns both repos.
 
 - Order (decided 2026-12-05): the plugin starts after Phase 6, before any newer Java, to see what an IDE needs before going further into newer Java. Its first version refactors the features of **Java 7 and older**, the same as wildj, in projects at any source level up to 11. It needs Phase 7 from wildj: its build (its Phase 1) needs 7a, its adapter 7b, and projects at source level 8 or newer 7c.
 - Eclipse first, then VS Code through jdt.ls, in the same repo (decided earlier; the layout and reasons are in `wildj-ide`'s roadmap).
