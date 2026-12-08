@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +24,7 @@ import javax.tools.JavaFileObject;
 import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 
+import org.eclipse.jdt.core.JavaCore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -153,9 +155,13 @@ class Java12GuardsTest {
      * Java 22–25 syntax (unnamed variables and patterns, statements before
      * super(...), a compact source file) is analyzed without failing. The
      * running JDK's javac (21) can't compile it, so only the analysis is checked.
+     * Skipped with a JDT that doesn't parse Java 25.
      */
     @Test
     void java25Syntax() throws IOException {
+        // JDT parses Java 25 from 3.43 (Eclipse 2025-09); the oldest JDT wildj
+        // accepts (-PjdtVersion=3.36.0) doesn't.
+        assumeTrue(JavaCore.getAllVersions().contains("25"), "this JDT doesn't parse Java 25");
         for (boolean bodies : new boolean[] {false, true}) {
             List<Edit> edits = new JdtAnalyzer().rewrite(request(EXAMPLES.resolve("java25-syntax"), "25", bodies))
                     .edits();

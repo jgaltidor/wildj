@@ -357,6 +357,11 @@ final class Declarations {
             ITypeBinding[] params = generic.getTypeParameters();
             ITypeBinding[] argTypes = elementType.getTypeArguments();
             List<?> argNodes = p.typeArguments();
+            if (elementType.isRecovered() || params.length != argNodes.size() || argTypes.length != argNodes.size()) {
+                // JDT couldn't resolve the type (a missing class library or
+                // dependency): nothing to generalize, and nothing to index.
+                return new TypeTemplate.Fixed(print(node) + "[]".repeat(extraDims));
+            }
             List<TypeTemplate.Argument> args = new ArrayList<>();
             for (int i = 0; i < argNodes.size(); i++) {
                 args.add(argument(SignatureBounds.dvar(generic, params[i]), (Type) argNodes.get(i), argTypes[i]));

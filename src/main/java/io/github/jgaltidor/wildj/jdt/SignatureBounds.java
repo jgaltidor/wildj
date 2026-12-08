@@ -234,7 +234,8 @@ public class SignatureBounds {
             ITypeBinding[] params = generic.getTypeParameters();
             ITypeBinding[] args = t.getTypeArguments();
             VExpr result = null;
-            for (int i = 0; i < args.length; i++) {
+            // (A type JDT couldn't resolve can have fewer parameters than arguments.)
+            for (int i = 0; i < args.length && i < params.length; i++) {
                 ITypeBinding arg = args[i];
                 if (!contains(arg, tv)) {
                     continue;

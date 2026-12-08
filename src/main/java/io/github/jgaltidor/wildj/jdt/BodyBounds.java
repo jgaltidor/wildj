@@ -86,7 +86,8 @@ final class BodyBounds extends SignatureBounds {
         ITypeBinding[] args = t.getTypeArguments();
         String key = InfluenceEdges.parameterKey(m, i);
         VExpr result = null;
-        for (int k = 0; k < args.length; k++) {
+        // (A type JDT couldn't resolve can have fewer parameters than arguments.)
+        for (int k = 0; k < args.length && k < params.length; k++) {
             ITypeBinding arg = args[k];
             if (!contains(arg, tv)) {
                 continue;
@@ -138,36 +139,37 @@ final class BodyBounds extends SignatureBounds {
             return List.of(written(arg));
         }
         ITypeBinding generic = t.getTypeDeclaration();
+        if (u.index() >= generic.getTypeParameters().length) {
+            return List.of(VExpr.INVARIANT); // a type JDT couldn't resolve
+        }
         ITypeBinding tv = generic.getTypeParameters()[u.index()];
         DVar dvar = dvar(generic, tv);
         mentioned.putIfAbsent(name(generic), generic);
         List<VExpr> bounds = new ArrayList<>();
         for (BodyUses.Use use : uses.uses(u.parameter())) {
-            switch (use) {
-                case BodyUses.Call c -> {
-                    IMethodBinding method = c.method() != null ? c.method() : iteratorMethod(t);
-                    if (method == null) {
-                        bounds.add(dvar);
-                    } else if (declaredIn(method.getDeclaringClass(), generic)) {
-                        bounds.addAll(methodBounds(method, tv, mentioned));
-                    } else {
-                        bounds.add(dvar);
-                    }
-                    if (indexesTypeArgument(c.indexed(), arg)) {
-                        bounds.add(VExpr.INVARIANT);
-                    }
+            if (use instanceof BodyUses.Call c) {
+                IMethodBinding method = c.method() != null ? c.method() : iteratorMethod(t);
+                if (method == null) {
+                    bounds.add(dvar);
+                } else if (declaredIn(method.getDeclaringClass(), generic)) {
+                    bounds.addAll(methodBounds(method, tv, mentioned));
+                } else {
+                    bounds.add(dvar);
                 }
-                case BodyUses.Field f -> {
-                    bounds.addAll(fieldBounds(f.field(), f.write(), f.read(), tv, generic, dvar, mentioned));
-                    if (indexesTypeArgument(f.indexed(), arg)) {
-                        bounds.add(VExpr.INVARIANT);
-                    }
+                if (indexesTypeArgument(c.indexed(), arg)) {
+                    bounds.add(VExpr.INVARIANT);
                 }
+            } else if (use instanceof BodyUses.Field f) {
+                bounds.addAll(fieldBounds(f.field(), f.write(), f.read(), tv, generic, dvar, mentioned));
+                if (indexesTypeArgument(f.indexed(), arg)) {
+                    bounds.add(VExpr.INVARIANT);
+                }
+            } else if (use instanceof BodyUses.Inner) {
                 // VarJ uses the inner class's bounds on X when it's a member of C. An inner
                 // class created through a parameter is rare; DVar(C, X) is the safe bound.
-                case BodyUses.Inner in -> bounds.add(dvar);
-                case BodyUses.Flow fl -> bounds.addAll(flowBounds(fl.destination(), arg, generic, u.index(), dvar,
-                        mentioned));
+                bounds.add(dvar);
+            } else if (use instanceof BodyUses.Flow fl) {
+                bounds.addAll(flowBounds(fl.destination(), arg, generic, u.index(), dvar, mentioned));
             }
         }
         for (IMethodBinding r : influence.hierarchy(m)) {
