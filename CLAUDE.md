@@ -29,6 +29,12 @@ Testing changes to it:
 - With features, `containerEnv` values are written into the image: keep secrets in `remoteEnv`.
 - If VS Code's Gradle import fails with an EOFException on `~/.gradle/daemon/*/registry.bin` (an empty file in the cache volume), delete the file and reload the window.
 
+## Working across the three repos
+
+Sessions can start in any of the three clones, side by side in `~/Documents/mywork/repos/`: `VarJ` (public), `wildj` (here) and `wildj-ide` (private). Each repo's `docs/roadmap.md` is the source of truth for its status; this one also keeps the decisions that concern all three. A change that needs another repo is made there, following that repo's `CLAUDE.md`:
+- A new rule for Java ≤ 11 code: prototyped in VarJ, in VarJ's own terms (below), merged by the user, released by retagging `v1.0.0` (or a new tag: ask), then ported here with the `varj/` pin moved (`DEVELOPMENT.md`, "Moving the VarJ pin").
+- After any change to the analysis here: `./gradlew publishToMavenLocal`, then `wildj-ide`'s `mvn verify` and `mvn verify -Plibraries`, which compare the plugin's edits with this command line's.
+
 ## Private: keep it out of VarJ
 
 This repository is **private**; VarJ (`jgaltidor/VarJ`) is **public**. Never mention `wildj`, `wildj-ide`, the JDT reimplementation, IDE plugins, or "Repo 2/3" in anything public in VarJ: its files, commit messages, PR titles and descriptions, or release notes. The user doesn't want to promise these tools publicly, and the ideas stay private. When work here needs a change in VarJ (for example, prototyping a rule there), describe it in VarJ in VarJ's own terms.
