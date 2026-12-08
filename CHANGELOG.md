@@ -4,6 +4,10 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
+The first release: the version the Eclipse plugin, wildj-ide 1.0.0, bundles.
+
 ### Fixed
 - Every argument from position n-1 on of a variable arity invocation now flows to the varargs parameter, for methods and constructors; later arguments flowed nowhere and could be generalized past what the parameter accepts (VarJ's unsafe rewrite 15; issue #33).
 - No declaration in a file with syntax errors is generalized, nor any that reaches one: JDT's parser recovers with a tree that isn't the source (VarJ's unsafe rewrite 16; `SyntaxErrorsTest`).
@@ -13,6 +17,13 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 ### Changed
 - The VarJ pin moves to the retagged v1.0.0 with VarJ's unsafe rewrites 15 and 16 (VarJ PRs #40, #41); the `varj-flows/` oracles for Guava and JPaul are regenerated.
 - wildj's code is compiled for Java 17 (it was 21), and the bundle accepts JDT Core 3.36 and later (it required 3.47), so the plugin can run in Eclipse 2023-12 and later. The build and tests still run on JDK 21. CI also compiles and runs the fast tests against JDT 3.36 (`-PjdtVersion=3.36.0`), and `resolveBundle` resolves the bundle on Java 17.
+- Faster: finding a method's overriding methods and overloads in subtypes walks each source type's supertypes once (`jdt/SourceSubtypes`), not once per method. Guava (`--bodies`) takes 4 s instead of 16, and `./gradlew libraryTest` about 2 minutes instead of 6. Same results.
+- A cancel (`api.Progress.isCanceled`) now stops the analysis inside the last binding callback too, where most of the work happens after every unit is parsed: before each method's overrides, each overload check, and each generic type's constraints. Before, canceling the analysis of Guava in Eclipse stopped it only at the end.
+- `AnalysisRequest`'s settings (`bodies`, `allPrivate`, `only`, `exclude`) moved to `api.AnalysisOptions`, which both input modes take: `new AnalysisRequest(files, classpath, jdk, sourceLevel, options)`.
+- The `varj/` submodule moves to VarJ `v1.0.0` retagged with its README change (VarJ PR #34: VarJ's rules cover the features of Java 7 and older). Only VarJ's README and changelog changed: no oracle or explained difference changes.
+- `wildj rewrite --log FILE`: the edits in VarJ's rewrite log format (`RewriteAllSources -m`), the same as VarJ's on small inputs (`RewriteLogTest`, `scripts/varj-logs.sh` makes the oracles). Each `Edit` now carries the replaced type as VarJ prints it (`oldType`, also in the JSON).
+- `./gradlew libraryTest`: the tests on the paper's five libraries (the oracle comparisons with VarJ, the libraries' compile check), which take minutes; `./gradlew build` leaves them out.
+- CI (`.github/workflows/test.yml`): `./gradlew build`, with JDK 7's `rt.jar` fetched and JDK 8 installed so their tests run, and a smoke test of the `wildj` launcher, on pull requests and pushes to `main`.
 
 ### Added
 - Guards for Java 12+ features (`docs/java12-guards.md`), found by probing small programs with each feature and compiling the rewrites with javac 21 and ECJ: rule P (an `instanceof` pattern's or non-reifiable type test's operand, and a pattern `switch`'s selector, keep their types), rule R (a record's canonical constructor's parameters, accessors' returns and components, implicit or written) and rule S (a switch expression's target type and values, as for a lambda). Before, javac reported 21 errors in the rewrites of the examples from signatures. Records now count as source types for overriding and overloads, and a compact constructor's implicit parameters have flows. The examples are wildj's first own (`examples/patterns`, `records`, `switch-expressions`, `no-rule-needed`, `java25-syntax`), checked by `Java12GuardsTest`. Results on Java ≤ 11 code, including the paper's libraries and the Java 8–11 libraries, don't change. The probe also found a Java 5 varargs bug that VarJ has too (issue #33, not fixed here).
@@ -48,12 +59,3 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 - Whole runs through VarJ's experiment harness (Phase 6b): `scripts/experiments.py run` runs `wildj stats` and `wildj rewrite` on the paper's libraries in both modes and writes VarJ's run layout, with VarJ's compile check; `scripts/experiments.py compare` is VarJ's comparison with its reference run. The variances and rewrite logs match, but 2 more edits in Guava; every rewritten library compiles with no new errors; `docs/harness-differences.md` explains every difference (nearly all from the 63 calls JDT resolves and ExtendJ can't).
 - The jar is an OSGi bundle, `io.github.jgaltidor.wildj` (Phase 7a): the bnd Gradle plugin writes its manifest, which exports `api` and `jdt` (and, marked `x-internal`, the packages their public methods mention), requires JDT's bundle (`org.eclipse.jdt.core` 3.47 or later 3.x) and imports JCommander only optionally (only the command line needs it). `./gradlew resolveBundle`, part of `build`, resolves it in Equinox with JDT. `./gradlew publishToMavenLocal` publishes `io.github.jgaltidor:wildj` with a sources jar, for `wildj-ide`'s target platform. The README's "Using wildj as a library" and each package's Javadoc (`package-info.java`) say how to use it and what is API.
 - An API for IDEs (Phase 7b): `JdtAnalyzer`'s `rewrite`, `stats` and `variances` also take `jdt.JdtSources`, the caller's own parser (an IDE's `ASTParser` over its compilation units), and run inside its callbacks; edits and compile errors name the files it gives. Every analysis takes an `api.Progress` for progress and cancellation (`AnalysisCanceledException`), with no Eclipse imports. The command line's results don't change.
-
-### Changed
-- Faster: finding a method's overriding methods and overloads in subtypes walks each source type's supertypes once (`jdt/SourceSubtypes`), not once per method. Guava (`--bodies`) takes 4 s instead of 16, and `./gradlew libraryTest` about 2 minutes instead of 6. Same results.
-- A cancel (`api.Progress.isCanceled`) now stops the analysis inside the last binding callback too, where most of the work happens after every unit is parsed: before each method's overrides, each overload check, and each generic type's constraints. Before, canceling the analysis of Guava in Eclipse stopped it only at the end.
-- `AnalysisRequest`'s settings (`bodies`, `allPrivate`, `only`, `exclude`) moved to `api.AnalysisOptions`, which both input modes take: `new AnalysisRequest(files, classpath, jdk, sourceLevel, options)`.
-- The `varj/` submodule moves to VarJ `v1.0.0` retagged with its README change (VarJ PR #34: VarJ's rules cover the features of Java 7 and older). Only VarJ's README and changelog changed: no oracle or explained difference changes.
-- `wildj rewrite --log FILE`: the edits in VarJ's rewrite log format (`RewriteAllSources -m`), the same as VarJ's on small inputs (`RewriteLogTest`, `scripts/varj-logs.sh` makes the oracles). Each `Edit` now carries the replaced type as VarJ prints it (`oldType`, also in the JSON).
-- `./gradlew libraryTest`: the tests on the paper's five libraries (the oracle comparisons with VarJ, the libraries' compile check), which take minutes; `./gradlew build` leaves them out.
-- CI (`.github/workflows/test.yml`): `./gradlew build`, with JDK 7's `rt.jar` fetched and JDK 8 installed so their tests run, and a smoke test of the `wildj` launcher, on pull requests and pushes to `main`.
