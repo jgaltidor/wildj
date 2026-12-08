@@ -362,6 +362,13 @@ final class Declarations {
                 // dependency): nothing to generalize, and nothing to index.
                 return new TypeTemplate.Fixed(print(node) + "[]".repeat(extraDims));
             }
+            if (hasTypeAnnotations(p)) {
+                // A replacement is printed without type annotations
+                // (List<@Nullable T> would become List<? extends T>), which
+                // changes the type nullness checkers see: given up
+                // (docs/newer-libraries.md, "Also found").
+                return new TypeTemplate.Fixed(print(node) + "[]".repeat(extraDims));
+            }
             List<TypeTemplate.Argument> args = new ArrayList<>();
             for (int i = 0; i < argNodes.size(); i++) {
                 args.add(argument(SignatureBounds.dvar(generic, params[i]), (Type) argNodes.get(i), argTypes[i]));
@@ -369,6 +376,20 @@ final class Declarations {
             return new TypeTemplate.Parameterized(print(p.getType()), args, dims);
         }
         return new TypeTemplate.Fixed(print(node) + "[]".repeat(extraDims));
+    }
+
+    /** Whether a type annotation is written anywhere in {@code type}, as in {@code List<@Nullable T>}. */
+    static boolean hasTypeAnnotations(Type type) {
+        boolean[] found = {false};
+        type.accept(new org.eclipse.jdt.core.dom.ASTVisitor() {
+            @Override
+            public void preVisit(ASTNode n) {
+                if (n instanceof org.eclipse.jdt.core.dom.Annotation) {
+                    found[0] = true;
+                }
+            }
+        });
+        return found[0];
     }
 
     private static TypeTemplate.Argument argument(io.github.jgaltidor.wildj.variance.VExpr.DVar var, Type node,

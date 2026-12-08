@@ -5,6 +5,7 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- A parameterized type with a type annotation anywhere in it (`Iterator<@Nullable String>`, `java.util.@Nullable Iterator<String>`) is no longer rewritten: the replacement was printed without the annotation, changing the type nullness checkers see (`docs/newer-libraries.md`, "Also found"; `TypeAnnotationsTest`).
 - The analysis no longer fails with `ArrayIndexOutOfBoundsException` when the sources use a generic type JDT can't resolve (a missing dependency, or no class library): JDT gives such a type a recovered binding with no type parameters. The compile errors are reported as before, the declarations with the missing type aren't rewrite candidates, and the others still are (`JdtAnalyzerTest`, `src/test/resources/unresolved`: outside `inputs/`, which other tests expect to compile). Found by running the plugin's tests on Eclipse 2023-12, whose test runtime had no JRE.
 
 ### Changed
