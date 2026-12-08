@@ -43,7 +43,9 @@ class RewriteLogTest {
         "privatethis, src/test/resources/inputs/privatethis, sig",
         "privatethis, src/test/resources/inputs/privatethis, bodies",
         "arraystore, varj/src/test/resources/knownissues/arraystore, sig",
-        "arraystore, varj/src/test/resources/knownissues/arraystore, bodies"})
+        "arraystore, varj/src/test/resources/knownissues/arraystore, bodies",
+        "nestedinference, varj/src/test/resources/knownissues/nestedinference, sig",
+        "nestedinference, varj/src/test/resources/knownissues/nestedinference, bodies"})
     void matchesVarj(String name, String source, String mode) throws IOException {
         String rt = System.getenv("JDK7_RT");
         assumeTrue(rt != null, "JDK7_RT isn't set");

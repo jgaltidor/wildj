@@ -43,6 +43,7 @@ import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jdt.core.dom.MethodReference;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Name;
+import org.eclipse.jdt.core.dom.ParameterizedType;
 import org.eclipse.jdt.core.dom.ParenthesizedExpression;
 import org.eclipse.jdt.core.dom.QualifiedName;
 import org.eclipse.jdt.core.dom.ReturnStatement;
@@ -450,6 +451,9 @@ final class InfluenceEdges {
                 }
                 if (node instanceof MethodInvocation mi) {
                     qualifiedCall(mi);
+                    if (!inAnnotation(mi)) {
+                        nestedInference(mi);
+                    }
                 }
                 if (node instanceof ConditionalExpression c && !inAnnotation(c)) {
                     affectsType(c.getThenExpression(), facts::addConditionalBranch, accessedMemo);
@@ -513,6 +517,91 @@ final class InfluenceEdges {
         if (m.isVarargs()) {
             facts.addFixed(parameterKey(m, params.length - 1), "it's a varargs parameter");
         }
+    }
+
+    /**
+     * VarJ's unsafe rewrite 14 ({@code NestedInference.jrag}): the return of a
+     * generic method called as an argument of a call that infers its type
+     * arguments keeps its type. Java 8 infers the two calls together (JLS
+     * 18.5.2), and javac can't capture a wildcard in the inner return type
+     * while the type arguments are still unknown ("cannot infer
+     * type-variable(s)"). This applies to Java 5–7 code too, once compiled as
+     * Java 8 or later. The inner call is a poly expression (JLS 15.12: a
+     * generic method called without type arguments, whose return type
+     * mentions its own type parameters); the outer call, through parentheses
+     * and conditional branches, is a generic method or constructor called
+     * without type arguments, or a diamond. docs/nested-inference.md.
+     */
+    private void nestedInference(MethodInvocation mi) {
+        IMethodBinding m = mi.resolveMethodBinding();
+        if (m == null || m.isRecovered() || !mi.typeArguments().isEmpty()) {
+            return;
+        }
+        IMethodBinding decl = m.getMethodDeclaration();
+        if (decl.getTypeParameters().length == 0 || !mentions(decl.getReturnType(), decl.getTypeParameters())) {
+            return;
+        }
+        ASTNode child = mi;
+        ASTNode p = mi.getParent();
+        while (p instanceof ParenthesizedExpression
+                || p instanceof ConditionalExpression c && c.getExpression() != child) {
+            child = p;
+            p = p.getParent();
+        }
+        if (isCall(p) && arguments(p).contains(child) && infersTypeArguments(p)) {
+            ensureMethod(decl);
+            facts.addFixed(returnKey(decl), "a call to it is an argument of a call that infers its type"
+                    + " arguments, and Java 8 infers both together");
+        }
+    }
+
+    /** Whether a call infers type arguments: a generic method or constructor called without any, or a diamond. */
+    private static boolean infersTypeArguments(ASTNode call) {
+        if (call instanceof ClassInstanceCreation c && c.getType() instanceof ParameterizedType t
+                && t.typeArguments().isEmpty()) {
+            return true;
+        }
+        IMethodBinding m = binding(call);
+        if (m == null || m.isRecovered() || m.isRawMethod()
+                || m.getMethodDeclaration().getTypeParameters().length == 0) {
+            return false;
+        }
+        List<?> typeArguments = switch (call) {
+            case MethodInvocation x -> x.typeArguments();
+            case SuperMethodInvocation x -> x.typeArguments();
+            case ClassInstanceCreation x -> x.typeArguments();
+            case ConstructorInvocation x -> x.typeArguments();
+            case SuperConstructorInvocation x -> x.typeArguments();
+            default -> List.of();
+        };
+        return typeArguments.isEmpty();
+    }
+
+    /** Whether a type mentions one of the given type variables, anywhere in it. */
+    private static boolean mentions(ITypeBinding t, ITypeBinding[] vars) {
+        if (t == null) {
+            return false;
+        }
+        if (t.isTypeVariable()) {
+            for (ITypeBinding v : vars) {
+                if (v.isEqualTo(t)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (t.isArray()) {
+            return mentions(t.getElementType(), vars);
+        }
+        if (t.isWildcardType()) {
+            return mentions(t.getBound(), vars);
+        }
+        for (ITypeBinding a : t.getTypeArguments()) {
+            if (mentions(a, vars)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
