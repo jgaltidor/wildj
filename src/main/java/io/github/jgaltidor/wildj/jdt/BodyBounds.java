@@ -86,7 +86,8 @@ final class BodyBounds extends SignatureBounds {
         ITypeBinding[] args = t.getTypeArguments();
         String key = InfluenceEdges.parameterKey(m, i);
         VExpr result = null;
-        for (int k = 0; k < args.length; k++) {
+        // (A type JDT couldn't resolve can have fewer parameters than arguments.)
+        for (int k = 0; k < args.length && k < params.length; k++) {
             ITypeBinding arg = args[k];
             if (!contains(arg, tv)) {
                 continue;
@@ -138,6 +139,9 @@ final class BodyBounds extends SignatureBounds {
             return List.of(written(arg));
         }
         ITypeBinding generic = t.getTypeDeclaration();
+        if (u.index() >= generic.getTypeParameters().length) {
+            return List.of(VExpr.INVARIANT); // a type JDT couldn't resolve
+        }
         ITypeBinding tv = generic.getTypeParameters()[u.index()];
         DVar dvar = dvar(generic, tv);
         mentioned.putIfAbsent(name(generic), generic);
