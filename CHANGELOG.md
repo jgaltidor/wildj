@@ -4,6 +4,9 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- CI's `ci` job passes when every other job passed or was skipped, and `main`'s ruleset requires it before a merge. Markdown-only changes now skip CI's jobs, not the whole workflow, so the check still reports.
+
 ## [1.1.0] - 2026-12-08
 
 The version wildj-ide 1.1.0 bundles, for generalizing the declaration under the caret.
