@@ -4,6 +4,10 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- `rewrite`: in a file that starts with a UTF-8 byte-order mark, edits landed one character early, since JDT's offsets count from after the mark; the copy now gets them in place, and keeps the mark (#49).
+- `rewrite`: two inputs whose copies would have the same path in the output directory (files with the same name given as files, or the same relative path in two input directories) are refused before anything is written; the second copy replaced the first. A file named twice (or also inside an input directory) is analyzed once (#49).
+
 ### Changed
 - README: the status names 1.1.0, the released version that the Eclipse plugin and the VS Code extension bundle (it said 1.0.0, with 1.1.0 on `main`), and `main` keeps the version in `build.gradle` until the next release (it said `main` was a `-SNAPSHOT`).
 - The roadmap's status of `wildj-ide` (Repo 3): its Eclipse releases through 1.1.2 and the Eclipse Marketplace, and its VS Code extension, 1.2.0, on the VS Code Marketplace; since its 1.1.0, all bundle wildj 1.1.0.
