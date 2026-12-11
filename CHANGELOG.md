@@ -5,6 +5,7 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 ## [Unreleased]
 
 ### Changed
+- README: the status names 1.1.0, the released version that the Eclipse plugin and the VS Code extension bundle (it said 1.0.0, with 1.1.0 on `main`), and `main` keeps the version in `build.gradle` until the next release (it said `main` was a `-SNAPSHOT`).
 - The roadmap's status of `wildj-ide` (Repo 3): its Eclipse releases through 1.1.2 and the Eclipse Marketplace, and its VS Code extension, 1.2.0, on the VS Code Marketplace; since its 1.1.0, all bundle wildj 1.1.0.
 - CI's `ci` job passes when every other job passed or was skipped, and `main`'s ruleset requires it before a merge. Markdown-only changes now skip CI's jobs, not the whole workflow, so the check still reports.
 
