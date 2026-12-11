@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
@@ -15,9 +17,10 @@ final class Inputs {
     }
 
     /**
-     * The .java files in the inputs, sorted, except those under {@code skip}
-     * (the output directory, which may be inside an input, as with
-     * {@code wildj .}).
+     * The .java files in the inputs, sorted, each once (a file named twice,
+     * or also inside an input directory, is kept by its first name), except
+     * those under {@code skip} (the output directory, which may be inside an
+     * input, as with {@code wildj .}).
      */
     static List<Path> sourceFiles(List<String> inputs, Path skip) throws UsageException {
         TreeSet<Path> files = new TreeSet<>();
@@ -43,6 +46,8 @@ final class Inputs {
         if (skip != null) {
             files.removeIf(file -> normalized(file).startsWith(normalized(skip)));
         }
+        Set<Path> seen = new HashSet<>();
+        files.removeIf(file -> !seen.add(normalized(file)));
         return List.copyOf(files);
     }
 

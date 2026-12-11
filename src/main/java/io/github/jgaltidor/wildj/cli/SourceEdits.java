@@ -10,8 +10,14 @@ import java.util.List;
 
 import io.github.jgaltidor.wildj.api.Edit;
 
-/** A source file's text and the edits to it. */
+/**
+ * A source file's text and the edits to it. A UTF-8 byte-order mark at the
+ * start of the file isn't part of the text: JDT skips it, so the edits'
+ * offsets count from after it. The copy keeps it.
+ */
 final class SourceEdits {
+
+    private static final char BYTE_ORDER_MARK = '\uFEFF';
 
     /**
      * An edit with the text it replaces and where that text is: the line and
@@ -23,10 +29,12 @@ final class SourceEdits {
     final Path file;
     final String text;
     final List<Located> edits;
+    private final boolean byteOrderMark;
 
-    private SourceEdits(Path file, String text, List<Located> edits) {
+    private SourceEdits(Path file, String text, boolean byteOrderMark, List<Located> edits) {
         this.file = file;
         this.text = text;
+        this.byteOrderMark = byteOrderMark;
         this.edits = edits;
     }
 
@@ -37,6 +45,10 @@ final class SourceEdits {
      */
     static SourceEdits read(Path file, List<Edit> edits) throws IOException {
         String text = Files.readString(file, StandardCharsets.UTF_8);
+        boolean byteOrderMark = !text.isEmpty() && text.charAt(0) == BYTE_ORDER_MARK;
+        if (byteOrderMark) {
+            text = text.substring(1);
+        }
         List<Edit> sorted = new ArrayList<>(edits);
         sorted.sort(Comparator.comparingInt(Edit::offset).thenComparingInt(Edit::length));
         List<Located> located = new ArrayList<>();
@@ -51,12 +63,15 @@ final class SourceEdits {
             located.add(new Located(edit, lineOf(text, edit.offset()), columnOf(text, edit.offset()),
                     lineOf(text, last), columnOf(text, last), text.substring(edit.offset(), end)));
         }
-        return new SourceEdits(file, text, located);
+        return new SourceEdits(file, text, byteOrderMark, located);
     }
 
-    /** The text with the edits applied. */
+    /** The text with the edits applied, after the file's byte-order mark if it has one. */
     String edited() {
         StringBuilder sb = new StringBuilder();
+        if (byteOrderMark) {
+            sb.append(BYTE_ORDER_MARK);
+        }
         int pos = 0;
         for (Located e : edits) {
             sb.append(text, pos, e.edit().offset()).append(e.edit().replacement());

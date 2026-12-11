@@ -215,6 +215,48 @@ class MainTest {
     }
 
     @Test
+    void byteOrderMarkIsKeptAndEditsLandInPlace() throws IOException {
+        // JDT skips a UTF-8 byte-order mark, so edits count from after it
+        // (issue #49: they landed one character early).
+        Path src = tmp.resolve("src/p");
+        Files.createDirectories(src);
+        Files.writeString(src.resolve("S.java"), "\uFEFFpackage p;\ninterface Source<T> { T next(); }\n"
+                + "class S { static int count(Source<Number> s) { return s.next().intValue(); } }\n");
+        assertEquals(0, run("-d", outdir(), tmp.resolve("src").toString()));
+        assertEquals("\uFEFFpackage p;\ninterface Source<T> { T next(); }\n"
+                + "class S { static int count(Source<? extends Number> s) { return s.next().intValue(); } }\n",
+                Files.readString(tmp.resolve("out/p/S.java"), StandardCharsets.UTF_8));
+        assertTrue(Files.readString(tmp.resolve("out/wildj-edits.json")).contains("\"line\": 3"),
+                "the edit's line counts from the text after the mark");
+    }
+
+    @Test
+    void copiesWithTheSamePathAreRefused() throws IOException {
+        // Issue #49: the second copy replaced the first.
+        Path a = tmp.resolve("a/S.java");
+        Path b = tmp.resolve("b/S.java");
+        Files.createDirectories(a.getParent());
+        Files.createDirectories(b.getParent());
+        Files.writeString(a, "class S {}");
+        Files.writeString(b, "class T {}");
+        assertEquals(2, run("-d", outdir(), a.toString(), b.toString()));
+        assertTrue(err().contains("would both be copied to"), err());
+        assertFalse(Files.exists(tmp.resolve("out")), "nothing is written");
+        // A dry run writes no copies, so it's allowed.
+        assertEquals(0, run("-n", a.toString(), b.toString()));
+    }
+
+    @Test
+    void aFileGivenTwiceIsAnalyzedOnce() throws IOException {
+        Path src = tmp.resolve("src");
+        Files.createDirectories(src);
+        Files.writeString(src.resolve("A.java"), "class A {}");
+        assertEquals(0, run("-d", outdir(), src.toString(), src.resolve("../src/A.java").toString()));
+        assertTrue(out().contains("of 1 files"), out());
+        assertFalse(err().contains("error"), err());
+    }
+
+    @Test
     void missingInput() {
         assertEquals(2, run("no/such/File.java"));
         assertTrue(err().contains("no such file or directory: no/such/File.java"), err());

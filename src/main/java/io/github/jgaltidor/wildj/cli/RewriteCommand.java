@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +83,9 @@ final class RewriteCommand extends AnalysisCommand {
         List<Path> files = Inputs.sourceFiles(inputs, outPath);
         if (files.isEmpty()) {
             throw new UsageException("no .java files in " + String.join(", ", inputs));
+        }
+        if (!dryRun) {
+            checkCopiesDontCollide(files);
         }
         AnalysisRequest request = request(files, only, exclude, err);
 
@@ -178,6 +182,23 @@ final class RewriteCommand extends AnalysisCommand {
                 }
             } catch (IOException e) {
                 throw new UsageException("can't read " + outPath + ": " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Fails if two source files would be copied to the same path in the
+     * output directory (two files with the same name given as files, or the
+     * same relative path in two input directories): the second copy would
+     * replace the first.
+     */
+    private void checkCopiesDontCollide(List<Path> files) throws UsageException {
+        Map<Path, Path> byCopy = new HashMap<>();
+        for (Path file : files) {
+            Path other = byCopy.putIfAbsent(outputPath(file), file);
+            if (other != null) {
+                throw new UsageException(other + " and " + file + " would both be copied to "
+                        + Path.of(outdir).resolve(outputPath(file)) + "; give their common directory instead");
             }
         }
     }
