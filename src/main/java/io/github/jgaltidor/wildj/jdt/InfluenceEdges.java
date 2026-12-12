@@ -28,6 +28,7 @@ import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.ConditionalExpression;
 import org.eclipse.jdt.core.dom.ConstructorInvocation;
 import org.eclipse.jdt.core.dom.EnhancedForStatement;
+import org.eclipse.jdt.core.dom.EnumConstantDeclaration;
 import org.eclipse.jdt.core.dom.Expression;
 import org.eclipse.jdt.core.dom.ExpressionMethodReference;
 import org.eclipse.jdt.core.dom.FieldAccess;
@@ -195,10 +196,54 @@ final class InfluenceEdges {
         return facts;
     }
 
-    /** Whether a call has no method: JDT couldn't resolve it, or it's one to treat as unresolved. */
+    /**
+     * Whether a call has no method: JDT couldn't resolve it, it's one to
+     * treat as unresolved, or it creates an anonymous class whose superclass
+     * constructor can't be found ({@link #calledConstructor}).
+     */
     private boolean callFails(ASTNode call) {
         IMethodBinding m = binding(call);
-        return m == null || m.isRecovered() || isUnresolved(call);
+        return m == null || m.isRecovered() || isUnresolved(call) || calledConstructor(m) == null;
+    }
+
+    /**
+     * The method or constructor whose parameters a call's arguments go to.
+     * For {@code new C(x) { ... }} and an enum constant with a class body,
+     * JDT gives the anonymous class's constructor, which has no declaration
+     * in the source: it passes its parameters, in order, to the constructor
+     * of {@code C} with the same parameter types (JLS 15.9.5.1), which is
+     * returned instead, or null if no constructor of {@code C} has them (a
+     * generic one, whose type arguments the anonymous one has inferred).
+     * VarJ's unsafe rewrites 17 and 18: the arguments flowed nowhere.
+     */
+    static IMethodBinding calledConstructor(IMethodBinding m) {
+        if (m == null || !m.isConstructor() || !m.getDeclaringClass().isAnonymous()) {
+            return m;
+        }
+        ITypeBinding superclass = m.getDeclaringClass().getSuperclass();
+        if (superclass == null) {
+            return null;
+        }
+        for (IMethodBinding c : superclass.getDeclaredMethods()) {
+            if (c.isConstructor() && sameParameterTypes(c, m)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private static boolean sameParameterTypes(IMethodBinding a, IMethodBinding b) {
+        ITypeBinding[] x = a.getParameterTypes();
+        ITypeBinding[] y = b.getParameterTypes();
+        if (x.length != y.length) {
+            return false;
+        }
+        for (int i = 0; i < x.length; i++) {
+            if (!x[i].isEqualTo(y[i])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean isUnresolved(ASTNode call) {
@@ -505,7 +550,7 @@ final class InfluenceEdges {
     private static boolean isCall(ASTNode n) {
         return n instanceof MethodInvocation || n instanceof SuperMethodInvocation
                 || n instanceof ClassInstanceCreation || n instanceof ConstructorInvocation
-                || n instanceof SuperConstructorInvocation;
+                || n instanceof SuperConstructorInvocation || n instanceof EnumConstantDeclaration;
     }
 
     // ---- facts for the rewrite check ----
@@ -1119,6 +1164,8 @@ final class InfluenceEdges {
             return c.resolveConstructorBinding();
         } else if (call instanceof SuperConstructorInvocation c) {
             return c.resolveConstructorBinding();
+        } else if (call instanceof EnumConstantDeclaration c) {
+            return c.resolveConstructorBinding();
         }
         throw new IllegalArgumentException(call.toString());
     }
@@ -1133,6 +1180,8 @@ final class InfluenceEdges {
         } else if (call instanceof ConstructorInvocation c) {
             return c.arguments();
         } else if (call instanceof SuperConstructorInvocation c) {
+            return c.arguments();
+        } else if (call instanceof EnumConstantDeclaration c) {
             return c.arguments();
         }
         return List.of();
@@ -1170,7 +1219,8 @@ final class InfluenceEdges {
             }
             if (p instanceof ClassInstanceCreation c && c.arguments().contains(child)) {
                 return isUnresolved(c) ? null
-                        : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child), asDeclared);
+                        : argument(calledConstructor(c.resolveConstructorBinding()), c.arguments().indexOf(child),
+                                asDeclared);
             }
             if (p instanceof ConstructorInvocation c && c.arguments().contains(child)) {
                 return isUnresolved(c) ? null
@@ -1179,6 +1229,13 @@ final class InfluenceEdges {
             if (p instanceof SuperConstructorInvocation c && c.arguments().contains(child)) {
                 return isUnresolved(c) ? null
                         : argument(c.resolveConstructorBinding(), c.arguments().indexOf(child), asDeclared);
+            }
+            // An enum constant's arguments, ONE(x), go to the enum's constructor,
+            // as new E(x)'s would (VarJ's unsafe rewrite 17).
+            if (p instanceof EnumConstantDeclaration c && c.arguments().contains(child)) {
+                return isUnresolved(c) ? null
+                        : argument(calledConstructor(c.resolveConstructorBinding()), c.arguments().indexOf(child),
+                                asDeclared);
             }
             if (p instanceof Assignment a && a.getRightHandSide() == child) {
                 return destDecl(a.getLeftHandSide(), asDeclared);

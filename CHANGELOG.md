@@ -7,8 +7,10 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 ### Fixed
 - `rewrite`: in a file that starts with a UTF-8 byte-order mark, edits landed one character early, since JDT's offsets count from after the mark; the copy now gets them in place, and keeps the mark (#49).
 - `rewrite`: two inputs whose copies would have the same path in the output directory (files with the same name given as files, or the same relative path in two input directories) are refused before anything is written; the second copy replaced the first. A file named twice (or also inside an input directory) is analyzed once (#49).
+- An enum constant's arguments, `ONE(x)`, flow to the parameters of the enum's constructor, and an argument of an instance creation with a class body, `new C(x) { ... }` (or of an enum constant with one), to the parameter of the constructor of `C` the anonymous class calls. They flowed nowhere, so a declaration passed there could be generalized past what the parameter accepts and the call no longer compiled. Ported from VarJ's unsafe rewrites 17 and 18 (#48).
 
 ### Changed
+- The `varj/` submodule is pinned to VarJ `v1.0.1` (its unsafe rewrites 17 and 18). Apache's `varj-flows/` oracle and the explained `--bodies` `totalFlowsTo` difference follow it.
 - README: the status names 1.1.0, the released version that the Eclipse plugin and the VS Code extension bundle (it said 1.0.0, with 1.1.0 on `main`), and `main` keeps the version in `build.gradle` until the next release (it said `main` was a `-SNAPSHOT`).
 - The roadmap's status of `wildj-ide` (Repo 3): its Eclipse releases through 1.1.2 and the Eclipse Marketplace, and its VS Code extension, 1.2.0, on the VS Code Marketplace; since its 1.1.0, all bundle wildj 1.1.0.
 - CI's `ci` job passes when every other job passed or was skipped, and `main`'s ruleset requires it before a merge. Markdown-only changes now skip CI's jobs, not the whole workflow, so the check still reports.

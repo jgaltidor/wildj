@@ -11,7 +11,7 @@ Status: version 1.1.0, the one the Eclipse plugin (1.1.0 and later) and the VS C
 
 ## Getting started
 
-Clone with the VarJ submodule (the reference for cross-checks, pinned to VarJ `v1.0.0`):
+Clone with the VarJ submodule (the reference for cross-checks, pinned to VarJ `v1.0.1`):
 
 ```bash
 git clone --recurse-submodules https://github.com/jgaltidor/wildj.git && cd wildj
