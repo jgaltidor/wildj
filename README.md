@@ -7,7 +7,7 @@
 - [`docs/roadmap.md`](docs/roadmap.md): the plan and its decisions (moved here from VarJ at `134a96c`).
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how to work on wildj, and how the analysis works; [`docs/jdt-lessons.md`](docs/jdt-lessons.md): lessons learned.
 
-Status: version 1.1.0, the one the Eclipse plugin (1.1.0 and later) and the VS Code extension bundle. The `wildj` command infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences; it also prints the paper's statistics (`wildj stats`), matching VarJ's reference runs. Rewrites are checked by compiling the rewritten code: the paper's five libraries and three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT) compile with no new errors. Since 1.1.0, one declaration can also be selected by its position, for the plugin's "generalize the declaration under the caret".
+Status: version 1.1.1, the one the Eclipse plugin and the VS Code extension bundle (since their 1.2.1; 1.1.0 before). The `wildj` command infers variances and rewrites sources as VarJ does, from signatures or also from method bodies (`--bodies`), with the same results as VarJ on the paper's libraries, apart from explained differences; it also prints the paper's statistics (`wildj stats`), matching VarJ's reference runs. Rewrites are checked by compiling the rewritten code: the paper's five libraries and three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT) compile with no new errors. Since 1.1.0, one declaration can also be selected by its position, for the plugin's "generalize the declaration under the caret".
 
 ## Getting started
 
@@ -77,7 +77,7 @@ Exit status: 0 on success (compile errors in the sources are reported as warning
 
 The jar is also an OSGi bundle, `io.github.jgaltidor.wildj`, so Eclipse and jdt.ls can load it with the IDE's own JDT; `wildj-ide` uses it that way. The `api` package and `JdtAnalyzer` are the API (`package-info.java`); it follows Semantic Versioning from 1.0.0.
 
-**Getting it.** It isn't on Maven Central or GitHub Packages yet: `./gradlew publishToMavenLocal` installs `io.github.jgaltidor:wildj` in `~/.m2/repository`, at the version in `build.gradle` (`1.1.0`, the tag `v1.1.0`; `main` keeps that version until the next release). In Gradle or Maven, depend on it from `mavenLocal()`; JDT Core comes with it as a compile dependency. In a Tycho target platform, take wildj alone from Maven and JDT from the Eclipse release:
+**Getting it.** It isn't on Maven Central or GitHub Packages yet: `./gradlew publishToMavenLocal` installs `io.github.jgaltidor:wildj` in `~/.m2/repository`, at the version in `build.gradle` (`1.1.1`, the tag `v1.1.1`; `main` keeps that version until the next release). In Gradle or Maven, depend on it from `mavenLocal()`; JDT Core comes with it as a compile dependency. In a Tycho target platform, take wildj alone from Maven and JDT from the Eclipse release:
 
 ```xml
 <location includeDependencyDepth="none" includeSource="yes" missingManifest="error" type="Maven">
@@ -85,7 +85,7 @@ The jar is also an OSGi bundle, `io.github.jgaltidor.wildj`, so Eclipse and jdt.
     <dependency>
       <groupId>io.github.jgaltidor</groupId>
       <artifactId>wildj</artifactId>
-      <version>1.1.0</version>
+      <version>1.1.1</version>
       <type>jar</type>
     </dependency>
   </dependencies>
