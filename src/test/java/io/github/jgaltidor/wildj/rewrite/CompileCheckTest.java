@@ -66,7 +66,7 @@ class CompileCheckTest {
     @ParameterizedTest
     @ValueSource(strings = {"arraycapture", "arraystore", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
             "overloadrule", "overloadtakeover", "parens", "primitive", "scopes", "shareddecl", "typevarparams",
-            "varargs", "varargsarguments"})
+            "varargs", "varargsarguments", "enumconstants", "anonymousarguments"})
     void knownIssuesCompileAfterRewriting(String input) throws Exception {
         example(KNOWN_ISSUES.resolve(input), false);
     }
@@ -74,7 +74,7 @@ class CompileCheckTest {
     @ParameterizedTest
     @ValueSource(strings = {"arraycapture", "arraystore", "bridge", "conditional", "enhancedfor", "nestedprivate", "overload",
             "overloadrule", "overloadtakeover", "parens", "primitive", "scopes", "shareddecl", "typevarparams",
-            "varargs", "varargsarguments"})
+            "varargs", "varargsarguments", "enumconstants", "anonymousarguments"})
     void knownIssuesCompileAfterRewritingWithBodies(String input) throws Exception {
         example(KNOWN_ISSUES.resolve(input), true);
     }

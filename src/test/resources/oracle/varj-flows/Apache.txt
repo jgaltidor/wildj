@@ -977,7 +977,6 @@ edge	binary:java.util.Set#iterator()#return	org.apache.commons.collections15.map
 edge	binary:java.util.Set#iterator()#return	org.apache.commons.collections15.map.ListOrderedMap.EntrySetView#iterator()#return
 edge	binary:java.util.Set#iterator()#return	org.apache.commons.collections15.map.ListOrderedMap.KeySetView#iterator()#local:entryIterator@382
 edge	binary:java.util.Set#iterator()#return	org.apache.commons.collections15.map.ListOrderedMap.KeySetView#iterator()#return
-edge	binary:java.util.Set#iterator()#return	org.apache.commons.collections15.map.ListOrderedMap.ValuesView.#Anonymous#<init>(java.util.Iterator)#param0
 edge	binary:java.util.Set#iterator()#return	org.apache.commons.collections15.map.PredicatedMap#<init>(java.util.Map,org.apache.commons.collections15.Predicate,org.apache.commons.collections15.Predicate)#local:it@91
 edge	binary:java.util.Set#iterator()#return	org.apache.commons.collections15.map.SingletonMap.SingletonValues#iterator()#return
 edge	binary:java.util.Set#iterator()#return	org.apache.commons.collections15.map.StaticBucketMap.EntrySet#iterator()#return
@@ -4161,7 +4160,7 @@ edge	org.apache.commons.collections15.set.UnmodifiableSortedSet#subSet(java.lang
 edge	org.apache.commons.collections15.set.UnmodifiableSortedSet#tailSet(java.lang.Object)#return	binary:java.util.SortedSet#tailSet(java.lang.Object)#return
 edge	org.apache.commons.collections15.set.UnmodifiableSortedSet#tailSet(java.lang.Object)#return	org.apache.commons.collections15.set.AbstractSortedSetDecorator#tailSet(java.lang.Object)#return
 node	org.apache.commons.collections15.Bag#containsAll(java.util.Collection)#param0	useless	18
-node	org.apache.commons.collections15.Bag#iterator()#return	useful	855
+node	org.apache.commons.collections15.Bag#iterator()#return	useful	854
 node	org.apache.commons.collections15.Bag#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.Bag#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.Bag#uniqueSet()#return	useless	0
@@ -4204,7 +4203,7 @@ node	org.apache.commons.collections15.BeanMap#createWriteMethodArguments(java.la
 node	org.apache.commons.collections15.BeanMap#createWriteMethodArguments(java.lang.reflect.Method,java.lang.Object)#local:types@632	useless	0
 node	org.apache.commons.collections15.BeanMap#defaultTransformers	useless	0
 node	org.apache.commons.collections15.BeanMap#entryIterator()#local:iter@455	useful	0
-node	org.apache.commons.collections15.BeanMap#entryIterator()#return	useful	855
+node	org.apache.commons.collections15.BeanMap#entryIterator()#return	useful	854
 node	org.apache.commons.collections15.BeanMap#entrySet()#return	useless	2
 node	org.apache.commons.collections15.BeanMap#getType(java.lang.String)#return	useful	0
 node	org.apache.commons.collections15.BeanMap#getTypeTransformer(java.lang.Class)#param0	useful	1
@@ -4222,7 +4221,7 @@ node	org.apache.commons.collections15.BeanMap#values()#local:answer@393	useless	
 node	org.apache.commons.collections15.BeanMap#values()#local:iter@394	useless	0
 node	org.apache.commons.collections15.BeanMap#values()#return	useless	2
 node	org.apache.commons.collections15.BeanMap#writeMethods	useless	0
-node	org.apache.commons.collections15.BeanMap.#Anonymous#iterator()#return	useful	855
+node	org.apache.commons.collections15.BeanMap.#Anonymous#iterator()#return	useful	854
 node	org.apache.commons.collections15.BeanMap.#Anonymous#next()#return	useful	716
 node	org.apache.commons.collections15.BidiMap#inverseBidiMap()#return	useless	0
 node	org.apache.commons.collections15.BidiMap#mapIterator()#return	useful	743
@@ -4549,7 +4548,7 @@ node	org.apache.commons.collections15.IteratorUtils#toListIterator(java.util.Ite
 node	org.apache.commons.collections15.IteratorUtils#transformedIterator(java.util.Iterator,org.apache.commons.collections15.Transformer)#param0	useful	719
 node	org.apache.commons.collections15.IteratorUtils#transformedIterator(java.util.Iterator,org.apache.commons.collections15.Transformer)#param1	useful	719
 node	org.apache.commons.collections15.IteratorUtils#transformedIterator(java.util.Iterator,org.apache.commons.collections15.Transformer)#return	useful	0
-node	org.apache.commons.collections15.IteratorUtils#unmodifiableIterator(java.util.Iterator)#param0	useful	855
+node	org.apache.commons.collections15.IteratorUtils#unmodifiableIterator(java.util.Iterator)#param0	useful	854
 node	org.apache.commons.collections15.IteratorUtils#unmodifiableIterator(java.util.Iterator)#return	useful	0
 node	org.apache.commons.collections15.IteratorUtils#unmodifiableListIterator(java.util.ListIterator)#param0	useless	0
 node	org.apache.commons.collections15.IteratorUtils#unmodifiableListIterator(java.util.ListIterator)#return	useless	0
@@ -4870,7 +4869,7 @@ node	org.apache.commons.collections15.bag.AbstractMapBag#equals(java.lang.Object
 node	org.apache.commons.collections15.bag.AbstractMapBag#getMap()#return	useless	0
 node	org.apache.commons.collections15.bag.AbstractMapBag#hashCode()#local:entry@566	useful	0
 node	org.apache.commons.collections15.bag.AbstractMapBag#hashCode()#local:it@565	useful	1
-node	org.apache.commons.collections15.bag.AbstractMapBag#iterator()#return	useful	855
+node	org.apache.commons.collections15.bag.AbstractMapBag#iterator()#return	useful	854
 node	org.apache.commons.collections15.bag.AbstractMapBag#map	useless	0
 node	org.apache.commons.collections15.bag.AbstractMapBag#removeAll(java.util.Collection)#local:i@351	useless	0
 node	org.apache.commons.collections15.bag.AbstractMapBag#removeAll(java.util.Collection)#param0	useless	30
@@ -4948,7 +4947,7 @@ node	org.apache.commons.collections15.bag.UnmodifiableBag#<init>(org.apache.comm
 node	org.apache.commons.collections15.bag.UnmodifiableBag#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.bag.UnmodifiableBag#decorate(org.apache.commons.collections15.Bag)#param0	useless	0
 node	org.apache.commons.collections15.bag.UnmodifiableBag#decorate(org.apache.commons.collections15.Bag)#return	useless	0
-node	org.apache.commons.collections15.bag.UnmodifiableBag#iterator()#return	useful	855
+node	org.apache.commons.collections15.bag.UnmodifiableBag#iterator()#return	useful	854
 node	org.apache.commons.collections15.bag.UnmodifiableBag#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.bag.UnmodifiableBag#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.bag.UnmodifiableBag#uniqueSet()#local:set@138	useless	0
@@ -4957,7 +4956,7 @@ node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#<init>(org.apach
 node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#decorate(org.apache.commons.collections15.SortedBag)#param0	useless	0
 node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#decorate(org.apache.commons.collections15.SortedBag)#return	useless	0
-node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#iterator()#return	useful	855
+node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#iterator()#return	useful	854
 node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.bag.UnmodifiableSortedBag#uniqueSet()#local:set@138	useless	0
@@ -4977,12 +4976,12 @@ node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createBidiMap(
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createBidiMap(java.util.Map,java.util.Map,org.apache.commons.collections15.BidiMap)#param2	useless	3
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createBidiMap(java.util.Map,java.util.Map,org.apache.commons.collections15.BidiMap)#return	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createEntrySetIterator(java.util.Iterator)#param0	useful	720
-node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createEntrySetIterator(java.util.Iterator)#return	useful	855
+node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createEntrySetIterator(java.util.Iterator)#return	useful	854
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createKeySetIterator(java.util.Iterator)#param0	useful	720
-node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createKeySetIterator(java.util.Iterator)#return	useful	855
+node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createKeySetIterator(java.util.Iterator)#return	useful	854
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createMap()#return	useful	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createValuesIterator(java.util.Iterator)#param0	useful	720
-node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createValuesIterator(java.util.Iterator)#return	useful	855
+node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#createValuesIterator(java.util.Iterator)#return	useful	854
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#entrySet	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#entrySet()#return	useless	1
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap#forwardMap	useless	0
@@ -5002,7 +5001,7 @@ node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.BidiMapIterato
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.BidiMapIterator#last	useful	716
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.BidiMapIterator#parent	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySet#<init>(org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param0	useless	0
-node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySet#remove(java.lang.Object)#local:entry@574	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySetIterator#<init>(java.util.Iterator,org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param0	useful	719
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySetIterator#<init>(java.util.Iterator,org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param1	useless	0
@@ -5010,7 +5009,7 @@ node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySetIterat
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySetIterator#next()#return	useful	716
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.EntrySetIterator#parent	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.KeySet#<init>(org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param0	useless	0
-node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.KeySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.KeySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.KeySetIterator#<init>(java.util.Iterator,org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param0	useful	719
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.KeySetIterator#<init>(java.util.Iterator,org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param1	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.KeySetIterator#parent	useless	0
@@ -5018,7 +5017,7 @@ node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.MapEntry#<init
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.MapEntry#<init>(java.util.Map.Entry,org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param1	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.MapEntry#parent	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.Values#<init>(org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param0	useless	0
-node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.Values#iterator()#return	useful	855
+node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.Values#iterator()#return	useful	854
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.ValuesIterator#<init>(java.util.Iterator,org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param0	useful	719
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.ValuesIterator#<init>(java.util.Iterator,org.apache.commons.collections15.bidimap.AbstractDualBidiMap)#param1	useless	0
 node	org.apache.commons.collections15.bidimap.AbstractDualBidiMap.ValuesIterator#parent	useless	0
@@ -5218,7 +5217,7 @@ node	org.apache.commons.collections15.bidimap.TreeBidiMap.Node#setParent(org.apa
 node	org.apache.commons.collections15.bidimap.TreeBidiMap.Node#setRight(org.apache.commons.collections15.bidimap.TreeBidiMap.Node,@primitive.int)#param0	useless	0
 node	org.apache.commons.collections15.bidimap.TreeBidiMap.Node#swapColors(org.apache.commons.collections15.bidimap.TreeBidiMap.Node,@primitive.int)#param0	useless	0
 node	org.apache.commons.collections15.bidimap.TreeBidiMap.View#<init>(org.apache.commons.collections15.bidimap.TreeBidiMap,@primitive.int,@primitive.int)#param0	useful	0
-node	org.apache.commons.collections15.bidimap.TreeBidiMap.View#iterator()#return	useful	855
+node	org.apache.commons.collections15.bidimap.TreeBidiMap.View#iterator()#return	useful	854
 node	org.apache.commons.collections15.bidimap.TreeBidiMap.View#main	useless	0
 node	org.apache.commons.collections15.bidimap.TreeBidiMap.ViewIterator#<init>(org.apache.commons.collections15.bidimap.TreeBidiMap,@primitive.int,@primitive.int)#param0	useful	0
 node	org.apache.commons.collections15.bidimap.TreeBidiMap.ViewIterator#lastReturnedNode	useless	0
@@ -5286,7 +5285,7 @@ node	org.apache.commons.collections15.buffer.BlockingBuffer#addAll(java.util.Col
 node	org.apache.commons.collections15.buffer.BlockingBuffer#decorate(org.apache.commons.collections15.Buffer)#param0	useless	2
 node	org.apache.commons.collections15.buffer.BlockingBuffer#decorate(org.apache.commons.collections15.Buffer)#return	useless	1
 node	org.apache.commons.collections15.buffer.BoundedFifoBuffer#<init>(java.util.Collection)#param0	useless	0
-node	org.apache.commons.collections15.buffer.BoundedFifoBuffer#iterator()#return	useful	855
+node	org.apache.commons.collections15.buffer.BoundedFifoBuffer#iterator()#return	useful	854
 node	org.apache.commons.collections15.buffer.BoundedFifoBuffer#writeObject(java.io.ObjectOutputStream)#local:it@119	useless	0
 node	org.apache.commons.collections15.buffer.CircularFifoBuffer#<init>(java.util.Collection)#param0	useless	0
 node	org.apache.commons.collections15.buffer.PredicatedBuffer#<init>(org.apache.commons.collections15.Buffer,org.apache.commons.collections15.Predicate)#param0	useless	0
@@ -5301,7 +5300,7 @@ node	org.apache.commons.collections15.buffer.PriorityBuffer#<init>(@primitive.in
 node	org.apache.commons.collections15.buffer.PriorityBuffer#<init>(java.util.Comparator)#param0	useless	0
 node	org.apache.commons.collections15.buffer.PriorityBuffer#comparator	useless	0
 node	org.apache.commons.collections15.buffer.PriorityBuffer#comparator()#return	useless	0
-node	org.apache.commons.collections15.buffer.PriorityBuffer#iterator()#return	useful	855
+node	org.apache.commons.collections15.buffer.PriorityBuffer#iterator()#return	useful	854
 node	org.apache.commons.collections15.buffer.SynchronizedBuffer#<init>(org.apache.commons.collections15.Buffer)#param0	useless	0
 node	org.apache.commons.collections15.buffer.SynchronizedBuffer#<init>(org.apache.commons.collections15.Buffer,java.lang.Object)#param0	useless	0
 node	org.apache.commons.collections15.buffer.SynchronizedBuffer#decorate(org.apache.commons.collections15.Buffer)#param0	useless	2
@@ -5316,13 +5315,13 @@ node	org.apache.commons.collections15.buffer.TransformedBuffer#getBuffer()#retur
 node	org.apache.commons.collections15.buffer.TypedBuffer#decorate(org.apache.commons.collections15.Buffer,java.lang.Class)#param0	useless	0
 node	org.apache.commons.collections15.buffer.TypedBuffer#decorate(org.apache.commons.collections15.Buffer,java.lang.Class)#param1	useful	2
 node	org.apache.commons.collections15.buffer.TypedBuffer#decorate(org.apache.commons.collections15.Buffer,java.lang.Class)#return	useless	0
-node	org.apache.commons.collections15.buffer.UnboundedFifoBuffer#iterator()#return	useful	855
+node	org.apache.commons.collections15.buffer.UnboundedFifoBuffer#iterator()#return	useful	854
 node	org.apache.commons.collections15.buffer.UnboundedFifoBuffer#writeObject(java.io.ObjectOutputStream)#local:it@119	useless	0
 node	org.apache.commons.collections15.buffer.UnmodifiableBuffer#<init>(org.apache.commons.collections15.Buffer)#param0	useless	0
 node	org.apache.commons.collections15.buffer.UnmodifiableBuffer#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.buffer.UnmodifiableBuffer#decorate(org.apache.commons.collections15.Buffer)#param0	useless	0
 node	org.apache.commons.collections15.buffer.UnmodifiableBuffer#decorate(org.apache.commons.collections15.Buffer)#return	useless	0
-node	org.apache.commons.collections15.buffer.UnmodifiableBuffer#iterator()#return	useful	855
+node	org.apache.commons.collections15.buffer.UnmodifiableBuffer#iterator()#return	useful	854
 node	org.apache.commons.collections15.buffer.UnmodifiableBuffer#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.buffer.UnmodifiableBuffer#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#<init>(java.util.Collection)#param0	useless	0
@@ -5330,7 +5329,7 @@ node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#add
 node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#collection	useless	0
 node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#containsAll(java.util.Collection)#param0	useless	18
 node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#getCollection()#return	useless	0
-node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#iterator()#return	useful	855
+node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#iterator()#return	useful	854
 node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.AbstractCollectionDecorator#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.AbstractSerializableCollectionDecorator#<init>(java.util.Collection)#param0	useless	0
@@ -5347,7 +5346,7 @@ node	org.apache.commons.collections15.collection.CompositeCollection#containsAll
 node	org.apache.commons.collections15.collection.CompositeCollection#containsAll(java.util.Collection)#param0	useless	18
 node	org.apache.commons.collections15.collection.CompositeCollection#getCollections()#return	useless	0
 node	org.apache.commons.collections15.collection.CompositeCollection#iterator()#local:chain@146	useless	0
-node	org.apache.commons.collections15.collection.CompositeCollection#iterator()#return	useful	855
+node	org.apache.commons.collections15.collection.CompositeCollection#iterator()#return	useful	854
 node	org.apache.commons.collections15.collection.CompositeCollection#mutator	useless	0
 node	org.apache.commons.collections15.collection.CompositeCollection#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.CompositeCollection#removeComposited(java.util.Collection)#local:list@368	useless	0
@@ -5380,7 +5379,7 @@ node	org.apache.commons.collections15.collection.SynchronizedCollection#collecti
 node	org.apache.commons.collections15.collection.SynchronizedCollection#containsAll(java.util.Collection)#param0	useless	18
 node	org.apache.commons.collections15.collection.SynchronizedCollection#decorate(java.util.Collection)#param0	useless	0
 node	org.apache.commons.collections15.collection.SynchronizedCollection#decorate(java.util.Collection)#return	useless	0
-node	org.apache.commons.collections15.collection.SynchronizedCollection#iterator()#return	useful	855
+node	org.apache.commons.collections15.collection.SynchronizedCollection#iterator()#return	useful	854
 node	org.apache.commons.collections15.collection.SynchronizedCollection#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.SynchronizedCollection#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.TransformedCollection#<init>(java.util.Collection,org.apache.commons.collections15.Transformer)#param0	useless	0
@@ -5405,14 +5404,14 @@ node	org.apache.commons.collections15.collection.UnmodifiableBoundedCollection#d
 node	org.apache.commons.collections15.collection.UnmodifiableBoundedCollection#decorate(org.apache.commons.collections15.BoundedCollection)#return	useless	0
 node	org.apache.commons.collections15.collection.UnmodifiableBoundedCollection#decorateUsing(java.util.Collection)#param0	useless	0
 node	org.apache.commons.collections15.collection.UnmodifiableBoundedCollection#decorateUsing(java.util.Collection)#return	useless	0
-node	org.apache.commons.collections15.collection.UnmodifiableBoundedCollection#iterator()#return	useful	855
+node	org.apache.commons.collections15.collection.UnmodifiableBoundedCollection#iterator()#return	useful	854
 node	org.apache.commons.collections15.collection.UnmodifiableBoundedCollection#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.UnmodifiableBoundedCollection#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.UnmodifiableCollection#<init>(java.util.Collection)#param0	useless	0
 node	org.apache.commons.collections15.collection.UnmodifiableCollection#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.collection.UnmodifiableCollection#decorate(java.util.Collection)#param0	useless	0
 node	org.apache.commons.collections15.collection.UnmodifiableCollection#decorate(java.util.Collection)#return	useless	0
-node	org.apache.commons.collections15.collection.UnmodifiableCollection#iterator()#return	useful	855
+node	org.apache.commons.collections15.collection.UnmodifiableCollection#iterator()#return	useful	854
 node	org.apache.commons.collections15.collection.UnmodifiableCollection#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.collection.UnmodifiableCollection#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.comparators.ComparableComparator#getInstance()#return	useful	0
@@ -5828,8 +5827,8 @@ node	org.apache.commons.collections15.iterators.TransformIterator#setTransformer
 node	org.apache.commons.collections15.iterators.TransformIterator#transformer	useful	717
 node	org.apache.commons.collections15.iterators.UniqueFilterIterator#<init>(java.util.Iterator)#param0	useful	3
 node	org.apache.commons.collections15.iterators.UnmodifiableIterator#<init>(java.util.Iterator)#param0	useful	717
-node	org.apache.commons.collections15.iterators.UnmodifiableIterator#decorate(java.util.Iterator)#param0	useful	855
-node	org.apache.commons.collections15.iterators.UnmodifiableIterator#decorate(java.util.Iterator)#return	useful	855
+node	org.apache.commons.collections15.iterators.UnmodifiableIterator#decorate(java.util.Iterator)#param0	useful	854
+node	org.apache.commons.collections15.iterators.UnmodifiableIterator#decorate(java.util.Iterator)#return	useful	854
 node	org.apache.commons.collections15.iterators.UnmodifiableIterator#iterator	useful	716
 node	org.apache.commons.collections15.iterators.UnmodifiableListIterator#<init>(java.util.ListIterator)#param0	useless	0
 node	org.apache.commons.collections15.iterators.UnmodifiableListIterator#decorate(java.util.ListIterator)#param0	useless	0
@@ -5876,7 +5875,7 @@ node	org.apache.commons.collections15.list.AbstractLinkedList#containsAll(java.u
 node	org.apache.commons.collections15.list.AbstractLinkedList#createHeaderNode()#return	useless	0
 node	org.apache.commons.collections15.list.AbstractLinkedList#createNode(java.lang.Object)#return	useless	0
 node	org.apache.commons.collections15.list.AbstractLinkedList#createSubListIterator(org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList)#param0	useless	0
-node	org.apache.commons.collections15.list.AbstractLinkedList#createSubListIterator(org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList)#return	useful	855
+node	org.apache.commons.collections15.list.AbstractLinkedList#createSubListIterator(org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList)#return	useful	854
 node	org.apache.commons.collections15.list.AbstractLinkedList#createSubListListIterator(org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList,@primitive.int)#param0	useless	0
 node	org.apache.commons.collections15.list.AbstractLinkedList#createSubListListIterator(org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList,@primitive.int)#return	useless	0
 node	org.apache.commons.collections15.list.AbstractLinkedList#doWriteObject(java.io.ObjectOutputStream)#local:itr@566	useless	0
@@ -5891,7 +5890,7 @@ node	org.apache.commons.collections15.list.AbstractLinkedList#getNode(@primitive
 node	org.apache.commons.collections15.list.AbstractLinkedList#hashCode()#local:it@349	useless	0
 node	org.apache.commons.collections15.list.AbstractLinkedList#header	useless	0
 node	org.apache.commons.collections15.list.AbstractLinkedList#indexOf(java.lang.Object)#local:node@130	useless	0
-node	org.apache.commons.collections15.list.AbstractLinkedList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.AbstractLinkedList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.AbstractLinkedList#lastIndexOf(java.lang.Object)#local:node@141	useless	0
 node	org.apache.commons.collections15.list.AbstractLinkedList#listIterator()#return	useless	1
 node	org.apache.commons.collections15.list.AbstractLinkedList#listIterator(@primitive.int)#return	useless	1
@@ -5919,7 +5918,7 @@ node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#<ini
 node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#addAll(@primitive.int,java.util.Collection)#param1	useless	14
 node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#clear()#local:it@983	useless	0
-node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#listIterator(@primitive.int)#return	useless	2
 node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#parent	useless	0
 node	org.apache.commons.collections15.list.AbstractLinkedList.LinkedSubList#subList(@primitive.int,@primitive.int)#return	useful	2
@@ -5959,7 +5958,7 @@ node	org.apache.commons.collections15.list.CursorableLinkedList#cursor()#return	
 node	org.apache.commons.collections15.list.CursorableLinkedList#cursor(@primitive.int)#local:cursor@204	useless	0
 node	org.apache.commons.collections15.list.CursorableLinkedList#cursor(@primitive.int)#return	useless	0
 node	org.apache.commons.collections15.list.CursorableLinkedList#cursors	useless	0
-node	org.apache.commons.collections15.list.CursorableLinkedList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.CursorableLinkedList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.CursorableLinkedList#listIterator()#return	useless	2
 node	org.apache.commons.collections15.list.CursorableLinkedList#listIterator(@primitive.int)#return	useless	2
 node	org.apache.commons.collections15.list.CursorableLinkedList#registerCursor(org.apache.commons.collections15.list.CursorableLinkedList.Cursor)#local:it@269	useful	0
@@ -5995,7 +5994,7 @@ node	org.apache.commons.collections15.list.FastArrayList#equals(java.lang.Object
 node	org.apache.commons.collections15.list.FastArrayList#equals(java.lang.Object)#local:lo@364	useless	0
 node	org.apache.commons.collections15.list.FastArrayList#hashCode()#local:i@422	useless	0
 node	org.apache.commons.collections15.list.FastArrayList#hashCode()#local:i@431	useless	0
-node	org.apache.commons.collections15.list.FastArrayList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.FastArrayList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.FastArrayList#list	useless	0
 node	org.apache.commons.collections15.list.FastArrayList#listIterator()#return	useless	3
 node	org.apache.commons.collections15.list.FastArrayList#listIterator(@primitive.int)#return	useless	3
@@ -6021,7 +6020,7 @@ node	org.apache.commons.collections15.list.FastArrayList.SubList#containsAll(jav
 node	org.apache.commons.collections15.list.FastArrayList.SubList#expected	useless	0
 node	org.apache.commons.collections15.list.FastArrayList.SubList#get(java.util.List)#param0	useless	0
 node	org.apache.commons.collections15.list.FastArrayList.SubList#get(java.util.List)#return	useless	0
-node	org.apache.commons.collections15.list.FastArrayList.SubList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.FastArrayList.SubList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.FastArrayList.SubList#listIterator()#return	useless	1
 node	org.apache.commons.collections15.list.FastArrayList.SubList#listIterator(@primitive.int)#return	useless	1
 node	org.apache.commons.collections15.list.FastArrayList.SubList#remove(@primitive.int)#local:temp@1027	useless	0
@@ -6042,7 +6041,7 @@ node	org.apache.commons.collections15.list.FixedSizeList#addAll(@primitive.int,j
 node	org.apache.commons.collections15.list.FixedSizeList#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.list.FixedSizeList#decorate(java.util.List)#param0	useless	0
 node	org.apache.commons.collections15.list.FixedSizeList#decorate(java.util.List)#return	useless	0
-node	org.apache.commons.collections15.list.FixedSizeList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.FixedSizeList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.FixedSizeList#listIterator()#return	useless	2
 node	org.apache.commons.collections15.list.FixedSizeList#listIterator(@primitive.int)#return	useless	2
 node	org.apache.commons.collections15.list.FixedSizeList#removeAll(java.util.Collection)#param0	useless	30
@@ -6093,7 +6092,7 @@ node	org.apache.commons.collections15.list.SetUniqueList#decorate(java.util.List
 node	org.apache.commons.collections15.list.SetUniqueList#decorate(java.util.List)#local:temp@73	useless	0
 node	org.apache.commons.collections15.list.SetUniqueList#decorate(java.util.List)#param0	useless	0
 node	org.apache.commons.collections15.list.SetUniqueList#decorate(java.util.List)#return	useless	0
-node	org.apache.commons.collections15.list.SetUniqueList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.SetUniqueList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.SetUniqueList#listIterator()#return	useless	2
 node	org.apache.commons.collections15.list.SetUniqueList#listIterator(@primitive.int)#return	useless	2
 node	org.apache.commons.collections15.list.SetUniqueList#removeAll(java.util.Collection)#param0	useless	30
@@ -6130,7 +6129,7 @@ node	org.apache.commons.collections15.list.TransformedList#subList(@primitive.in
 node	org.apache.commons.collections15.list.TransformedList#subList(@primitive.int,@primitive.int)#return	useless	1
 node	org.apache.commons.collections15.list.TransformedList.TransformedListIterator#<init>(java.util.ListIterator)#param0	useless	0
 node	org.apache.commons.collections15.list.TreeList#<init>(java.util.Collection)#param0	useless	0
-node	org.apache.commons.collections15.list.TreeList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.TreeList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.TreeList#listIterator()#return	useless	2
 node	org.apache.commons.collections15.list.TreeList#listIterator(@primitive.int)#return	useless	2
 node	org.apache.commons.collections15.list.TreeList#root	useless	0
@@ -6184,7 +6183,7 @@ node	org.apache.commons.collections15.list.UnmodifiableList#addAll(@primitive.in
 node	org.apache.commons.collections15.list.UnmodifiableList#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.list.UnmodifiableList#decorate(java.util.List)#param0	useless	0
 node	org.apache.commons.collections15.list.UnmodifiableList#decorate(java.util.List)#return	useless	0
-node	org.apache.commons.collections15.list.UnmodifiableList#iterator()#return	useful	855
+node	org.apache.commons.collections15.list.UnmodifiableList#iterator()#return	useful	854
 node	org.apache.commons.collections15.list.UnmodifiableList#listIterator()#return	useless	2
 node	org.apache.commons.collections15.list.UnmodifiableList#listIterator(@primitive.int)#return	useless	2
 node	org.apache.commons.collections15.list.UnmodifiableList#removeAll(java.util.Collection)#param0	useless	30
@@ -6201,9 +6200,9 @@ node	org.apache.commons.collections15.map.AbstractHashedMap#containsValue(java.l
 node	org.apache.commons.collections15.map.AbstractHashedMap#containsValue(java.lang.Object)#local:entry@264	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap#createEntry(org.apache.commons.collections15.map.AbstractHashedMap.HashEntry,@primitive.int,java.lang.Object,java.lang.Object)#param0	useless	4
 node	org.apache.commons.collections15.map.AbstractHashedMap#createEntry(org.apache.commons.collections15.map.AbstractHashedMap.HashEntry,@primitive.int,java.lang.Object,java.lang.Object)#return	useless	0
-node	org.apache.commons.collections15.map.AbstractHashedMap#createEntrySetIterator()#return	useful	858
-node	org.apache.commons.collections15.map.AbstractHashedMap#createKeySetIterator()#return	useful	858
-node	org.apache.commons.collections15.map.AbstractHashedMap#createValuesIterator()#return	useful	858
+node	org.apache.commons.collections15.map.AbstractHashedMap#createEntrySetIterator()#return	useful	857
+node	org.apache.commons.collections15.map.AbstractHashedMap#createKeySetIterator()#return	useful	857
+node	org.apache.commons.collections15.map.AbstractHashedMap#createValuesIterator()#return	useful	857
 node	org.apache.commons.collections15.map.AbstractHashedMap#data	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap#destroyEntry(org.apache.commons.collections15.map.AbstractHashedMap.HashEntry)#param0	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap#doWriteObject(java.io.ObjectOutputStream)#local:it@1197	useless	0
@@ -6246,7 +6245,7 @@ node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySet#<init>(org.
 node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySet#contains(java.util.Map.Entry)#local:e@822	useful	1
 node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySet#contains(java.util.Map.Entry)#local:match@823	useful	0
 node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySet#contains(java.util.Map.Entry)#param0	useful	2
-node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySet#parent	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySet#remove(java.lang.Object)#local:entry@834	useful	0
 node	org.apache.commons.collections15.map.AbstractHashedMap.EntrySetIterator#<init>(org.apache.commons.collections15.map.AbstractHashedMap)#param0	useless	0
@@ -6270,18 +6269,18 @@ node	org.apache.commons.collections15.map.AbstractHashedMap.HashMapIterator#getK
 node	org.apache.commons.collections15.map.AbstractHashedMap.HashMapIterator#getValue()#local:current@755	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap.HashMapIterator#setValue(java.lang.Object)#local:current@763	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap.KeySet#<init>(org.apache.commons.collections15.map.AbstractHashedMap)#param0	useless	0
-node	org.apache.commons.collections15.map.AbstractHashedMap.KeySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.AbstractHashedMap.KeySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.AbstractHashedMap.KeySet#parent	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap.KeySetIterator#<init>(org.apache.commons.collections15.map.AbstractHashedMap)#param0	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap.Values#<init>(org.apache.commons.collections15.map.AbstractHashedMap)#param0	useless	0
-node	org.apache.commons.collections15.map.AbstractHashedMap.Values#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.AbstractHashedMap.Values#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.AbstractHashedMap.Values#parent	useless	0
 node	org.apache.commons.collections15.map.AbstractHashedMap.ValuesIterator#<init>(org.apache.commons.collections15.map.AbstractHashedMap)#param0	useless	0
 node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator#<init>(java.util.Map)#param0	useless	0
 node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator#entrySet()#return	useless	2
 node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator.EntrySet#<init>(java.util.Set,org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator)#param0	useless	0
 node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator.EntrySet#<init>(java.util.Set,org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator)#param1	useless	0
-node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator.EntrySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator.EntrySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator.EntrySet#parent	useless	0
 node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator.EntrySetIterator#<init>(java.util.Iterator,org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator)#param0	useful	719
 node	org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator.EntrySetIterator#<init>(java.util.Iterator,org.apache.commons.collections15.map.AbstractInputCheckedMapDecorator)#param1	useless	0
@@ -6298,9 +6297,9 @@ node	org.apache.commons.collections15.map.AbstractLinkedMap#containsValue(java.l
 node	org.apache.commons.collections15.map.AbstractLinkedMap#containsValue(java.lang.Object)#local:entry@143	useless	0
 node	org.apache.commons.collections15.map.AbstractLinkedMap#createEntry(org.apache.commons.collections15.map.AbstractHashedMap.HashEntry,@primitive.int,java.lang.Object,java.lang.Object)#param0	useless	4
 node	org.apache.commons.collections15.map.AbstractLinkedMap#createEntry(org.apache.commons.collections15.map.AbstractHashedMap.HashEntry,@primitive.int,java.lang.Object,java.lang.Object)#return	useless	1
-node	org.apache.commons.collections15.map.AbstractLinkedMap#createEntrySetIterator()#return	useful	858
-node	org.apache.commons.collections15.map.AbstractLinkedMap#createKeySetIterator()#return	useful	858
-node	org.apache.commons.collections15.map.AbstractLinkedMap#createValuesIterator()#return	useful	858
+node	org.apache.commons.collections15.map.AbstractLinkedMap#createEntrySetIterator()#return	useful	857
+node	org.apache.commons.collections15.map.AbstractLinkedMap#createKeySetIterator()#return	useful	857
+node	org.apache.commons.collections15.map.AbstractLinkedMap#createValuesIterator()#return	useful	857
 node	org.apache.commons.collections15.map.AbstractLinkedMap#entryAfter(org.apache.commons.collections15.map.AbstractLinkedMap.LinkEntry)#param0	useless	0
 node	org.apache.commons.collections15.map.AbstractLinkedMap#entryAfter(org.apache.commons.collections15.map.AbstractLinkedMap.LinkEntry)#return	useless	0
 node	org.apache.commons.collections15.map.AbstractLinkedMap#entryBefore(org.apache.commons.collections15.map.AbstractLinkedMap.LinkEntry)#param0	useless	0
@@ -6349,9 +6348,9 @@ node	org.apache.commons.collections15.map.AbstractOrderedMapDecorator#orderedMap
 node	org.apache.commons.collections15.map.AbstractReferenceMap#containsKey(java.lang.Object)#local:entry@204	useless	0
 node	org.apache.commons.collections15.map.AbstractReferenceMap#createEntry(org.apache.commons.collections15.map.AbstractHashedMap.HashEntry,@primitive.int,java.lang.Object,java.lang.Object)#param0	useless	4
 node	org.apache.commons.collections15.map.AbstractReferenceMap#createEntry(org.apache.commons.collections15.map.AbstractHashedMap.HashEntry,@primitive.int,java.lang.Object,java.lang.Object)#return	useless	1
-node	org.apache.commons.collections15.map.AbstractReferenceMap#createEntrySetIterator()#return	useful	858
-node	org.apache.commons.collections15.map.AbstractReferenceMap#createKeySetIterator()#return	useful	858
-node	org.apache.commons.collections15.map.AbstractReferenceMap#createValuesIterator()#return	useful	858
+node	org.apache.commons.collections15.map.AbstractReferenceMap#createEntrySetIterator()#return	useful	857
+node	org.apache.commons.collections15.map.AbstractReferenceMap#createKeySetIterator()#return	useful	857
+node	org.apache.commons.collections15.map.AbstractReferenceMap#createValuesIterator()#return	useful	857
 node	org.apache.commons.collections15.map.AbstractReferenceMap#doWriteObject(java.io.ObjectOutputStream)#local:it@983	useless	0
 node	org.apache.commons.collections15.map.AbstractReferenceMap#entrySet()#return	useless	3
 node	org.apache.commons.collections15.map.AbstractReferenceMap#get(java.lang.Object)#local:entry@233	useful	716
@@ -6469,7 +6468,7 @@ node	org.apache.commons.collections15.map.FastHashMap.CollectionView#addAll(java
 node	org.apache.commons.collections15.map.FastHashMap.CollectionView#containsAll(java.util.Collection)#param0	useless	18
 node	org.apache.commons.collections15.map.FastHashMap.CollectionView#get(java.util.Map)#param0	useless	4
 node	org.apache.commons.collections15.map.FastHashMap.CollectionView#get(java.util.Map)#return	useless	0
-node	org.apache.commons.collections15.map.FastHashMap.CollectionView#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.FastHashMap.CollectionView#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.FastHashMap.CollectionView#iteratorNext(java.util.Map.Entry)#param0	useful	720
 node	org.apache.commons.collections15.map.FastHashMap.CollectionView#remove(java.lang.Object)#local:temp@482	useless	0
 node	org.apache.commons.collections15.map.FastHashMap.CollectionView#removeAll(java.util.Collection)#local:temp@497	useless	0
@@ -6517,7 +6516,7 @@ node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#addAll(java
 node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#containsAll(java.util.Collection)#param0	useless	18
 node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#get(java.util.Map)#param0	useless	4
 node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#get(java.util.Map)#return	useless	0
-node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#iteratorNext(java.util.Map.Entry)#param0	useful	716
 node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#remove(java.lang.Object)#local:temp@588	useless	0
 node	org.apache.commons.collections15.map.FastTreeMap.CollectionView#removeAll(java.util.Collection)#local:temp@603	useless	0
@@ -6580,7 +6579,7 @@ node	org.apache.commons.collections15.map.Flat3Map#putAll(java.util.Map)#param0	
 node	org.apache.commons.collections15.map.Flat3Map#values()#return	useless	1
 node	org.apache.commons.collections15.map.Flat3Map#writeObject(java.io.ObjectOutputStream)#local:it@1008	useless	0
 node	org.apache.commons.collections15.map.Flat3Map.EntrySet#<init>(org.apache.commons.collections15.map.Flat3Map)#param0	useless	0
-node	org.apache.commons.collections15.map.Flat3Map.EntrySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.Flat3Map.EntrySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.Flat3Map.EntrySet#parent	useless	0
 node	org.apache.commons.collections15.map.Flat3Map.EntrySet#remove(java.lang.Object)#local:entry@727	useless	0
 node	org.apache.commons.collections15.map.Flat3Map.EntrySetIterator#<init>(org.apache.commons.collections15.map.Flat3Map)#param0	useless	0
@@ -6592,11 +6591,11 @@ node	org.apache.commons.collections15.map.Flat3Map.IteratorBase#equals(java.lang
 node	org.apache.commons.collections15.map.Flat3Map.IteratorBase#parent	useless	0
 node	org.apache.commons.collections15.map.Flat3Map.IteratorBase#superNext()#return	useful	716
 node	org.apache.commons.collections15.map.Flat3Map.KeySet#<init>(org.apache.commons.collections15.map.Flat3Map)#param0	useless	0
-node	org.apache.commons.collections15.map.Flat3Map.KeySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.Flat3Map.KeySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.Flat3Map.KeySet#parent	useless	0
 node	org.apache.commons.collections15.map.Flat3Map.KeySetIterator#<init>(org.apache.commons.collections15.map.Flat3Map)#param0	useless	0
 node	org.apache.commons.collections15.map.Flat3Map.Values#<init>(org.apache.commons.collections15.map.Flat3Map)#param0	useless	0
-node	org.apache.commons.collections15.map.Flat3Map.Values#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.Flat3Map.Values#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.Flat3Map.Values#parent	useless	0
 node	org.apache.commons.collections15.map.Flat3Map.ValuesIterator#<init>(org.apache.commons.collections15.map.Flat3Map)#param0	useless	0
 node	org.apache.commons.collections15.map.HashedMap#<init>(java.util.Map)#param0	useless	0
@@ -6649,7 +6648,7 @@ node	org.apache.commons.collections15.map.LinkedMap#asList()#return	useless	0
 node	org.apache.commons.collections15.map.LinkedMap#indexOf(java.lang.Object)#local:entry@157	useless	0
 node	org.apache.commons.collections15.map.LinkedMap.LinkedMapList#<init>(org.apache.commons.collections15.map.LinkedMap)#param0	useless	0
 node	org.apache.commons.collections15.map.LinkedMap.LinkedMapList#containsAll(java.util.Collection)#param0	useless	18
-node	org.apache.commons.collections15.map.LinkedMap.LinkedMapList#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.LinkedMap.LinkedMapList#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.LinkedMap.LinkedMapList#listIterator()#return	useless	2
 node	org.apache.commons.collections15.map.LinkedMap.LinkedMapList#listIterator(@primitive.int)#return	useless	2
 node	org.apache.commons.collections15.map.LinkedMap.LinkedMapList#parent	useless	0
@@ -6677,11 +6676,11 @@ node	org.apache.commons.collections15.map.ListOrderedMap.EntrySetView#containsAl
 node	org.apache.commons.collections15.map.ListOrderedMap.EntrySetView#entrySet	useless	0
 node	org.apache.commons.collections15.map.ListOrderedMap.EntrySetView#getEntrySet()#return	useless	0
 node	org.apache.commons.collections15.map.ListOrderedMap.EntrySetView#insertOrder	useless	0
-node	org.apache.commons.collections15.map.ListOrderedMap.EntrySetView#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.ListOrderedMap.EntrySetView#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.ListOrderedMap.EntrySetView#parent	useless	0
 node	org.apache.commons.collections15.map.ListOrderedMap.KeySetView#<init>(org.apache.commons.collections15.map.ListOrderedMap)#param0	useless	0
-node	org.apache.commons.collections15.map.ListOrderedMap.KeySetView#iterator()#local:entryIterator@382	useful	855
-node	org.apache.commons.collections15.map.ListOrderedMap.KeySetView#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.ListOrderedMap.KeySetView#iterator()#local:entryIterator@382	useful	854
+node	org.apache.commons.collections15.map.ListOrderedMap.KeySetView#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.ListOrderedMap.KeySetView#parent	useless	0
 node	org.apache.commons.collections15.map.ListOrderedMap.ListOrderedIterator#<init>(org.apache.commons.collections15.map.ListOrderedMap,java.util.List)#param0	useless	0
 node	org.apache.commons.collections15.map.ListOrderedMap.ListOrderedIterator#<init>(org.apache.commons.collections15.map.ListOrderedMap,java.util.List)#param1	useless	0
@@ -6694,7 +6693,7 @@ node	org.apache.commons.collections15.map.ListOrderedMap.ListOrderedMapIterator#
 node	org.apache.commons.collections15.map.ListOrderedMap.ListOrderedMapIterator#iterator	useless	0
 node	org.apache.commons.collections15.map.ListOrderedMap.ListOrderedMapIterator#parent	useless	0
 node	org.apache.commons.collections15.map.ListOrderedMap.ValuesView#<init>(org.apache.commons.collections15.map.ListOrderedMap)#param0	useless	0
-node	org.apache.commons.collections15.map.ListOrderedMap.ValuesView#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.ListOrderedMap.ValuesView#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.ListOrderedMap.ValuesView#parent	useless	0
 node	org.apache.commons.collections15.map.MultiKeyMap#<init>(org.apache.commons.collections15.map.AbstractHashedMap)#param0	useless	0
 node	org.apache.commons.collections15.map.MultiKeyMap#containsKey(Object[])#local:entry@153	useless	0
@@ -6769,7 +6768,7 @@ node	org.apache.commons.collections15.map.SingletonMap#values()#return	useless	1
 node	org.apache.commons.collections15.map.SingletonMap.SingletonMapIterator#<init>(org.apache.commons.collections15.map.SingletonMap)#param0	useless	0
 node	org.apache.commons.collections15.map.SingletonMap.SingletonMapIterator#parent	useless	0
 node	org.apache.commons.collections15.map.SingletonMap.SingletonValues#<init>(org.apache.commons.collections15.map.SingletonMap)#param0	useless	0
-node	org.apache.commons.collections15.map.SingletonMap.SingletonValues#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.SingletonMap.SingletonValues#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.SingletonMap.SingletonValues#parent	useless	0
 node	org.apache.commons.collections15.map.StaticBucketMap#buckets	useless	0
 node	org.apache.commons.collections15.map.StaticBucketMap#containsKey(java.lang.Object)#local:n@229	useless	0
@@ -6790,7 +6789,7 @@ node	org.apache.commons.collections15.map.StaticBucketMap#values()#return	useles
 node	org.apache.commons.collections15.map.StaticBucketMap.EntryIterator#next()#return	useful	716
 node	org.apache.commons.collections15.map.StaticBucketMap.EntrySet#contains(java.lang.Object)#local:entry@570	useless	0
 node	org.apache.commons.collections15.map.StaticBucketMap.EntrySet#contains(java.lang.Object)#local:n@573	useless	0
-node	org.apache.commons.collections15.map.StaticBucketMap.EntrySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.StaticBucketMap.EntrySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.StaticBucketMap.EntrySet#remove(java.lang.Object)#local:entry@584	useless	0
 node	org.apache.commons.collections15.map.StaticBucketMap.EntrySet#remove(java.lang.Object)#local:n@587	useless	0
 node	org.apache.commons.collections15.map.StaticBucketMap.IteratorBase#current	useless	0
@@ -6798,11 +6797,11 @@ node	org.apache.commons.collections15.map.StaticBucketMap.IteratorBase#hasNext()
 node	org.apache.commons.collections15.map.StaticBucketMap.IteratorBase#last	useful	718
 node	org.apache.commons.collections15.map.StaticBucketMap.IteratorBase#nextEntry()#return	useful	717
 node	org.apache.commons.collections15.map.StaticBucketMap.IteratorBase#superNext()#return	useful	716
-node	org.apache.commons.collections15.map.StaticBucketMap.KeySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.StaticBucketMap.KeySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.StaticBucketMap.KeySet#remove(java.lang.Object)#local:n@621	useless	0
 node	org.apache.commons.collections15.map.StaticBucketMap.Node#equals(java.lang.Object)#local:e2@470	useless	0
 node	org.apache.commons.collections15.map.StaticBucketMap.Node#next	useless	0
-node	org.apache.commons.collections15.map.StaticBucketMap.Values#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.StaticBucketMap.Values#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.TransformedMap#<init>(java.util.Map,org.apache.commons.collections15.Transformer,org.apache.commons.collections15.Transformer)#param0	useful	0
 node	org.apache.commons.collections15.map.TransformedMap#<init>(java.util.Map,org.apache.commons.collections15.Transformer,org.apache.commons.collections15.Transformer)#param1	useful	0
 node	org.apache.commons.collections15.map.TransformedMap#<init>(java.util.Map,org.apache.commons.collections15.Transformer,org.apache.commons.collections15.Transformer)#param2	useful	0
@@ -6846,7 +6845,7 @@ node	org.apache.commons.collections15.map.UnmodifiableEntrySet#add(java.util.Map
 node	org.apache.commons.collections15.map.UnmodifiableEntrySet#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.map.UnmodifiableEntrySet#decorate(java.util.Set)#param0	useless	0
 node	org.apache.commons.collections15.map.UnmodifiableEntrySet#decorate(java.util.Set)#return	useless	0
-node	org.apache.commons.collections15.map.UnmodifiableEntrySet#iterator()#return	useful	855
+node	org.apache.commons.collections15.map.UnmodifiableEntrySet#iterator()#return	useful	854
 node	org.apache.commons.collections15.map.UnmodifiableEntrySet#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.map.UnmodifiableEntrySet#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.map.UnmodifiableEntrySet#toArray(Object[])#local:newCollection@106	useless	0
@@ -6946,7 +6945,7 @@ node	org.apache.commons.collections15.multimap.MultiHashMap#values()#local:vs@40
 node	org.apache.commons.collections15.multimap.MultiHashMap#values()#return	useless	1
 node	org.apache.commons.collections15.multimap.MultiHashMap.ValueIterator#backedIterator	useful	716
 node	org.apache.commons.collections15.multimap.MultiHashMap.ValueIterator#tempIterator	useful	716
-node	org.apache.commons.collections15.multimap.MultiHashMap.Values#iterator()#return	useful	855
+node	org.apache.commons.collections15.multimap.MultiHashMap.Values#iterator()#return	useful	854
 node	org.apache.commons.collections15.multimap.MultiHashMap.Values#size()#local:it@420	useless	0
 node	org.apache.commons.collections15.set.AbstractSerializableSetDecorator#<init>(java.util.Set)#param0	useless	0
 node	org.apache.commons.collections15.set.AbstractSetDecorator#<init>(java.util.Set)#param0	useless	0
@@ -6991,7 +6990,7 @@ node	org.apache.commons.collections15.set.ListOrderedSet#decorate(java.util.Set)
 node	org.apache.commons.collections15.set.ListOrderedSet#decorate(java.util.Set,java.util.List)#param0	useless	0
 node	org.apache.commons.collections15.set.ListOrderedSet#decorate(java.util.Set,java.util.List)#param1	useless	0
 node	org.apache.commons.collections15.set.ListOrderedSet#decorate(java.util.Set,java.util.List)#return	useless	0
-node	org.apache.commons.collections15.set.ListOrderedSet#iterator()#return	useful	855
+node	org.apache.commons.collections15.set.ListOrderedSet#iterator()#return	useful	854
 node	org.apache.commons.collections15.set.ListOrderedSet#removeAll(java.util.Collection)#local:it@200	useless	0
 node	org.apache.commons.collections15.set.ListOrderedSet#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.set.ListOrderedSet#retainAll(java.util.Collection)#local:it@214	useless	0
@@ -7008,7 +7007,7 @@ node	org.apache.commons.collections15.set.MapBackedSet#decorate(java.util.Map)#p
 node	org.apache.commons.collections15.set.MapBackedSet#decorate(java.util.Map)#return	useless	0
 node	org.apache.commons.collections15.set.MapBackedSet#decorate(java.util.Map,java.lang.Object)#param0	useless	0
 node	org.apache.commons.collections15.set.MapBackedSet#decorate(java.util.Map,java.lang.Object)#return	useless	0
-node	org.apache.commons.collections15.set.MapBackedSet#iterator()#return	useful	855
+node	org.apache.commons.collections15.set.MapBackedSet#iterator()#return	useful	854
 node	org.apache.commons.collections15.set.MapBackedSet#map	useless	0
 node	org.apache.commons.collections15.set.MapBackedSet#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.set.MapBackedSet#retainAll(java.util.Collection)#param0	useless	30
@@ -7076,7 +7075,7 @@ node	org.apache.commons.collections15.set.UnmodifiableSet#<init>(java.util.Set)#
 node	org.apache.commons.collections15.set.UnmodifiableSet#addAll(java.util.Collection)#param0	useless	31
 node	org.apache.commons.collections15.set.UnmodifiableSet#decorate(java.util.Set)#param0	useless	0
 node	org.apache.commons.collections15.set.UnmodifiableSet#decorate(java.util.Set)#return	useless	0
-node	org.apache.commons.collections15.set.UnmodifiableSet#iterator()#return	useful	855
+node	org.apache.commons.collections15.set.UnmodifiableSet#iterator()#return	useful	854
 node	org.apache.commons.collections15.set.UnmodifiableSet#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.set.UnmodifiableSet#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.set.UnmodifiableSortedSet#<init>(java.util.SortedSet)#param0	useless	0
@@ -7085,7 +7084,7 @@ node	org.apache.commons.collections15.set.UnmodifiableSortedSet#decorate(java.ut
 node	org.apache.commons.collections15.set.UnmodifiableSortedSet#decorate(java.util.SortedSet)#return	useless	0
 node	org.apache.commons.collections15.set.UnmodifiableSortedSet#headSet(java.lang.Object)#local:sub@130	useless	0
 node	org.apache.commons.collections15.set.UnmodifiableSortedSet#headSet(java.lang.Object)#return	useless	2
-node	org.apache.commons.collections15.set.UnmodifiableSortedSet#iterator()#return	useful	855
+node	org.apache.commons.collections15.set.UnmodifiableSortedSet#iterator()#return	useful	854
 node	org.apache.commons.collections15.set.UnmodifiableSortedSet#removeAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.set.UnmodifiableSortedSet#retainAll(java.util.Collection)#param0	useless	30
 node	org.apache.commons.collections15.set.UnmodifiableSortedSet#subSet(java.lang.Object,java.lang.Object)#local:sub@125	useless	0
