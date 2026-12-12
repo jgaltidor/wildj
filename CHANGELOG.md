@@ -4,6 +4,10 @@ All notable changes to wildj are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-11
+
+The version wildj-ide 1.2.1 bundles: two unsafe rewrites fixed, as in VarJ 1.0.1, and two `rewrite` command bugs.
+
 ### Fixed
 - `rewrite`: in a file that starts with a UTF-8 byte-order mark, edits landed one character early, since JDT's offsets count from after the mark; the copy now gets them in place, and keeps the mark (#49).
 - `rewrite`: two inputs whose copies would have the same path in the output directory (files with the same name given as files, or the same relative path in two input directories) are refused before anything is written; the second copy replaced the first. A file named twice (or also inside an input directory) is analyzed once (#49).

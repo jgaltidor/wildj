@@ -7,7 +7,7 @@ plugins {
 }
 
 group = 'io.github.jgaltidor'
-version = '1.1.0'
+version = '1.1.1'
 
 // JDK 21 runs Gradle and the tests; wildj's own code is compiled for Java 17
 // (compileJava's release, below), which JDT Core needs, so the bundle runs in
